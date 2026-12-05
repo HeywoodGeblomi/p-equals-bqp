@@ -9,6 +9,25 @@ Miller–Rabin ψ route culminating in `good_base_density`:
 `unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
 No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
+## Stage 4 (modular exponentiation, uniform family) — STARTED, NOT closed
+
+`Stage4Interface.lean`.  **Proved:** `ImplementsCtrl` forces an `H`-free circuit
+(`implementsCtrl_hfree`); `H`-free circuits act by a classical bit map (`evalC_perm`); and
+`implementsCtrl_of_forward` reduces `ImplementsCtrl` to a classical statement about the
+circuit's forward bit action — Stage 4's arithmetic is classical reversible-circuit work.
+
+**Flagged:** with no ancillas, `ImplementsCtrl … (mulInvPerm N a j w)` is unsatisfiable in
+general (gates are even permutations on `≥ 4` wires; `mulInvPerm 21 11 0 5` is odd), so
+`stage3_single_run` / `stage3_amplified` are vacuous for such instances until the data
+register is padded with ancillas.
+
+**Open (unused `Prop`s):** `AncillaFreeObstructionOpen`, `KitaevCleanAncillaOpen` (Stage 3
+with clean ancillas), `ModMulCircuitOpen` (poly-size controlled modular multipliers),
+`FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`).  Random base
+selection, packing of the `K` runs into one circuit, the P-uniform emitter, and the
+end-to-end theorem are not done.  Factoring is NOT shown to be in `BQP`; nothing here proves
+`P = BQP`.
+
 ## Stage 3 (Kitaev phase estimation, real encoding) — PROVED end to end against abstract `U` (distribution level)
 
 `RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
