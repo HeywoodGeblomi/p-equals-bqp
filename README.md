@@ -11,18 +11,33 @@ No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
 ## Stage 4 (modular exponentiation, uniform family) — STARTED, NOT closed
 
-`Stage4Interface.lean`.  **Proved:** `ImplementsCtrl` forces an `H`-free circuit
+`Stage4Interface.lean`, `Stage3Clean.lean`, `Stage3CleanWitness.lean`.  **Proved:** `ImplementsCtrl` forces an `H`-free circuit
 (`implementsCtrl_hfree`); `H`-free circuits act by a classical bit map (`evalC_perm`); and
 `implementsCtrl_of_forward` reduces `ImplementsCtrl` to a classical statement about the
 circuit's forward bit action — Stage 4's arithmetic is classical reversible-circuit work.
 
 **Flagged:** with no ancillas, `ImplementsCtrl … (mulInvPerm N a j w)` is unsatisfiable in
 general (gates are even permutations on `≥ 4` wires; `mulInvPerm 21 11 0 5` is odd), so
-`stage3_single_run` / `stage3_amplified` are vacuous for such instances until the data
-register is padded with ancillas.
+`stage3_single_run` / `stage3_amplified` are vacuous for such instances.  (The unsatisfiability
+itself is not formalised: `AncillaFreeObstructionOpen`.)
 
-**Open (unused `Prop`s):** `AncillaFreeObstructionOpen`, `KitaevCleanAncillaOpen` (Stage 3
-with clean ancillas), `ModMulCircuitOpen` (poly-size controlled modular multipliers),
+**Fixed — Stage 3 restated against a clean-ancilla, orbit-restricted spec** (`Stage3Clean.lean`,
+`Stage3CleanWitness.lean`, all proved, no `sorry`, axioms `⊆ {propext, Classical.choice,
+Quot.sound}`):
+`ImplementsCtrlOn` (controlled-`U` required only on states supported on the orbit of `x₁`);
+orbit-restricted per-test composition `kitaev_composition_on`; classical sufficient condition
+`implementsCtrlOn_of_forward` (nothing required off the orbit, so any global parity);
+`ModMulCleanSpec N a w k j` (on `|c, 0^k, a^i mod N⟩`, `i < ord a N`: control 0 identity,
+control 1 `↦ |1, 0^k, a^(i+2^j) mod N⟩`, ancillas restored); re-proved
+`stage3_single_run_clean` and `stage3_amplified_clean` (same conclusions, input `|0^k, 1⟩`).
+**Non-vacuous:** `cleanWitness21` — explicit `X`/`CNOT`/`Toffoli` circuits (67/75/75 gates, 12
+wires, `k = 6`) meeting `ModMulCleanSpec 21 11 5 6 j` for every `j`, checked by `decide`; hence
+`stage3_amplified_21` holds unconditionally for the concrete `N = 21` circuit.  The circuits are
+`H`-free, as every exact controlled-permutation circuit in this model must be
+(`implementsCtrl_hfree`): the parity obstruction is avoided by the orbit restriction, not by `H`.
+
+**Open (unused `Prop`s):** `AncillaFreeObstructionOpen`, `ModMulCircuitOpen` (poly-size
+clean-ancilla controlled modular multipliers for all `N`; now in `Stage3Clean.lean`),
 `FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`).  Random base
 selection, packing of the `K` runs into one circuit, the P-uniform emitter, and the
 end-to-end theorem are not done.  Factoring is NOT shown to be in `BQP`; nothing here proves
