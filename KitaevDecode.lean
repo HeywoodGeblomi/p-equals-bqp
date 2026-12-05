@@ -23,8 +23,8 @@ The decoder's hypothesis is the trig-free predicate `MarginOK θ e` at every lev
 ("each form has the correct sign whenever the true phase is within `7/32` of the form's
 positive/negative direction").  `marginOK_of_close` derives it, for any `TrigModel`, from
 `|ĉ - cos 2πθ| < 1/8` and `|ŝ - sin 2πθ| < 1/8` (exactly the plan's hypothesis).
-Everything here is fully proved; the only open input is the existence of a `TrigModel`
-(`ShorAnalytic`, `trig_model_exists`).
+Everything here is fully proved; the `TrigModel` input is supplied concretely by
+`creal_trigModel` (`CReal.lean`, `trig_model_exists`).
 -/
 
 set_option linter.unusedSimpArgs false

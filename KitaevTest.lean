@@ -41,7 +41,8 @@ OPEN (stated below as `Prop`s, NOT assumed anywhere):
   squared norm equals `(1/r)·Σ_{s<r} Π_i Bern_i(o_i)` with `Bern` parameters
   `(1 ± cos(2π 2^j s/r))/2`, `(1 ± sin(2π 2^j s/r))/2`.  Left open: needs the eigenvector
   decomposition of `|x₁⟩` over `Cx F` (orthogonality is proved in `ShorAnalytic`, but the
-  linear algebra over the orbit and the real field `F` itself (`trig_model_exists`) are not).
+  linear algebra over the orbit is not; the real field itself is now available as `CReal`,
+  `trig_model_exists` being proved in `CReal.lean`).
 -/
 
 namespace PvsBQP
