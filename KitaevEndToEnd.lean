@@ -28,9 +28,9 @@ import Hoeffding
   NOT a meaningful Shor target; it is retired in favour of `Stage3AmplifiedOpen` below.
   This theorem is a statement about that Prop, not a quantum factoring result.
 
-`CoprimeDensityOpen` (φ(r) ≥ r/(log₂ r + 1)) is CLOSED in `CoprimeDensity.lean`.
-OPEN (unused Prop, nothing assumes it):
-`Stage3AmplifiedOpen` (`K ≤ 3(log₂ N + 1)` independent runs reach success probability `2/3`).
+`CoprimeDensityOpen` (φ(r) ≥ r/(log₂ r + 1)) is CLOSED in `CoprimeDensity.lean`, and
+`Stage3AmplifiedOpen` (`K ≤ 3(log₂ N + 1)` independent runs reach success probability `2/3`)
+is CLOSED in `Stage3Amplified.lean`.  Remaining work is Stage 4 (see there).
 -/
 
 set_option linter.unusedSectionVars false
@@ -816,14 +816,14 @@ noncomputable def runLaw {F : Type} [Field F] (N a w S : Nat)
         (inputK (kitSched S (numLevels N)).length
           (CState.basis (natBits w 1)))).hadamards : Nat)) : F)
 
-/-- OPEN (Stage 3 residual R2, distribution level).  `K ≤ 3 (log₂ N + 1)` INDEPENDENT runs of
+/-- CLOSED by `stage3_amplified` (`Stage3Amplified.lean`).  Formerly OPEN (Stage 3
+    residual R2, distribution level).  `K ≤ 3 (log₂ N + 1)` INDEPENDENT runs of
     the `stage3_single_run` circuit (product law over `K` outcome strings) contain at least one
     successful run with probability `≥ 2/3`.  Remaining proof obligations: `CoprimeDensityOpen`;
     total mass `Σ_os runLaw = 1`; the product/complement algebra over `kssum`; then
     `amplify_arith`.  (Realising the `K` runs as ONE circuit on `K` fresh data registers, the
     reversible post-processing that sets an output bit, random base selection, uniformity
-    in `N`, and the concrete mod-exp `ctrlU` are further, Stage 4 items.)  Nothing in the
-    repository assumes this. -/
+    in `N`, and the concrete mod-exp `ctrlU` are further, Stage 4 items.) -/
 def Stage3AmplifiedOpen : Prop :=
   ∀ (F : Type) [Field F] [LE F] [LT F] [Std.IsLinearOrder F] [Std.LawfulOrderLT F]
     [OrderedRing F] (T : TrigModel F) (N a w : Nat), 2 ≤ N → N ≤ 2 ^ w → IsGoodBase N a →
