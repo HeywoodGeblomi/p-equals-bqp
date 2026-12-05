@@ -33,7 +33,16 @@ This is `P_eq_BQP Uniformity.pUniform`. The more general `P_eq_BQP U` is still d
 * `Factoring` and `factoring_search_of_p_eq_bqp`: `Factoring` is the standard decision language on bitstrings encoding a pair ⟨N, K⟩ (`N` has a nontrivial divisor in [2, K]). Assuming `Factoring ∈ UniformBQP` (a hypothesis, not proved here) and `P_eq_BQP_uniform`, the theorem produces a P-uniform classical circuit family and a binary search (`findSmallestFactor`) that, for every composite `N`, returns the smallest divisor r ≥ 2 (correctness proved).
 * Primality and query bound (sections 6–7): `smallest_divisor_isPrime` (a divisor ≥ 2 with no smaller divisor ≥ 2 is `IsPrime`); `searchFactorQueries` / `findSmallestFactorQueries` count oracle calls, with `findSmallestFactorQueries_le : count ≤ (encodeNatBits N).length` and `two_pow_pred_encodeNatBits_le : 2^(length − 1) ≤ N` (so the length is ⌊log₂ N⌋ + 1); `searchFactorCounted_spec` proves the instrumented search `searchFactorCounted` returns exactly `searchFactor`'s result and a count equal to `searchFactorQueries`. `factoring_search_prime_and_queries` combines these with `factoring_search_of_p_eq_bqp`: under the same two hypotheses, the returned `r` is prime and the search makes at most ⌊log₂ N⌋ + 1 oracle queries. Still not proved: `Factoring ∈ UniformBQP` itself (Shor's algorithm), and that the search is a polynomial-time machine (it is a Lean function over a P-uniform circuit family's evaluation).
 
+## Stage 1: Shor number theory (`ShorNumberTheory.lean`)
+
+Classical post-processing core of Shor's algorithm, with zero external dependencies. This does not prove `UniformBQP Factoring`; that remains a hypothesis of `factoring_search_of_p_eq_bqp` and `factoring_search_prime_and_queries`. Later planned stages cover splitting density, real QFT, circuits, and a uniform DTM.
+
+* Euclid / Bézout: `egcdAux` is the extended Euclidean algorithm. `egcdAux_spec` proves it returns a greatest common divisor `d` of `a` and `b` together with Bézout coefficients (`d = x·a + y·b` in `Int`). `euclid_lemma`: if `gcd(a, b) = 1` and `a` divides `b·c`, then `a` divides `c`.
+* `shor_split_of_even_order`: if `N ≥ 2`, `a^(2m) ≡ 1 (mod N)`, `a^m ≢ 1 (mod N)` and `a^m ≢ −1 (mod N)` (written `a^m % N ≠ N − 1`), then `g = gcd(a^m − 1, N)` is a nontrivial divisor of `N` (`2 ≤ g < N` and `g ∣ N`). The lemma does not require the order to be minimal, or `gcd(a, N) = 1`.
+* `legendre_convergent`: if `q > 0`, `b > 0`, `gcd(a, b) = 1` and `2·b·|p·b − a·q| < q` (the integer form of `|p/q − a/b| < 1/(2b²)`), then `(a, b)` equals the continuants `(h, k)` of some nonempty prefix of the continued-fraction expansion `cfTerms p q`.
+
 ## Check
+
 
 ```bash
 lake build
