@@ -532,9 +532,10 @@ theorem searchFactor_spec (oracle : Nat → Nat → Bool) (N : Nat)
 
 /-- If `UniformP = UniformBQP` and `Factoring ∈ UniformBQP` (the latter is a hypothesis),
     a P-uniform classical circuit family yields a binary search that, for every composite
-    `N`, recovers the smallest divisor `r` of `N` with `r ≥ 2` (which is necessarily prime).
-    Correctness of that divisor is proved. The search is given fuel `(encodeNatBits N).length`
-    (about `log₂ N` oracle queries), but the query bound and primality are not separate theorems. -/
+    `N`, recovers the smallest divisor `r` of `N` with `r ≥ 2`. Correctness of that divisor is
+    proved here. Primality of `r` and the oracle-query bound are proved separately in
+    sections 6–7 (`smallest_divisor_isPrime`, `findSmallestFactorQueries_le`,
+    `factoring_search_prime_and_queries`). -/
 theorem factoring_search_of_p_eq_bqp
     (hShor : UniformBQP Factoring) (hEq : P_eq_BQP_uniform) :
     ∃ f : ClassicalFamily,
@@ -562,5 +563,169 @@ theorem factoring_search_of_p_eq_bqp
     (by omega) (by omega) (by omega) (by omega)
     ⟨d, hd2, by omega, hdlt, hdiv⟩
     (fun _ h1 h2 => by omega)
+
+/-! ### 6. Primality and Exact Oracle Query Bound -/
+
+def IsPrime (p : Nat) : Prop :=
+  2 ≤ p ∧ ∀ d : Nat, d ∣ p → d = 1 ∨ d = p
+
+theorem smallest_divisor_isPrime {N r : Nat}
+    (hr2 : 2 ≤ r) (hrDiv : r ∣ N)
+    (hMin : ∀ d, 2 ≤ d → d < r → ¬ d ∣ N) :
+    IsPrime r := by
+  refine ⟨hr2, ?_⟩
+  intro d hdDiv
+  let ⟨k, hk⟩ := hdDiv
+  have hdPos : d ≠ 0 := by intro h0; subst h0; simp at hk; omega
+  have hkPos : k ≠ 0 := by intro h0; subst h0; simp at hk; omega
+  have hdLe : d ≤ r := by
+    have h2 : d * 1 ≤ d * k := Nat.mul_le_mul_left d (by omega)
+    rw [Nat.mul_one, ← hk] at h2
+    exact h2
+  by_cases h1 : d = 1
+  · exact Or.inl h1
+  · by_cases heq : d = r
+    · exact Or.inr heq
+    · exfalso
+      let ⟨m, hm⟩ := hrDiv
+      have hdDivN : d ∣ N := ⟨k * m, by rw [hm, hk, Nat.mul_assoc]⟩
+      exact hMin d (by omega) (by omega) hdDivN
+
+def searchFactorQueries (oracle : Nat → Nat → Bool) (N : Nat) : Nat → Nat → Nat → Nat
+  | 0, _, _ => 0
+  | fuel + 1, lo, hi =>
+    if lo ≥ hi then 0
+    else
+      let mid := (lo + hi) / 2
+      match oracle N mid with
+      | true => 1 + searchFactorQueries oracle N fuel lo mid
+      | false => 1 + searchFactorQueries oracle N fuel (mid + 1) hi
+
+def findSmallestFactorQueries (oracle : Nat → Nat → Bool) (N : Nat) : Nat :=
+  searchFactorQueries oracle N (encodeNatBits N).length 2 (N - 1)
+
+theorem searchFactorQueries_le_fuel (oracle : Nat → Nat → Bool) (N : Nat) :
+    ∀ (fuel lo hi : Nat), searchFactorQueries oracle N fuel lo hi ≤ fuel
+  | 0, _, _ => Nat.le_refl 0
+  | fuel + 1, lo, hi => by
+    unfold searchFactorQueries
+    by_cases hge : lo ≥ hi
+    · simp only [hge, ite_true]
+      exact Nat.zero_le _
+    · simp only [hge, ite_false]
+      cases oracle N ((lo + hi) / 2) with
+      | true =>
+        have ih := searchFactorQueries_le_fuel oracle N fuel lo ((lo + hi) / 2)
+        dsimp only
+        omega
+      | false =>
+        have ih := searchFactorQueries_le_fuel oracle N fuel ((lo + hi) / 2 + 1) hi
+        dsimp only
+        omega
+
+theorem findSmallestFactorQueries_le (oracle : Nat → Nat → Bool) (N : Nat) :
+    findSmallestFactorQueries oracle N ≤ (encodeNatBits N).length :=
+  searchFactorQueries_le_fuel oracle N (encodeNatBits N).length 2 (N - 1)
+
+theorem two_pow_pred_encodeNatBitsAux_le :
+    ∀ (fuel n : Nat), 1 ≤ n → n < fuel →
+      2 ^ ((encodeNatBitsAux fuel n).length - 1) ≤ n
+  | 0, _, _, h => by omega
+  | fuel + 1, n, h1, hlt => by
+    unfold encodeNatBitsAux
+    have hn0 : n ≠ 0 := by omega
+    simp only [beq_iff_eq, hn0, ite_false, List.length_cons, Nat.add_sub_cancel]
+    by_cases hdiv : n / 2 = 0
+    · cases fuel with
+      | zero => simp [encodeNatBitsAux]; omega
+      | succ f => simp [encodeNatBitsAux, hdiv]; omega
+    · have ih := two_pow_pred_encodeNatBitsAux_le fuel (n / 2) (by omega) (by omega)
+      have hlenPos : 1 ≤ (encodeNatBitsAux fuel (n / 2)).length := by
+        cases fuel with
+        | zero => omega
+        | succ f =>
+          unfold encodeNatBitsAux
+          simp only [beq_iff_eq, hdiv, ite_false, List.length_cons]
+          omega
+      have hsub : (encodeNatBitsAux fuel (n / 2)).length =
+          ((encodeNatBitsAux fuel (n / 2)).length - 1) + 1 := by omega
+      rw [hsub, Nat.pow_succ]
+      omega
+
+/-- Confirms `(encodeNatBits N).length` is `⌊log₂ N⌋ + 1` for all `N ≥ 1`. -/
+theorem two_pow_pred_encodeNatBits_le {N : Nat} (hN : 1 ≤ N) :
+    2 ^ ((encodeNatBits N).length - 1) ≤ N :=
+  two_pow_pred_encodeNatBitsAux_le (N + 1) N hN (Nat.lt_succ_self N)
+
+/-! ### 7. Linking the Query Count to `searchFactor`, and the Combined Corollary -/
+
+/-- `searchFactor` instrumented to return `(result, number of oracle calls)`; the count is
+    incremented exactly at each `oracle N mid` call. -/
+def searchFactorCounted (oracle : Nat → Nat → Bool) (N : Nat) : Nat → Nat → Nat → Nat × Nat
+  | 0, lo, _ => (lo, 0)
+  | fuel + 1, lo, hi =>
+    if lo ≥ hi then (lo, 0)
+    else
+      let mid := (lo + hi) / 2
+      match oracle N mid with
+      | true =>
+        let r := searchFactorCounted oracle N fuel lo mid
+        (r.1, r.2 + 1)
+      | false =>
+        let r := searchFactorCounted oracle N fuel (mid + 1) hi
+        (r.1, r.2 + 1)
+
+/-- The instrumented search returns the same result as `searchFactor` and its count equals
+    `searchFactorQueries`, so `searchFactorQueries` is the number of oracle calls that
+    `searchFactor` actually makes. -/
+theorem searchFactorCounted_spec (oracle : Nat → Nat → Bool) (N : Nat) :
+    ∀ (fuel lo hi : Nat),
+      (searchFactorCounted oracle N fuel lo hi).1 = searchFactor oracle N fuel lo hi ∧
+      (searchFactorCounted oracle N fuel lo hi).2 = searchFactorQueries oracle N fuel lo hi
+  | 0, lo, hi => ⟨rfl, rfl⟩
+  | fuel + 1, lo, hi => by
+    unfold searchFactorCounted searchFactor searchFactorQueries
+    by_cases hge : lo ≥ hi
+    · simp [hge]
+    · simp only [hge, ite_false]
+      cases oracle N ((lo + hi) / 2) with
+      | true =>
+        have ih := searchFactorCounted_spec oracle N fuel lo ((lo + hi) / 2)
+        exact ⟨ih.1, by simp only [ih.2]; omega⟩
+      | false =>
+        have ih := searchFactorCounted_spec oracle N fuel ((lo + hi) / 2 + 1) hi
+        exact ⟨ih.1, by simp only [ih.2]; omega⟩
+
+/-- Combined statement: under `UniformP = UniformBQP` and `Factoring ∈ UniformBQP`
+    (hypothesis), there is a P-uniform polynomial-size classical family whose binary search
+    returns, for every composite `N`, the smallest divisor `r ≥ 2`, which is prime, using at
+    most `(encodeNatBits N).length` oracle queries, where `2 ^ (length - 1) ≤ N`
+    (i.e. at most `⌊log₂ N⌋ + 1`). -/
+theorem factoring_search_prime_and_queries
+    (hShor : UniformBQP Factoring) (hEq : P_eq_BQP_uniform) :
+    ∃ f : ClassicalFamily,
+      PUniformClassical f ∧
+      PolyBounded (fun n => (f n).ancillas) ∧
+      PolyBounded (fun n => (f n).gates.length) ∧
+      let oracle := fun N K =>
+        evalClassical (f (encodePairBits N K).length) (Bits.ofList (encodePairBits N K))
+      ∀ N : Nat, (∃ d, 2 ≤ d ∧ d < N ∧ d ∣ N) →
+        let r := findSmallestFactor oracle N
+        (2 ≤ r ∧ r < N ∧ r ∣ N ∧ (∀ d, 2 ≤ d → d < r → ¬ d ∣ N)) ∧
+        IsPrime r ∧
+        (searchFactorCounted oracle N (encodeNatBits N).length 2 (N - 1)).1 = r ∧
+        (searchFactorCounted oracle N (encodeNatBits N).length 2 (N - 1)).2
+          ≤ (encodeNatBits N).length ∧
+        2 ^ ((encodeNatBits N).length - 1) ≤ N := by
+  let ⟨f, hU, hA, hS, hSpec⟩ := factoring_search_of_p_eq_bqp hShor hEq
+  refine ⟨f, hU, hA, hS, ?_⟩
+  intro oracle N hN
+  have hSpecN := hSpec N hN
+  let ⟨d, hd2, hdlt, _⟩ := hN
+  have hCnt := searchFactorCounted_spec oracle N (encodeNatBits N).length 2 (N - 1)
+  refine ⟨hSpecN, smallest_divisor_isPrime hSpecN.1 hSpecN.2.2.1 hSpecN.2.2.2, hCnt.1, ?_,
+    two_pow_pred_encodeNatBits_le (by omega)⟩
+  rw [hCnt.2]
+  exact findSmallestFactorQueries_le oracle N
 
 end PvsBQP
