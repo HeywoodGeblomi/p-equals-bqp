@@ -14,7 +14,8 @@ What this file PROVES (standard axioms only):
   second moments and **Chebyshev**:
   `Pr[|X - S p| ≥ t] ≤ S p (1-p) / t² ≤ S / (4 t²)`, i.e. `Pr[|p̂ - p| ≥ δ] ≤ 1/(4 S δ²)`.
   This is enough for Stage 3 with `S = O(L)` trials per estimate (a polynomial cost); the
-  exponential (Hoeffding/Chernoff) form needed for `S = O(log L)` is OPEN (see below).
+  exponential form needed for `S = O(log L)` (`HoeffdingRational`, stated below) is PROVED
+  for every ordered field in `Hoeffding.lean` (`hoeffding_rational`).
 * **A trigonometric interface `TrigModel F`**: functions `cosT θ = cos(2πθ)`, `sinT θ =
   sin(2πθ)` (θ in turns, rational) together with a finite list of TRUE facts about real
   cos/sin (addition formulas, `cos 2π = 1`, `cos(2πθ) ≠ 1` for `0 < θ < 1`, Pythagoras, and
@@ -32,10 +33,10 @@ take these as explicit hypotheses):
      (_ : Std.LawfulOrderLT F) (_ : Lean.Grind.OrderedRing F), Nonempty (TrigModel F)`.
   Reason left open: this is a from-scratch real-analysis library (completion, series,
   IVT, addition theorems via Cauchy products); it does not fit in this stage without Mathlib.
-* `OPEN (bexp_hoeffding)`, statement `HoeffdingRational` below: the exponential tail
-  `Pr[|X - S p| ≥ S δ] ≤ 2 (1 - δ²)^S` (implied by Hoeffding's `2 e^{-2 S δ²}` for δ ≤ 1/2).
-  Reason left open: needs `exp`/convexity (Hoeffding's lemma) or an MGF argument with real
-  exponents.  Not needed for polynomial size (Chebyshev suffices), only for `S = O(log L)`.
+* (formerly OPEN, now CLOSED) `HoeffdingRational` below: the exponential tail
+  `Pr[|X - S p| ≥ S δ] ≤ 2 (1 - δ²)^S`.  Proved in `Hoeffding.lean` (`hoeffding_rational`)
+  by a rational Chernoff argument (rational tilt `u = 2a/(a+p)`, `v = 2b/(b+q)` plus an
+  n-term AM–GM certificate) — no `exp`, no real analysis.
 -/
 
 open Lean.Grind
@@ -336,8 +337,8 @@ theorem chebyshev_quarter {p : F} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (S : Nat) (t :
   have := OrderedRing.mul_le_mul_of_nonneg_left hq hS
   grind
 
-/-- OPEN (`bexp_hoeffding`): exponential tail, rationalized.  Stated as a `Prop`; NOT assumed
-    anywhere in this repository. -/
+/-- Exponential tail, rationalized (stated as a `Prop`).  PROVED for every ordered field in
+    `Hoeffding.lean` (`hoeffding_rational : HoeffdingRational F`). -/
 def HoeffdingRational (F : Type) [Field F] [LE F] [LT F] [Std.IsLinearOrder F]
     [Std.LawfulOrderLT F] [OrderedRing F] : Prop :=
   ∀ (p : F), 0 ≤ p → p ≤ 1 → ∀ (S : Nat) (δ : F), 0 < δ → δ ≤ 1/2 → ∀ (f : Nat → F),

@@ -12,7 +12,8 @@ No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 ## Stage 3 (Kitaev phase estimation, real encoding) — PARTIAL, open lemmas listed
 
 `RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
-`KitaevClosure.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no QFT, no `R_k`):
+`KitaevClosure.lean`, `Hoeffding.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no
+QFT, no `R_k`):
 
 **Proved:** exact 1-qubit real encoding `Φ(x+iy) = x|0⟩_I + y|1⟩_I` (real gates commute with
 `Φ`; `[CNOT c I, H I, CNOT c I, H I]` is exactly controlled-`S†`; integer weight bridge
@@ -21,9 +22,13 @@ No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 the trig-free bottom-up decoder (`decode_correct`, error `< 1/(2N²)`); Legendre glue; and
 `stage3_core`: good base + `gcd(s,r)=1` + per-level estimates within `1/8` ⇒ `s/r` is a
 convergent of the decoder output and `gcd(a^(r/2)-1, N)` is a nontrivial factor.
+`hoeffding_rational : HoeffdingRational F` (every ordered field, purely rational Chernoff +
+AM–GM, no `exp`): `Pr[|X - Sp| ≥ Sδ] ≤ 2(1-δ²)^S`, so each estimate fails with probability
+`≤ 2(255/256)^S` and `S = 256⌈log₂(24L)⌉ = O(log L)` shots per estimate give total failure
+`≤ 1/6` over the `2L` estimates (`union_bound_hoeffding`).
 
 **Open (stated as `Prop`s / hypotheses, never assumed):** a `TrigModel` instance (Cauchy reals,
-cos/sin, π), the exponential Hoeffding tail (Chebyshev suffices for polynomial `S`), the
+cos/sin, π), the
 multi-control circuit composition, the eigenbasis joint law, and the end-to-end
 `Stage3ClosureOpen`.  All results are relative to an abstract `U`; Stage 4 (modular
 exponentiation circuit) is not started.  Nothing here proves `P = BQP`.

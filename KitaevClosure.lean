@@ -29,8 +29,10 @@ hypothesis (`close_of_count`), and the union-bound arithmetic (`union_bound_arit
 
 1. `trig_model_exists` (ShorAnalytic): a Cauchy-real ordered field with `cos/sin/π`
    satisfying every field of `TrigModel`.
-2. `HoeffdingRational` (ShorAnalytic): exponential tail; only needed for `S = O(log L)`
-   (Chebyshev already gives a polynomial `S = O(L)`).
+2. ~~`HoeffdingRational`~~ — CLOSED in `Hoeffding.lean` (`hoeffding_rational`, every ordered
+   field): per-estimate failure `≤ 2 (255/256)^S` (`estimate_failure_hoeffding`) and the union
+   bound with `S ≥ 256 m`, `24 L ≤ 2^m`, i.e. `S = O(log L)` (`union_bound_hoeffding`).
+   Chebyshev (`estimate_failure_le`, `S = O(L)`) is kept as well.
 3. `KitaevCompositionOpen` (KitaevTest): the `2LS`-fresh-control circuit and its
    deferred-measurement branch semantics (`branchState`).
 4. `KitaevJointLawOpen` (KitaevTest): the eigenbasis/Fourier mixture law of the joint outcome.

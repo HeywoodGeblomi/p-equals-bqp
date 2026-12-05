@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -88,3 +88,6 @@ name = "KitaevDecode"
 
 [[lean_lib]]
 name = "KitaevClosure"
+
+[[lean_lib]]
+name = "Hoeffding"
