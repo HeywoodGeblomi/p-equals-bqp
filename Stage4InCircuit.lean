@@ -16,11 +16,10 @@ import Stage4MulCircuit
 ## What is NOT claimed
 
 * No claim that P=BQP or that factoring is in BQP.
-* In-circuit rewire **scaffolded** for `j ≤ jBudget w`: `ctrlUInCirc` / `mulLInCirc` /
-  `kIC` / `numLevels_le_jBudget` (raw `N`,`a` X-loads only; `C`/`C⁻¹` via `powA`+`invCleanG`).
-  Residual open Props: `CtrlUInCircSpecOpen` (= `Stage3AmplifiedInCircuitOpen`),
-  `CtrlUInCircuitUnboundedOpen`.  No claim that stage3 holds with zero precomputed constants
-  until `CtrlUInCircSpecOpen` closes.
+* In-circuit rewire in progress (`Stage4InCircCtrl.lean`): Part 1 geometry + `invClean_spec`
+  CLOSED; Part 2 `setupIC`/`setupIC_valid`/`powCleanG_*` CLOSED; Parts 2-frame / 3 / 4
+  residual as `SetupICFrameOpen` (exact load→pow→inv register footprint on `inp`), blocking
+  `CtrlUInCircSpecOpen`.  `CtrlUInCircuitUnboundedOpen` deferred.  No P=BQP claim.
 
 ## Honest ancilla note
 
@@ -188,20 +187,14 @@ def mulLInCirc (N a j w : Nat) : List AG :=
 def ctrlUInCirc (N a j w : Nat) : List (QGate (w + kIC w + 1)) :=
   compile (w + kIC w + 1) (mulLInCirc N a j w)
 
-/-- **Open (precise residual):** `ModMulCleanSpec N a w (kIC w) j (ctrlUInCirc N a j w)`
-    for `2 ≤ N ≤ 2^w`, `Nat.Coprime a N`, `j ≤ jBudget w`.
-    Blocker: composite AG stitching — show `setupInCirc` leaves registers
-    `(N, C=a^(2^j) mod N, C⁻¹)` matching the classical `loadAll` footprint, invoke
-    `core_spec`, then Bennett-unsetup — not yet closed.  Circuit/`kIC`/`jBudget` and
-    `numLevels_le_jBudget` are in place.  Unused; nothing assumes it.
-    Does NOT claim P=BQP or factoring in BQP. -/
+/-- **Open (precise residual):** see `Stage4InCircCtrl.SetupICFrameOpen` (Part 2 frame)
+    and `Stage4InCircCtrl.CtrlUICSpecOpen` (`ModMulCleanSpec` for `ctrlUIC`).
+    Alias kept for README continuity.  Unused. -/
 def CtrlUInCircSpecOpen : Prop :=
   ∀ N a j w, 2 ≤ N → N ≤ 2 ^ w → Nat.Coprime a N → j ≤ jBudget w →
     ModMulCleanSpec N a w (kIC w) j (ctrlUInCirc N a j w)
 
-/-- **Open:** Stage 3 amplified with `ctrlUInCirc` (zero precomputed `C`/`C⁻¹`),
-    contingent on discharging `CtrlUInCircSpecOpen`.  For `N ≤ 2^w`, kit levels satisfy
-    `Nat.log2 K < numLevels N ≤ jBudget w`, so the `j ≤ jBudget` fragment covers Stage 3.
+/-- **Open:** Stage 3 amplified in-circuit; contingent on closing the CtrlUIC spec.
     Unused.  Does NOT claim P=BQP. -/
 def Stage3AmplifiedInCircuitOpen : Prop := CtrlUInCircSpecOpen
 
