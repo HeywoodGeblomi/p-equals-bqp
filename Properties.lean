@@ -483,6 +483,19 @@ def searchFactor (oracle : Nat → Nat → Bool) (N : Nat) : Nat → Nat → Nat
       | true => searchFactor oracle N fuel lo mid
       | false => searchFactor oracle N fuel (mid + 1) hi
 
+/-- **Decision-to-search gap (NOT closed).** `findSmallestFactor` is an ordinary Lean function
+    that calls an arbitrary `oracle : Nat → Nat → Bool`; in `factoring_search_prime_and_queries`
+    the oracle is instantiated as circuit evaluation of a P-uniform family `f`. What is proved
+    about it: correctness (`searchFactor_spec`), primality of the result, and the query bound
+    `≤ (encodeNatBits N).length` (`findSmallestFactorQueries_le`). What is NOT proved: that
+    the search itself is realized as a P-uniform classical family / polynomial-time machine,
+    i.e. a single circuit family (or `MultiTapeDTM`) taking `N` and outputting the factor.
+    That needs a compiled binary-search driver: `⌊log₂ N⌋ + 1` sequential oracle-circuit
+    copies, with the bounds `lo`, `hi`, `mid` computed in-circuit (binary arithmetic and
+    comparison gadgets; none were built for this search), plus a
+    `RegisterMachine`/emitter proof for that driver in the style of `RM.emitter`. It is
+    not a short lemma, so no machine is invented here. The `P_eq_BQP_uniform` and
+    `UniformBQP Factoring` hypotheses of the theorems above are also still assumed. -/
 def findSmallestFactor (oracle : Nat → Nat → Bool) (N : Nat) : Nat :=
   searchFactor oracle N (encodeNatBits N).length 2 (N - 1)
 
@@ -696,7 +709,10 @@ theorem searchFactorCounted_spec (oracle : Nat → Nat → Bool) (N : Nat) :
         have ih := searchFactorCounted_spec oracle N fuel ((lo + hi) / 2 + 1) hi
         exact ⟨ih.1, by simp only [ih.2]; omega⟩
 
-/-- Combined statement: under `UniformP = UniformBQP` and `Factoring ∈ UniformBQP`
+/-- (Gap flag: the search driver `findSmallestFactor` is not compiled to a P-uniform family
+    here; see the comment on `findSmallestFactor`. Only the oracle is a P-uniform family.)
+
+    Combined statement: under `UniformP = UniformBQP` and `Factoring ∈ UniformBQP`
     (hypothesis), there is a P-uniform polynomial-size classical family whose binary search
     returns, for every composite `N`, the smallest divisor `r ≥ 2`, which is prime, using at
     most `(encodeNatBits N).length` oracle queries, where `2 ^ (length - 1) ≤ N`

@@ -18,14 +18,16 @@ What is proved here (core Lean only, no `sorry`):
 * `logHadamard_simCost_poly`: if `hCount ≤ c·log₂ n + d`, the cost is polynomial in `n`.
 * `hfree_*`: Hadamard-free circuits are deterministic reversible classical computations and
   compile to the repo's classical circuits (one extra zero ancilla), so H-free BQP families
-  give `P/poly` families (`hfree_bqp_in_P_nonUniform`).
+  give `P/poly` families (`hfree_bqp_in_P_nonUniform`); the P-uniform version is
+  `LogHUniform.hfree_puniform_bqp_in_uniformP`.
 * Failure point (`doubleHWall_*`, `not_all_bqp_families_logHadamard`): a family with
   `hCount = 2(n+1)` that decides a language with bounded error, on which the simulator's
   path count is `4^(n+1)`. No lemma "every deciding family has `O(log n)` Hadamards" holds.
   This is a limit of THIS method, not a proof that `BQP ⊄ P`.
 
-Not proved: a `MultiTapeDTM` running `simAccept` (needed for `UniformP`), and any bound on
-the Hadamard count of an arbitrary `UniformBQP` language.
+A `MultiTapeDTM`-level (`UniformP`) statement is proved in `LogHUniform.lean` (`simAcceptTMGap`,
+`hfree_puniform_bqp_in_uniformP`; those files import this one). Not proved here or anywhere in
+the repo: any bound on the Hadamard count of an arbitrary `UniformBQP` language.
 -/
 
 namespace PvsBQP
@@ -617,7 +619,10 @@ theorem compileHFreeCircuit_eval {n : Nat} (c : QuantumCircuit n) (x : Bits n)
 /-- **H-free BQP families give `P/poly`**: a bounded-error family with no Hadamard gates is a
     deterministic reversible classical computation, and compiles to a classical family with
     `ancillas + 1` wires and at most twice as many gates. (For `UniformP` one would also need
-    the compiled family to be P-uniform, i.e. a TM for the compiler; not done here.) -/
+    the compiled family to be P-uniform, i.e. a TM for the compiler; not done in this file.
+    The uniform statement is `LogHUniform.hfree_puniform_bqp_in_uniformP`, obtained by viewing an
+    H-free family as a log-Hadamard family with `c = d = 0`; it uses the general log-Hadamard
+    compiler, not a dedicated gate-by-gate machine for `compileHFree`.) -/
 theorem hfree_bqp_in_P_nonUniform {L : Language} {f : QuantumFamily}
     (hAnc : PolyBounded (fun n => (f n).ancillas))
     (hGates : PolyBounded (fun n => (f n).gates.length)) (hDec : DecidesQuantum f L)
