@@ -28,7 +28,8 @@ import Hoeffding
   NOT a meaningful Shor target; it is retired in favour of `Stage3AmplifiedOpen` below.
   This theorem is a statement about that Prop, not a quantum factoring result.
 
-OPEN (unused Props, nothing assumes them): `CoprimeDensityOpen` (φ(r) ≥ r/(log₂ r + 1)) and
+`CoprimeDensityOpen` (φ(r) ≥ r/(log₂ r + 1)) is CLOSED in `CoprimeDensity.lean`.
+OPEN (unused Prop, nothing assumes it):
 `Stage3AmplifiedOpen` (`K ≤ 3(log₂ N + 1)` independent runs reach success probability `2/3`).
 -/
 
@@ -788,11 +789,12 @@ theorem amplify_arith {x : F} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (n : Nat) (hn : 2 
 
 end Amplify
 
-/-- OPEN (number theory, Stage 3 residual R1).  `φ(r) ≥ r / (log₂ r + 1)`, counted as the
+/-- CLOSED by `coprime_density` (`CoprimeDensity.lean`).  Formerly OPEN (number theory,
+    Stage 3 residual R1).  `φ(r) ≥ r / (log₂ r + 1)`, counted as the
     eigen-indices `0 < s < r` coprime to `r` (true: `φ(r)/r = ∏_{p ∣ r} (1 - 1/p) ≥ 1/(ω(r)+1)`
     and `ω(r) ≤ log₂ r`).  With `stage3_single_run` it makes one run succeed with probability
     `≥ (5/6)/(log₂ N + 1)`, so `K = 3 (log₂ N + 1)` independent runs reach `2/3`
-    (`amplify_arith`).  Nothing in the repository assumes this. -/
+    (`amplify_arith`).  (This is an `Ω(1/log r)` floor, not a constant one.) -/
 def CoprimeDensityOpen : Prop :=
   ∀ r : Nat, 2 ≤ r →
     r ≤ (Nat.log2 r + 1) *

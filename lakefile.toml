@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd", "CoprimeDensity"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -109,3 +109,6 @@ name = "KitaevJoint"
 
 [[lean_lib]]
 name = "KitaevEndToEnd"
+
+[[lean_lib]]
+name = "CoprimeDensity"
