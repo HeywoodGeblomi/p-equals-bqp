@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -97,3 +97,6 @@ name = "TrigCircle"
 
 [[lean_lib]]
 name = "CircleConstruct"
+
+[[lean_lib]]
+name = "CReal"
