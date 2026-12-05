@@ -142,3 +142,12 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
   so `polyTime_compose` gives `compile_pUniform`. Then come `logHCompiler : LogHCompiler`,
   `simAcceptTMGap : SimAcceptTMGap`, `P_eq_BQP_of_sparseHadamard`, and
   `sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform`, all unconditional.
+
+## Statement drafts (nothing proved)
+
+- `Forrelation.lean`: a statement-only formalization of Aaronson's forrelation problem
+  (the forrelation sum, the flat/forrelated promise predicates, a minimal classical
+  query-tree model, and the classical `Omega(sqrt n)` query lower bound as a Prop).
+  It contains no theorems and no postulates. See the file header for the encoding
+  choices and for why this is a classical statement, not an open problem and not a
+  uniform P vs BQP statement.
