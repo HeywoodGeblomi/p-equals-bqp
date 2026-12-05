@@ -9,6 +9,8 @@ import RegisterMachine
 `encodeQuantumCircuit c` (cursor at the end, register `0 = n`), emits exactly
 `encodeClassicalCircuit (LHC.compile c)` within `300000 * (B + 1) ^ 5` steps, where
 `B = 100 * (n + Ac c) + 100 + |encodeQuantumCircuit c|` (`RM.emitter_spec`).
+The degree-5 exponent and the constant `300000` are loose (see the note above `RM.emitter_spec`
+in `RMTop.lean`); only polynomiality is used here.
 `RegisterMachine.polyTime_compose` turns this into a multi-tape DTM, so `LHC.compile`
 preserves P-uniformity on polynomial-size log-Hadamard families. Plugging this into
 `SimAcceptGap.lean` closes `SimAcceptTMGap` unconditionally.
