@@ -1,7 +1,7 @@
 import SparseHadamard
 
 /-!
-# Refining `SimAcceptTMGap` (status: GAP, not closed)
+# Refining `SimAcceptTMGap` (status: CLOSED, proved unconditionally)
 
 `UniformP` in this repo is *circuit* uniformity: `L ∈ UniformP` needs a classical circuit
 family whose encodings a `MultiTapeDTM` emits from `1^n` in polynomial time
@@ -11,7 +11,7 @@ log-Hadamard families, and (iii) is realized by a polynomial-time stream transdu
 encodings (like `compileMachine` for the opposite direction). A TM that merely *decides* `L`
 would not suffice: the repo has no TM-to-circuit (Cook–Levin / tableau) theorem either.
 
-This file packages those three obligations as `LogHCompiler` and proves (PROVED):
+This file packages those three obligations as `LogHCompiler` and proves (all PROVED):
 
 * `simAcceptTMGap_of_compiler : Nonempty LogHCompiler → SimAcceptTMGap`
 * `sparseHadamard_iff_P_eq_BQP_of_compiler : Nonempty LogHCompiler →
@@ -19,8 +19,12 @@ This file packages those three obligations as `LogHCompiler` and proves (PROVED)
 * `logHadamard_in_P_nonUniform_of_compiler`: obligations (i) + (ii) alone give `P/poly`.
 
 The non-uniform half `LogHCircuitCompiler` is constructed in `LogHadamardCompiler.lean`
-(`LHC.logHCircuitCompiler`, PROVED). **GAP**: the `uniform` field of `LogHCompiler`, i.e. a
-polynomial-time `MultiTapeDTM` transducer emitting the compiled circuit, with its step bound.
+(`LHC.logHCircuitCompiler`, PROVED). The `uniform` field of `LogHCompiler`, i.e. a
+polynomial-time `MultiTapeDTM` transducer emitting the compiled circuit with its step bound, is
+PROVED in `LogHUniform.lean` (`LogHUniform.compile_pUniform`, `LogHUniform.logHCompiler`), so
+`LogHUniform.simAcceptTMGap : SimAcceptTMGap` holds with no extra hypotheses, and
+`LogHUniform.sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform` is
+unconditional. This does not prove `P = BQP`: `SparseHadamardConjecture` itself remains OPEN.
 -/
 
 namespace PvsBQP
@@ -36,8 +40,9 @@ structure LogHCircuitCompiler where
     PolyBounded (fun n => (compile (f n)).ancillas) ∧
       PolyBounded (fun n => (compile (f n)).gates.length)
 
-/-- **GAP (not constructed).** Full compiler: the non-uniform part plus P-uniformity
-    preservation (a polynomial-time `MultiTapeDTM` transducer on circuit encodings). -/
+/-- Full compiler: the non-uniform part plus P-uniformity preservation (a polynomial-time
+    `MultiTapeDTM` transducer on circuit encodings). Constructed as
+    `LogHUniform.logHCompiler` in `LogHUniform.lean` (PROVED). -/
 structure LogHCompiler extends LogHCircuitCompiler where
   uniform : ∀ f : QuantumFamily, Uniformity.pUniform.quantum f →
     PolyBounded (fun n => (f n).ancillas) → PolyBounded (fun n => (f n).gates.length) →
@@ -70,7 +75,7 @@ theorem simAcceptTMGap_of_compiler (h : Nonempty LogHCompiler) : SimAcceptTMGap 
     (C.size f hAnc hGates hLog).1, (C.size f hAnc hGates hLog).2,
     decidesClassical_of_compiler C.toLogHCircuitCompiler hD⟩
 
-/-- **PROVED (given a compiler).** -/
+/-- **PROVED (given a compiler; one exists: `LogHUniform.logHCompiler`).** -/
 theorem sparseHadamard_iff_P_eq_BQP_of_compiler (h : Nonempty LogHCompiler) :
     SparseHadamardConjecture ↔ P_eq_BQP_uniform :=
   sparseHadamard_iff_P_eq_BQP (simAcceptTMGap_of_compiler h)

@@ -273,6 +273,18 @@ def hdr : Stmt NR := .seq (emitN rA) (.seq (.emit .sep) (.seq (emitN rOC) (.emit
 def emitter : Stmt NR :=
   .seq setup (.seq hdr (.seq branchStageM (.seq (notM eX0V) (.seq pairStageM outStage))))
 
+-- NOTE (bound is loose; deliberately not tightened). `300000 * (B + 1) ^ 5` is a valid but
+-- generous polynomial bound, not a tight one. Degree: `pairStage_spec` runs `pairBody`
+-- (`cb B 201000 3`) once per index pair, and there are `Kc c * Kc c ≤ (B + 1) ^ 2` pairs, and
+-- the other stages (branch `cb B 40100 4`, etc.) are dominated by it. Both factors are probably loose
+-- because every register value is only bounded by `B`, unary registers make each arithmetic
+-- macro cost a power of `B`, and each stage's cost shape is rounded up to a common `cb B c d`.
+-- Constant: `300000` is a sum of per-stage constants (`201200`, `40100`, `21000`, ...) which
+-- are themselves sums of per-macro constants, rounded up in each spec lemma. Getting degree 4
+-- or a small constant needs re-deriving the cost shapes of `pairBody` / `gate` macros with
+-- value-dependent (not `B`-dependent) bounds, i.e. restructuring the spec lemmas in RMExpr,
+-- RMGate, RMStage and RMBranch, not a local re-count. Polynomiality, which is all
+-- `LogHUniform.compile_pUniform` needs, is unaffected.
 theorem emitter_spec (B : Nat) (hB : 100 * (n + Ac c) + 100 + (encodeQuantumCircuit c).length ≤ B) :
     Runs (encodeQuantumCircuit c) emitter (init0 n) (encodeQuantumCircuit c).length (G c)
       (encodeQuantumCircuit c).length (cb B 300000 5) (encodeClassicalCircuit (compile c)) := by
