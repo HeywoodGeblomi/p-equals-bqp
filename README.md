@@ -98,3 +98,24 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
 * **PROVED** `LHC.compile_size_poly`, `LHC.logHCircuitCompiler : LogHCircuitCompiler`.
 * **PROVED (unconditional)** `logHadamard_bqp_in_P_nonUniform`: a bounded-error family with polynomially many ancillas and gates and `O(log n)` Hadamards decides a language in `P/poly`.
 * **OPEN** the `uniform` field of `LogHCompiler` (a polynomial-time `MultiTapeDTM` emitting `encodeClassicalCircuit (compile (f n))` from `1^n`), hence `SimAcceptTMGap`, which `P_eq_BQP_of_sparseHadamard` and `sparseHadamard_iff_P_eq_BQP` still assume.
+
+## Register machines → `MultiTapeDTM` (`RegisterMachine.lean`) — PARTIAL (PR 2 groundwork)
+
+**Status: partial. This does NOT fill `LogHCompiler.uniform` and does NOT close `SimAcceptTMGap`.**
+It is the first layer of the uniformity proof: a verified way to build polynomial-time
+`MultiTapeDTM` transducers from simple programs.
+
+- `toTM code` compiles a flat unary counter machine (`inc`, `decJZ`, `emit`, `jmp`; register `r`
+  on tape `r`) to a `MultiTapeDTM k`.
+- `toTM_haltsIn` (simulation theorem): a run of `code` from `regs0 k n` with cost `c` and output
+  `out` that halts gives `HaltsIn (toTM code) ⟨start, initialTapes k n⟩ (n + 1 + c) out`
+  (exact step count: `n + 1` steps of input scan, then `c`).
+- `polyTime_of_code`: a polynomial cost bound gives `PolyTimeComputable enc`
+  (bound `n + 1 + cost n`).
+- `Stmt` (structured `inc`/`dec`/`emit`/`seq`/`whileNZ` with big-step `Exec`),
+  `Stmt.compile_correct`, and `polyTime_of_stmt`.
+
+Still open for `uniform`: a stream/buffer primitive and composition with the
+`pUniform.quantum` generator, the emitter program for `encodeClassicalCircuit (compile (f n))`
+with its output-equality proof and polynomial step bound, then `LogHCompiler`, and finally
+`SimAcceptTMGap` as a theorem.
