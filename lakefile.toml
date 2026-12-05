@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd", "CoprimeDensity", "Stage3Amplified", "Stage4Interface", "Stage3Clean", "Stage3CleanWitness", "Stage4Arith", "Stage4ModAdd", "Stage4ModMul", "Stage4MulCircuit"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd", "CoprimeDensity", "Stage3Amplified", "Stage4Interface", "Stage3Clean", "Stage3CleanWitness", "Stage4Arith", "Stage4ModAdd", "Stage4ModMul", "Stage4MulCircuit", "Stage4Pow"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -136,3 +136,6 @@ name = "Stage4ModMul"
 
 [[lean_lib]]
 name = "Stage4MulCircuit"
+
+[[lean_lib]]
+name = "Stage4Pow"
