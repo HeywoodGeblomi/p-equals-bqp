@@ -81,9 +81,10 @@ Not proved: a `MultiTapeDTM` running `simAccept` (needed for `UniformP`), and P-
 * **PROVED** `hCount_compileGates`, `uniformP_hfree_family`: the classical-to-quantum compiler (`NAND ↦ [Toffoli, X]`) emits no Hadamards, so every `UniformP` language has a P-uniform H-free deciding family.
 * **PROVED** `sparseHadamard_of_P_eq_BQP`: `P_eq_BQP_uniform → SparseHadamardConjecture`.
 * **PROVED** `sparseHadamard_classical_decider`: the conjecture gives every `UniformBQP` language a classical decider `simAccept` with polynomial `simCost`.
-* **GAP (labeled, not proved)** `SimAcceptTMGap`: a polynomial-time `MultiTapeDTM` implementing the path-sum simulator, i.e. P-uniform polynomial-size log-Hadamard deciding families give `UniformP`. This is engineering, separate from the open problem.
+* **PROVED (`LogHUniform.lean`)** `SimAcceptTMGap` (`LogHUniform.simAcceptTMGap`): P-uniform polynomial-size log-Hadamard deciding families give `UniformP`. Previously a labeled gap; closed by the uniform emitter below.
 * **PROVED (given the gap)** `P_eq_BQP_of_sparseHadamard`, `sparseHadamard_iff_P_eq_BQP : SimAcceptTMGap → (SparseHadamardConjecture ↔ P_eq_BQP_uniform)`.
-* **PROVED (refinement of the gap)** `SimAcceptGap.lean`: `simAcceptTMGap_of_compiler : Nonempty LogHCompiler → SimAcceptTMGap`, hence `sparseHadamard_iff_P_eq_BQP_of_compiler`; `logHadamard_in_P_nonUniform_of_compiler`. `UniformP` here is circuit uniformity, so the gap is a quantum-to-classical circuit compiler with (i) correctness against `simAccept`, (ii) polynomial size on log-Hadamard families, (iii) a polynomial-time `MultiTapeDTM` emitting it. (i) and (ii) are proved in `LogHadamardCompiler.lean`; (iii) is open.
+* **PROVED (unconditional, `LogHUniform.lean`)** `LogHUniform.P_eq_BQP_of_sparseHadamard : SparseHadamardConjecture → P_eq_BQP_uniform` and `LogHUniform.sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform`. `SparseHadamardConjecture` itself remains open, so this does **not** prove `P = BQP`; it shows the two statements are equivalent with no remaining engineering assumption.
+* **PROVED (refinement of the gap)** `SimAcceptGap.lean`: `simAcceptTMGap_of_compiler : Nonempty LogHCompiler → SimAcceptTMGap`, hence `sparseHadamard_iff_P_eq_BQP_of_compiler`; `logHadamard_in_P_nonUniform_of_compiler`. `UniformP` here is circuit uniformity, so the gap is a quantum-to-classical circuit compiler with (i) correctness against `simAccept`, (ii) polynomial size on log-Hadamard families, (iii) a polynomial-time `MultiTapeDTM` emitting it. (i) and (ii) are proved in `LogHadamardCompiler.lean`; (iii) is proved in `LogHUniform.lean` (`compile_pUniform`, `logHCompiler : LogHCompiler`).
 * **OPEN (equivalent to P = BQP)**: `SparseHadamardConjecture` itself. Up to the TM gap, proving or refuting it is exactly as hard as the open problem `P = BQP`. Nothing here proves either direction.
 * **PROVED** Hadamard cancellation: `cancelHH` removes adjacent `H_a H_a` pairs; `cancelHH_spec` (amplitudes scale by `2^k`, `hCount` drops by `2k`), `normCircuit_accepts_iff`, `normFamily_decides`. `doubleHWall_normalizes`: the counterexample above normalizes to an H-free family deciding the same language, so it is not a counterexample to the conjecture. (P-uniformity of the normalized family is not proved.)
 
@@ -97,4 +98,47 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
 * **PROVED** `LHC.compile_size_le`: for any `P ≥ 4^h`, ancillas `≤ 1 + P(M + 1 + P) + P(2P + 2M + 6) + 2P + 2` and gates `≤ P(2n + 7g) + 1 + P(7M + 22 + 12P) + 4P + 2` (`M = n + ancillas`, `g = #gates`). So size is `O(4^h (n + g + M) + 16^h)`. The one-hot counter replaces binary ripple counters, which is why the `16^h` term appears.
 * **PROVED** `LHC.compile_size_poly`, `LHC.logHCircuitCompiler : LogHCircuitCompiler`.
 * **PROVED (unconditional)** `logHadamard_bqp_in_P_nonUniform`: a bounded-error family with polynomially many ancillas and gates and `O(log n)` Hadamards decides a language in `P/poly`.
-* **OPEN** the `uniform` field of `LogHCompiler` (a polynomial-time `MultiTapeDTM` emitting `encodeClassicalCircuit (compile (f n))` from `1^n`), hence `SimAcceptTMGap`, which `P_eq_BQP_of_sparseHadamard` and `sparseHadamard_iff_P_eq_BQP` still assume.
+* **PROVED** the `uniform` field of `LogHCompiler` (`LogHUniform.compile_pUniform`): a polynomial-time `MultiTapeDTM` emits `encodeClassicalCircuit (compile (f n))` from `1^n` for P-uniform polynomial-size log-Hadamard families. Hence `LogHUniform.logHCompiler : LogHCompiler` and `LogHUniform.simAcceptTMGap`.
+
+## The uniform emitter (`RMCore`, `RegisterMachine`, `RMLib`, `RMExpr`, `RMGate`, `RMScan`, `RMEmit`, `RMPair`, `RMStage`, `RMBranch`, `RMTop`, `LogHUniform`)
+
+**Status: complete. Fills `LogHCompiler.uniform` and proves `SimAcceptTMGap`. No `sorry`; `#print axioms` on the headline theorems shows only `propext`, `Classical.choice`, `Quot.sound`.**
+
+- `RMCore.lean`: unary counter machines that also read a fixed buffer `w : List OutSym`. Flat
+  code and structured programs (`Stmt`) with big-step `Exec`, plus a verified compiler
+  (`Stmt.compile_correct`, `Stmt.reach_of_exec`).
+- `RegisterMachine.lean`: `Full M code : MultiTapeDTM (kf + R + 4)` (copy `n`, rewind, run the
+  generator into a 3-tape buffer, run `code`), with the exact-step simulation `full_haltsIn` and
+  `polyTime_compose`: if `gen` is `PolyTimeComputable` and a `Stmt` program maps `(n, gen n)` to
+  `enc n` with polynomial cost, then `enc` is `PolyTimeComputable`.
+- `RMLib.lean`: `Runs` (an `Exec` with a cost bound), `Runs.loop`, `clear`/`move`/`copy`/`halve`/
+  `double`, `emitNat_spec`, `readNat_spec`.
+- `RMExpr.lean`: cost shapes `cb B c d = c * (B + 1) ^ d`, counted `forN` loops, and an arithmetic
+  expression compiler (`Ex`: `+`, truncated `-`, `*`) with `Ex.into_spec`.
+- `RMGate.lean`: the gate macro `gate`, which replicates `NG.ok` (in range, `in ≠ out`) and emits the
+  `encodeClassicalGate` of `NG.toCG` exactly when it is defined (`gate_spec`); `E W gs` is the
+  encoding of `gs.filterMap (NG.toCG W)`.
+- `RMScan.lean`: `readN`, `setE`, and the gate-list scanner `scan_spec` (parses
+  `encodeQuantumGates gs` and runs one action per gate, with a state invariant).
+- `RMEmit.lean`: `notG`/`copyG`/`andG` macros, the layout state `G c`, `loopE`, and the output stage
+  (`outStage_spec`).
+- `RMPair.lean`, `RMStage.lean`: the pair gadget (`pairBlock_spec`) and the pair stage over all
+  ordered branch pairs (`pairStage_eq`, `pairStage_spec`).
+- `RMBranch.lean`: branch bits from a counter (`bitsOf_eq_dec`), the four simulation actions, the
+  branch body (copy input, re-parse the gates, simulate one branch) and `branchStage_spec`.
+- `RMTop.lean`: setup (read the header, count Hadamards, compute `2^H` and every layout constant),
+  header emission, and `emitter_spec`:
+
+  ```
+  100 * (n + Ac c) + 100 + |encodeQuantumCircuit c| ≤ B →
+    Runs (encodeQuantumCircuit c) emitter (init0 n) _ (G c) _ (cb B 300000 5)
+      (encodeClassicalCircuit (LHC.compile c))
+  ```
+
+  So the emitter outputs exactly `encodeClassicalCircuit (compile c)` in at most
+  `300000 * (B + 1) ^ 5` structured steps.
+- `LogHUniform.lean`: `B` is polynomial in `n` on polynomial-size log-Hadamard families
+  (`compile_size_poly` bounds `Ac`, `PolyTimeComputable.length_bound` bounds the input buffer),
+  so `polyTime_compose` gives `compile_pUniform`. Then come `logHCompiler : LogHCompiler`,
+  `simAcceptTMGap : SimAcceptTMGap`, `P_eq_BQP_of_sparseHadamard`, and
+  `sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform`, all unconditional.
