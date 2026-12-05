@@ -16,8 +16,11 @@ import Stage4MulCircuit
 ## What is NOT claimed
 
 * No claim that P=BQP or that factoring is in BQP.
-* `ctrlU` / `stage3_amplified_general` still load classically precomputed `C` and `C⁻¹`.
-  Fully in-circuit variants: open Props `CtrlUInCircuitOpen`, `Stage3AmplifiedInCircuitOpen`.
+* In-circuit rewire **scaffolded** for `j ≤ jBudget w`: `ctrlUInCirc` / `mulLInCirc` /
+  `kIC` / `numLevels_le_jBudget` (raw `N`,`a` X-loads only; `C`/`C⁻¹` via `powA`+`invCleanG`).
+  Residual open Props: `CtrlUInCircSpecOpen` (= `Stage3AmplifiedInCircuitOpen`),
+  `CtrlUInCircuitUnboundedOpen`.  No claim that stage3 holds with zero precomputed constants
+  until `CtrlUInCircSpecOpen` closes.
 
 ## Honest ancilla note
 
@@ -125,17 +128,94 @@ theorem invA_length_poly (Ab Nr w p : Nat) :
     omega
   omega
 
-/-- **Open:** a `ModMulCleanSpec` witness whose gate list depends on `N,a` only through
-    raw-bit `X` loads (no classical `C` / `C⁻¹`).  Unused; nothing assumes it. -/
-def CtrlUInCircuitOpen : Prop :=
+/-! ## Step 3: in-circuit `C` / `C⁻¹` (rewire)
+
+Ancilla budget `kIC w` depends only on `w` and hosts powering workspace for every
+`j ≤ jBudget w` (`jBudget w = 2(w+1)+1 ≥ numLevels N` whenever `N ≤ 2^w`).  The gate list
+X-loads only raw bits of `N` and `a`; `C = a^(2^j) mod N` and `C⁻¹` are computed by
+`powA`/`invCleanG`.  The composite `ModMulCleanSpec` stitching proof is residual
+(`CtrlUInCircSpecOpen`).
+-/
+
+/-- Clean-ancilla modular inverse (Bennett form). -/
+def invCleanG (Ab Nr Tb w p : Nat) : List AG :=
+  invA Ab Nr w p ++ copyG (invRes w p) Tb (w + 1) ++ (invA Ab Nr w p).reverse
+
+/-- Stage-3 level budget: `numLevels N ≤ jBudget w` when `N ≤ 2^w`. -/
+def jBudget (w : Nat) : Nat := 2 * (w + 1) + 1
+
+theorem numLevels_le_jBudget (N w : Nat) (hNw : N ≤ 2 ^ w) :
+    numLevels N ≤ jBudget w := by
+  unfold numLevels jBudget
+  have hlog : Nat.log2 N ≤ w := by
+    cases N with
+    | zero => exact Nat.zero_le _
+    | succ n =>
+      have h0 : (n + 1) ≠ 0 := Nat.succ_ne_zero _
+      have : n + 1 < 2 ^ (w + 1) :=
+        Nat.lt_of_le_of_lt hNw (Nat.pow_lt_pow_right (by decide : 1 < 2) (Nat.lt_succ_self w))
+      exact Nat.le_of_lt_succ ((Nat.log2_lt h0).mpr this)
+  omega
+
+/-- Ancilla count for in-circuit ctrl (depends only on `w`; hosts `j ≤ jBudget w`). -/
+def kIC (w : Nat) : Nat :=
+  kW w + w + powSize w (jBudget w) + invSize w
+
+def icNr (_w : Nat) : Nat := 1
+def icCr (w : Nat) : Nat := 1 + (w + 1)
+def icIr (w : Nat) : Nat := 1 + 2 * (w + 1)
+def icO (w : Nat) : Nat := 1 + 3 * (w + 1)
+def icAb (w : Nat) : Nat := kW w + 1
+def icPow (w : Nat) : Nat := kW w + 1 + w
+def icInv (w : Nat) : Nat := kW w + 1 + w + powSize w (jBudget w)
+def icData (w : Nat) : Nat := kIC w + 1
+
+/-- Setup: X-load raw `N`,`a`; compute `C` and `C⁻¹` in-circuit (no classical `C`/`C⁻¹`). -/
+def setupInCirc (N a j w : Nat) : List AG :=
+  loadG (icNr w) N (w + 1) ++
+  loadG (icAb w) a w ++
+  (powA (icAb w) (icNr w) w j (icPow w) ++
+    copyG (powRes w j (icPow w)) (icCr w) w ++
+    (powA (icAb w) (icNr w) w j (icPow w)).reverse) ++
+  invCleanG (icCr w) (icNr w) (icIr w) w (icInv w)
+
+/-- In-circuit controlled modular multiply: setup + core + unsetup. -/
+def mulLInCirc (N a j w : Nat) : List AG :=
+  setupInCirc N a j w ++
+    coreG 0 (icNr w) (icCr w) (icIr w) (icData w) (icO w) w (w + 1) ++
+    (setupInCirc N a j w).reverse
+
+def ctrlUInCirc (N a j w : Nat) : List (QGate (w + kIC w + 1)) :=
+  compile (w + kIC w + 1) (mulLInCirc N a j w)
+
+/-- **Open (precise residual):** `ModMulCleanSpec N a w (kIC w) j (ctrlUInCirc N a j w)`
+    for `2 ≤ N ≤ 2^w`, `Nat.Coprime a N`, `j ≤ jBudget w`.
+    Blocker: composite AG stitching — show `setupInCirc` leaves registers
+    `(N, C=a^(2^j) mod N, C⁻¹)` matching the classical `loadAll` footprint, invoke
+    `core_spec`, then Bennett-unsetup — not yet closed.  Circuit/`kIC`/`jBudget` and
+    `numLevels_le_jBudget` are in place.  Unused; nothing assumes it.
+    Does NOT claim P=BQP or factoring in BQP. -/
+def CtrlUInCircSpecOpen : Prop :=
+  ∀ N a j w, 2 ≤ N → N ≤ 2 ^ w → Nat.Coprime a N → j ≤ jBudget w →
+    ModMulCleanSpec N a w (kIC w) j (ctrlUInCirc N a j w)
+
+/-- **Open:** Stage 3 amplified with `ctrlUInCirc` (zero precomputed `C`/`C⁻¹`),
+    contingent on discharging `CtrlUInCircSpecOpen`.  For `N ≤ 2^w`, kit levels satisfy
+    `Nat.log2 K < numLevels N ≤ jBudget w`, so the `j ≤ jBudget` fragment covers Stage 3.
+    Unused.  Does NOT claim P=BQP. -/
+def Stage3AmplifiedInCircuitOpen : Prop := CtrlUInCircSpecOpen
+
+/-- **Open (unbounded `j`, ancillas only on `w`):** blocked because `powA` workspace is
+    `Θ(j · mulOutSize)` — a `w`-only budget cannot host arbitrary `j` without the
+    `j ≤ jBudget w` cap (or a constant-space squaring rebuild).  Unused. -/
+def CtrlUInCircuitUnboundedOpen : Prop :=
   ∃ (k : Nat → Nat) (c d : Nat),
     ∀ N a j w, 2 ≤ N → N ≤ 2 ^ w → Nat.Coprime a N →
       ∃ U : List (QGate (w + k w + 1)),
         U.length ≤ c * (w + j + 1) ^ d ∧ ModMulCleanSpec N a w (k w) j U
 
-/-- **Open:** Stage 3 amplified with a zero-precomputed-constant multiplier.
-    Unused; nothing assumes it.  Does NOT claim P=BQP or factoring in BQP. -/
-def Stage3AmplifiedInCircuitOpen : Prop := CtrlUInCircuitOpen
+/-- Alias for README continuity. -/
+def CtrlUInCircuitOpen : Prop := CtrlUInCircuitUnboundedOpen
 
 end Arith
 end Stage4
