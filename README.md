@@ -83,7 +83,18 @@ Not proved: a `MultiTapeDTM` running `simAccept` (needed for `UniformP`), and P-
 * **PROVED** `sparseHadamard_classical_decider`: the conjecture gives every `UniformBQP` language a classical decider `simAccept` with polynomial `simCost`.
 * **GAP (labeled, not proved)** `SimAcceptTMGap`: a polynomial-time `MultiTapeDTM` implementing the path-sum simulator, i.e. P-uniform polynomial-size log-Hadamard deciding families give `UniformP`. This is engineering, separate from the open problem.
 * **PROVED (given the gap)** `P_eq_BQP_of_sparseHadamard`, `sparseHadamard_iff_P_eq_BQP : SimAcceptTMGap → (SparseHadamardConjecture ↔ P_eq_BQP_uniform)`.
+* **PROVED (refinement of the gap)** `SimAcceptGap.lean`: `simAcceptTMGap_of_compiler : Nonempty LogHCompiler → SimAcceptTMGap`, hence `sparseHadamard_iff_P_eq_BQP_of_compiler`; `logHadamard_in_P_nonUniform_of_compiler`. `UniformP` here is circuit uniformity, so the gap is a quantum-to-classical circuit compiler with (i) correctness against `simAccept`, (ii) polynomial size on log-Hadamard families, (iii) a polynomial-time `MultiTapeDTM` emitting it. (i) and (ii) are proved in `LogHadamardCompiler.lean`; (iii) is open.
 * **OPEN (equivalent to P = BQP)**: `SparseHadamardConjecture` itself. Up to the TM gap, proving or refuting it is exactly as hard as the open problem `P = BQP`. Nothing here proves either direction.
 * **PROVED** Hadamard cancellation: `cancelHH` removes adjacent `H_a H_a` pairs; `cancelHH_spec` (amplitudes scale by `2^k`, `hCount` drops by `2k`), `normCircuit_accepts_iff`, `normFamily_decides`. `doubleHWall_normalizes`: the counterexample above normalizes to an H-free family deciding the same language, so it is not a counterexample to the conjecture. (P-uniformity of the normalized family is not proved.)
 
 Restricted gate sets: X, CNOT and Toffoli are classical reversible gates, so "Toffoli + H only" is the repo's model already and does not help. Toffoli + H is universal for BQP (Shi 2003; Aharonov 2003; literature, not proved here). Clifford + T is not in the model. Factoring is not known to be BQP-complete; a sparse-Hadamard family for factoring would put factoring in classical polynomial time, and no attempt is made to prove that.
+
+## Log-Hadamard path-sum compiler (`LogHadamardCompiler.lean`)
+
+An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum acceptance test. It has three stages. The branch stage runs `2^h` copies of the circuit with Hadamard branch bits hard-wired and sign wires. The pair stage compares every ordered pair of branches and shifts a one-hot counter of length `2·4^h + 1`. The output stage XORs the accepting counter cells.
+
+* **PROVED** `LHC.compile_correct : evalClassical (compile c) x = simAccept c x` for every quantum circuit (any Hadamard count).
+* **PROVED** `LHC.compile_size_le`: for any `P ≥ 4^h`, ancillas `≤ 1 + P(M + 1 + P) + P(2P + 2M + 6) + 2P + 2` and gates `≤ P(2n + 7g) + 1 + P(7M + 22 + 12P) + 4P + 2` (`M = n + ancillas`, `g = #gates`). So size is `O(4^h (n + g + M) + 16^h)`. The one-hot counter replaces binary ripple counters, which is why the `16^h` term appears.
+* **PROVED** `LHC.compile_size_poly`, `LHC.logHCircuitCompiler : LogHCircuitCompiler`.
+* **PROVED (unconditional)** `logHadamard_bqp_in_P_nonUniform`: a bounded-error family with polynomially many ancillas and gates and `O(log n)` Hadamards decides a language in `P/poly`.
+* **OPEN** the `uniform` field of `LogHCompiler` (a polynomial-time `MultiTapeDTM` emitting `encodeClassicalCircuit (compile (f n))` from `1^n`), hence `SimAcceptTMGap`, which `P_eq_BQP_of_sparseHadamard` and `sparseHadamard_iff_P_eq_BQP` still assume.
