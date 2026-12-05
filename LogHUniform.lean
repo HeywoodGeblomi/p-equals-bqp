@@ -1,0 +1,63 @@
+import RMTop
+import SimAcceptGap
+import RegisterMachine
+
+/-!
+# PR 2: the uniform field of `LogHCompiler`
+
+`RM.emitter` is a structured register-machine program which, run on the buffer
+`encodeQuantumCircuit c` (cursor at the end, register `0 = n`), emits exactly
+`encodeClassicalCircuit (LHC.compile c)` within `300000 * (B + 1) ^ 5` steps, where
+`B = 100 * (n + Ac c) + 100 + |encodeQuantumCircuit c|` (`RM.emitter_spec`).
+`RegisterMachine.polyTime_compose` turns this into a multi-tape DTM, so `LHC.compile`
+preserves P-uniformity on polynomial-size log-Hadamard families. Plugging this into
+`SimAcceptGap.lean` closes `SimAcceptTMGap` unconditionally.
+-/
+
+namespace PvsBQP
+namespace LogHUniform
+
+open LHC RM
+
+theorem PolyBounded.pow' {f : Nat → Nat} (hf : PolyBounded f) : ∀ k, PolyBounded (fun n => f n ^ k)
+  | 0 => PolyBounded.mono (fun n => by simp) (PolyBounded.const 1)
+  | k + 1 => PolyBounded.mono (fun n => by rw [Nat.pow_succ]; exact Nat.le_refl _)
+      (PolyBounded.mul (PolyBounded.pow' hf k) hf)
+
+/-- **PROVED.** `LHC.compile` preserves P-uniformity on polynomial-size log-Hadamard families. -/
+theorem compile_pUniform (f : QuantumFamily) (hU : PUniformQuantum f)
+    (hAnc : PolyBounded (fun n => (f n).ancillas)) (hGates : PolyBounded (fun n => (f n).gates.length))
+    (hLog : LogHadamard f) : PUniformClassical (fun n => compile (f n)) := by
+  obtain ⟨Lb, hLb, hlen⟩ := RM.PolyTimeComputable.length_bound hU
+  have hA : PolyBounded (fun n => Ac (f n)) := (compile_size_poly f hAnc hGates hLog).1
+  have hn : PolyBounded (fun n => n) :=
+    PolyBounded.mono (fun n => by rw [Nat.pow_one]; omega) (PolyBounded.succ_pow 1)
+  have hB : PolyBounded (fun n => 100 * (n + Ac (f n)) + 100 + Lb n + 1) :=
+    PolyBounded.add (PolyBounded.add (PolyBounded.add (PolyBounded.scale 100 (PolyBounded.add hn hA))
+      (PolyBounded.const 100)) hLb) (PolyBounded.const 1)
+  have hcost : PolyBounded (fun n => cb (100 * (n + Ac (f n)) + 100 + Lb n) 300000 5) :=
+    PolyBounded.mono (fun n => Nat.le_refl _) (PolyBounded.scale 300000 (PolyBounded.pow' hB 5))
+  unfold PUniformClassical
+  refine polyTime_compose hU emitter (fun n => encodeClassicalCircuit (compile (f n))) _ hcost ?_
+  intro n
+  obtain ⟨c, hc, he⟩ := emitter_spec (f n) (100 * (n + Ac (f n)) + 100 + Lb n) (by have := hlen n; omega)
+  exact ⟨G (f n), _, c, hc, he⟩
+
+/-- **PROVED.** The full compiler: correctness, size, and P-uniformity. -/
+def logHCompiler : LogHCompiler :=
+  { logHCircuitCompiler with
+    uniform := fun f hU hAnc hGates hLog => compile_pUniform f hU hAnc hGates hLog }
+
+/-- **PROVED (unconditional).** The engineering gap is closed. -/
+theorem simAcceptTMGap : SimAcceptTMGap := simAcceptTMGap_of_compiler ⟨logHCompiler⟩
+
+/-- **PROVED (unconditional).** The sparse-Hadamard conjecture implies uniform `P = BQP`. -/
+theorem P_eq_BQP_of_sparseHadamard (h : SparseHadamardConjecture) : P_eq_BQP_uniform :=
+  _root_.PvsBQP.P_eq_BQP_of_sparseHadamard simAcceptTMGap h
+
+/-- **PROVED (unconditional).** The sparse-Hadamard conjecture is equivalent to uniform `P = BQP`. -/
+theorem sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform :=
+  _root_.PvsBQP.sparseHadamard_iff_P_eq_BQP simAcceptTMGap
+
+end LogHUniform
+end PvsBQP
