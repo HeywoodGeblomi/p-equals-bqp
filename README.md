@@ -11,7 +11,8 @@ No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
 ## Stage 4 (modular exponentiation, uniform family) — STARTED, NOT closed
 
-`Stage4Interface.lean`, `Stage3Clean.lean`, `Stage3CleanWitness.lean`.  **Proved:** `ImplementsCtrl` forces an `H`-free circuit
+`Stage4Interface.lean`, `Stage3Clean.lean`, `Stage3CleanWitness.lean`, `Stage4Arith.lean`,
+`Stage4ModAdd.lean`, `Stage4ModMul.lean`, `Stage4MulCircuit.lean`.  **Proved:** `ImplementsCtrl` forces an `H`-free circuit
 (`implementsCtrl_hfree`); `H`-free circuits act by a classical bit map (`evalC_perm`); and
 `implementsCtrl_of_forward` reduces `ImplementsCtrl` to a classical statement about the
 circuit's forward bit action — Stage 4's arithmetic is classical reversible-circuit work.
@@ -36,8 +37,28 @@ wires, `k = 6`) meeting `ModMulCleanSpec 21 11 5 6 j` for every `j`, checked by 
 `H`-free, as every exact controlled-permutation circuit in this model must be
 (`implementsCtrl_hfree`): the parity obstruction is avoided by the orbit restriction, not by `H`.
 
-**Open (unused `Prop`s):** `AncillaFreeObstructionOpen`, `ModMulCircuitOpen` (poly-size
-clean-ancilla controlled modular multipliers for all `N`; now in `Stage3Clean.lean`),
+**General-`N` modular multiplier — `ModMulCircuitOpen` PROVED** (`Stage4Arith.lean`,
+`Stage4ModAdd.lean`, `Stage4ModMul.lean`, `Stage4MulCircuit.lean`; no `sorry`, axioms
+`⊆ {propext, Classical.choice, Quot.sound}`).  A small gate language on `Nat` wires
+(`X`/`CX`/`CCX`) compiled to `QGate m` (`envOf_forward_compile`, `hfree_compile`), locality and
+Bennett uncomputation (`bennett`), and, all verified on register values:
+clean ripple-carry adder `addClean_spec` (`O = A + B`, carries returned to zero);
+modular adder `modadd_spec` (`(P + Q) mod N`, with `N` READ FROM A REGISTER);
+multiply-accumulate `mulLoop_spec` / out-of-place multiplier `mulOut_spec` (`M·x mod N`);
+in-place controlled multiplier `core_spec`: with `N`, `C`, `C⁻¹` all read from registers
+(`C·C⁻¹ ≡ 1`, `x < N ≤ 2^w`), only the data register changes, to `C·x mod N` if the control is
+set, and the whole work area returns to zero.  The core's gate list depends only on `w`.
+`ctrlU N a j w` loads `N`, `C = a^(2^j) mod N`, `C⁻¹ = a^((ord a N - 1)·2^j) mod N` into zero
+ancillas with `X` gates, runs the core, and unloads: `ctrlU_spec : ModMulCleanSpec N a w (kW w) j
+(ctrlU N a j w)` for EVERY `N ≥ 2`, `N ≤ 2^w`, `a` coprime to `N`, every `j` (ancillas `kW w`
+depend only on `w`); `ctrlU_length : (ctrlU N a j w).length ≤ 200 (w + j + 1)^2`; hence
+`modMulCircuit : ModMulCircuitOpen`, and `stage3_amplified_general` (the clean Stage 3 statement
+for every `N`, good base `a`, with these explicit circuits).  Scope: the two constants are
+computed outside the circuit (as `ModMulCircuitOpen`'s docstring says, the "hard-coded"
+version); no in-circuit modular exponentiation of `a` from a register, and no in-circuit modular
+inverse, is built.
+
+**Open (unused `Prop`s):** `AncillaFreeObstructionOpen`,
 `FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`).  Random base
 selection, packing of the `K` runs into one circuit, the P-uniform emitter, and the
 end-to-end theorem are not done.  Factoring is NOT shown to be in `BQP`; nothing here proves
