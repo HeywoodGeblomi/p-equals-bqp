@@ -58,25 +58,25 @@ constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docst
 
 **In-circuit powering (partial, branch `stage4-modexp`):** Piece 1 CLOSED —
 `Stage4Pow.lean` (`powA_spec` / `powClean_spec`: `a^(2^j) mod N` from registers; axioms
-`⊆ {propext, Classical.choice, Quot.sound}`).  Piece 2 (extended Euclid + restoring
-division) mostly CLOSED — `Stage4Div.lean`, `Stage4Euclid.lean`, `Stage4EuLoop.lean`,
-`Stage4Inv.lean`: `eu_inverse`, `euStep_spec`, `euLoop_spec`, `invOut_spec`, `invInit_spec`,
-assembly `invA` with locality and exact `length_invA`.  Residual unused Prop
-`InvASpecOpen` (composite value of `invRes`; stitching job).  Rewire of `ctrlU` /
-`stage3_amplified_general` to zero precomputed constants is NOT closed: unused Props
-`CtrlUInCircuitOpen`, `Stage3AmplifiedInCircuitOpen` (`Stage4InCircuit.lean`).  Honest
-note: `ModMulCleanSpec` needs zeroed ancillas, so the intended emitter still X-loads raw
-bits of `N` and `a` into temps, then computes `C`/`C⁻¹` in-circuit.  Size: `length_powA`
-exact; `InvALengthPolyOpen` (cubic envelope) unused.  `maxHeartbeats` bumps:
-`core_spec` 4000000, `euStep_spec` 4000000, `euLoop_spec` 4000000, `invInit_spec` 2000000.
-GATE: random base / K-run packing / P-uniform emitter not started.
+`⊆ {propext, Classical.choice, Quot.sound}`).  Piece 2 CLOSED — `Stage4Div.lean`,
+`Stage4Euclid.lean`, `Stage4EuLoop.lean`, `Stage4Inv.lean`, `Stage4InCircuit.lean`:
+`eu_inverse`, `euStep_spec`, `euLoop_spec`, `invOut_spec`, `invInit_spec`, composite
+**`invA_spec`** (former `InvASpecOpen`, discharged), exact `length_invA`, and cubic
+envelope **`invA_length_poly`**: `(invA …).length ≤ 200 (w+1)³` (former
+`InvALengthPolyOpen`, discharged).  Rewire of `ctrlU` / `stage3_amplified_general` to
+zero precomputed constants is NOT closed: unused Props `CtrlUInCircuitOpen`,
+`Stage3AmplifiedInCircuitOpen` (`Stage4InCircuit.lean`).  Honest note: `ModMulCleanSpec`
+needs zeroed ancillas, so the intended emitter still X-loads raw bits of `N` and `a`
+into temps, then computes `C`/`C⁻¹` in-circuit via `powClean`+`invA`.  `maxHeartbeats`
+bumps: `core_spec` 4000000, `euStep_spec` 4000000, `euLoop_spec` 4000000,
+`invInit_spec` 2000000, `invA_spec` 4000000.  GATE: random base / K-run packing /
+P-uniform emitter not started until the rewire is green.
 
 **Open (unused `Prop`s):** `AncillaFreeObstructionOpen`,
-`FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`), `InvASpecOpen`,
-`InvALengthPolyOpen`, `CtrlUInCircuitOpen`, `Stage3AmplifiedInCircuitOpen`.  Random base
-selection, packing of the `K` runs into one circuit, the P-uniform emitter, and the
-end-to-end theorem are not done.  Factoring is NOT shown to be in `BQP`; nothing here proves
-`P = BQP`.
+`FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`),
+`CtrlUInCircuitOpen`, `Stage3AmplifiedInCircuitOpen`.  Random base selection, packing of
+the `K` runs into one circuit, the P-uniform emitter, and the end-to-end theorem are not
+done.  Factoring is NOT shown to be in `BQP`; nothing here proves `P = BQP`.
 
 ## Stage 3 (Kitaev phase estimation, real encoding) — PROVED end to end against abstract `U` (distribution level)
 
