@@ -40,3 +40,15 @@ lake build
 ```
 
 Toolchain: `leanprover/lean4:v4.35.0`.
+
+## Deferred measurement (`DeferredMeasurement.lean`)
+
+Gates that never target a set of wires `W` (they may still use wires of `W` as controls) commute with projecting the state onto any fixed computational-basis value of `W`. The final acceptance weight is then the sum, over all values of `W`, of the acceptance weight of the same circuit run on that branch, and the unnormalized squared norm splits the same way.
+
+* `applyQGate_proj` / `evalQGates_proj`: a gate (resp. gate list) whose target(s) a predicate `P` ignores commutes with `proj P`.
+* `acceptWeight_eval_eq_sumBranches` / `acceptWeight_eval_single`: if `gs` is control-only on a wire list `W` (or a single wire `w`), the final acceptance weight is the sum of the branch weights.
+* `stateNormSq_eq_sumBranches` / `stateNormSq_single`: the unnormalized squared norm is the sum of the branch norms.
+* `applyQGate_add` / `applyQGate_smul` / `evalQGates_add` / `evalQGates_smul`: `applyQGate` and `evalQGates` are linear in the amplitudes.
+* `evalQGates_stateNormSq` / `acceptWeight_branch_le`: running `gs` multiplies the squared norm by `2^hCount gs`, so a branch's acceptance weight is at most its scaled norm.
+
+Limitations: measured wires are control-only afterwards (gates that later target a wire in `W` are out of scope); branches are indexed by predicates (conjunctions of `wireIs w b`), not by an explicit value `v`; weights stay in exact integer arithmetic (no probability-level equation is stated); `QState.add` takes `hadamards` from the first state and assumes both states have the same scale.
