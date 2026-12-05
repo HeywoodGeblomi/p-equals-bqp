@@ -349,7 +349,7 @@ theorem stage3_amplified_21 (T : TrigModel F) :
       (2 / 3 : F) ≤ kssum (kitSched S (numLevels 21)).length K (fun oss =>
         (oss.map (runLawClean (F := F) 21 5 6 S ctrlU21)).foldl (· * ·) 1 *
           ind (∃ os ∈ oss, KitSuccess T (ord 11 21) S (numLevels 21) os)) :=
-  stage3_amplified_clean T (by decide) (by decide) goodBase_21_11 ctrlU21 cleanWitness21
+  stage3_amplified_clean T (by decide) (by decide) goodBase_21_11 ctrlU21 (fun j _ => cleanWitness21 j)
 
 end Instance
 

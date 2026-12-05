@@ -368,7 +368,7 @@ theorem stage3_amplified_general (T : TrigModel F) {N a w : Nat} (hN : 2 ≤ N)
           (· * ·) 1 *
           ind (∃ os ∈ oss, KitSuccess T (ord a N) S (numLevels N) os)) :=
   stage3_amplified_clean T hN hNw hg (fun j => Arith.ctrlU N a j w)
-    (fun j => Arith.ctrlU_spec N a j w hN hNw hg.1)
+    (fun j _ => Arith.ctrlU_spec N a j w hN hNw hg.1)
 
 end GeneralN
 

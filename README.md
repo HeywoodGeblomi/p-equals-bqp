@@ -56,19 +56,15 @@ depend only on `w`); `ctrlU_length : (ctrlU N a j w).length ≤ 200 (w + j + 1)^
 for every `N`, good base `a`, with these explicit circuits).  Scope of that witness: the two
 constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docstring says).
 
-**In-circuit powering (partial, branch `stage4-modexp`):** Piece 1 CLOSED —
-`Stage4Pow.lean` (`powA_spec` / `powClean_spec`).  Piece 2 CLOSED —
-`invA_spec` + `invA_length_poly` (`≤ 200 (w+1)³`).  Piece 3 (rewire) SCAFFOLDED not
-closed: `ctrlUInCirc` / `mulLInCirc` / `kIC` / `jBudget` / `numLevels_le_jBudget` in
-`Stage4InCircuit.lean` (X-load only raw `N`,`a`; `C`/`C⁻¹` via `powA`+`invCleanG` for
-`j ≤ jBudget w`).  Residual unused Prop **`CtrlUInCircSpecOpen`** (exact: `∀ N a j w,
-2 ≤ N → N ≤ 2^w → Coprime a N → j ≤ jBudget w → ModMulCleanSpec N a w (kIC w) j
-(ctrlUInCirc N a j w)`; blocker: composite AG stitching setup→`core_spec`→unsetup).
-`Stage3AmplifiedInCircuitOpen := CtrlUInCircSpecOpen`.  Unbounded-`j`/`w`-only-ancilla
-residual `CtrlUInCircuitUnboundedOpen` (blocker: `powA` workspace `Θ(j·mulOutSize)`).
-`maxHeartbeats`: `core_spec`/`euStep_spec`/`euLoop_spec`/`invA_spec` 4000000,
-`invInit_spec` 2000000.  GATE: random base / K-run / P-uniform NOT started (rewire not
-green).  No P=BQP / factoring-in-BQP claim.
+**In-circuit powering (partial, branch `stage4-modexp`):** Pieces 1–2 CLOSED
+(`powClean_spec`, `invA_spec`, `invA_length_poly`).  Piece 3 rewire IN PROGRESS
+(`Stage4InCircCtrl.lean`): Part 1 geometry + `invClean_spec` CLOSED; Part 2
+`setupIC`/`mulLIC`/`ctrlUIC`/`setupIC_valid`/`powCleanG_*`/`setupIC_frame`/`ctrlUIC_spec`/`stage3_amplified_inCircuit` CLOSED (Stage4SetupFrame; zero classical C/C⁻¹; `j ≤ jBudget`); `CtrlUInCircuitUnboundedOpen` deferred; GATE held; no P=BQP claim
+residual **`SetupICFrameOpen`** (exact: setup on `inp` leaves `(N,C,C⁻¹)` + clean
+core-work; blocker: layout/`omega` on `ic*` offsets through load→pow→inv).  That
+blocks **`CtrlUICSpecOpen`** / `CtrlUInCircSpecOpen` and stage3 in-circuit rewire.
+`CtrlUInCircuitUnboundedOpen` deferred.  `maxHeartbeats` 4000000 on `invClean_spec`
+(and prior).  GATE held.  No P=BQP / factoring-in-BQP claim.
 
 **Open (unused `Prop`s):** `AncillaFreeObstructionOpen`,
 `FactoringInUniformBQPOpen`, `CtrlUInCircSpecOpen`, `Stage3AmplifiedInCircuitOpen`,
