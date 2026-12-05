@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -13,3 +13,6 @@ name = "Properties"
 
 [[lean_lib]]
 name = "DeferredMeasurement"
+
+[[lean_lib]]
+name = "ShorNumberTheory"

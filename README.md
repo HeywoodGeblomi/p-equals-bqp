@@ -52,3 +52,11 @@ Gates that never target a set of wires `W` (they may still use wires of `W` as c
 * `evalQGates_stateNormSq` / `acceptWeight_branch_le`: running `gs` multiplies the squared norm by `2^hCount gs`, so a branch's acceptance weight is at most its scaled norm.
 
 Limitations: measured wires are control-only afterwards (gates that later target a wire in `W` are out of scope); branches are indexed by predicates (conjunctions of `wireIs w b`), not by an explicit value `v`; weights stay in exact integer arithmetic (no probability-level equation is stated); `QState.add` takes `hadamards` from the first state and assumes both states have the same scale.
+
+## Stage 1: Shor number theory (`ShorNumberTheory.lean`)
+
+Classical post-processing core of Shor's algorithm, with zero external dependencies. This does not prove `UniformBQP Factoring`; that remains a hypothesis of `factoring_search_of_p_eq_bqp` and `factoring_search_prime_and_queries`. Later planned stages cover splitting density, real QFT, circuits, and a uniform DTM.
+
+* Euclid / Bézout: `egcdAux` is the extended Euclidean algorithm. `egcdAux_spec` proves it returns a greatest common divisor `d` of `a` and `b` together with Bézout coefficients (`d = x·a + y·b` in `Int`). `euclid_lemma`: if `gcd(a, b) = 1` and `a` divides `b·c`, then `a` divides `c`.
+* `shor_split_of_even_order`: if `N ≥ 2`, `a^(2m) ≡ 1 (mod N)`, `a^m ≢ 1 (mod N)` and `a^m ≢ −1 (mod N)` (written `a^m % N ≠ N − 1`), then `g = gcd(a^m − 1, N)` is a nontrivial divisor of `N` (`2 ≤ g < N` and `g ∣ N`). The lemma does not require the order to be minimal, or `gcd(a, N) = 1`.
+* `legendre_convergent`: if `q > 0`, `b > 0`, `gcd(a, b) = 1` and `2·b·|p·b − a·q| < q` (the integer form of `|p/q − a/b| < 1/(2b²)`), then `(a, b)` equals the continuants `(h, k)` of some nonempty prefix of the continued-fraction expansion `cfTerms p q`.
