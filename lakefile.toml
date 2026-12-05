@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -10,3 +10,6 @@ name = "UniformPvsBQP"
 
 [[lean_lib]]
 name = "Properties"
+
+[[lean_lib]]
+name = "DeferredMeasurement"
