@@ -53,13 +53,27 @@ ancillas with `X` gates, runs the core, and unloads: `ctrlU_spec : ModMulCleanSp
 (ctrlU N a j w)` for EVERY `N ≥ 2`, `N ≤ 2^w`, `a` coprime to `N`, every `j` (ancillas `kW w`
 depend only on `w`); `ctrlU_length : (ctrlU N a j w).length ≤ 200 (w + j + 1)^2`; hence
 `modMulCircuit : ModMulCircuitOpen`, and `stage3_amplified_general` (the clean Stage 3 statement
-for every `N`, good base `a`, with these explicit circuits).  Scope: the two constants are
-computed outside the circuit (as `ModMulCircuitOpen`'s docstring says, the "hard-coded"
-version); no in-circuit modular exponentiation of `a` from a register, and no in-circuit modular
-inverse, is built.
+for every `N`, good base `a`, with these explicit circuits).  Scope of that witness: the two
+constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docstring says).
+
+**In-circuit powering (partial, branch `stage4-modexp`):** Piece 1 CLOSED —
+`Stage4Pow.lean` (`powA_spec` / `powClean_spec`: `a^(2^j) mod N` from registers; axioms
+`⊆ {propext, Classical.choice, Quot.sound}`).  Piece 2 (extended Euclid + restoring
+division) mostly CLOSED — `Stage4Div.lean`, `Stage4Euclid.lean`, `Stage4EuLoop.lean`,
+`Stage4Inv.lean`: `eu_inverse`, `euStep_spec`, `euLoop_spec`, `invOut_spec`, `invInit_spec`,
+assembly `invA` with locality and exact `length_invA`.  Residual unused Prop
+`InvASpecOpen` (composite value of `invRes`; stitching job).  Rewire of `ctrlU` /
+`stage3_amplified_general` to zero precomputed constants is NOT closed: unused Props
+`CtrlUInCircuitOpen`, `Stage3AmplifiedInCircuitOpen` (`Stage4InCircuit.lean`).  Honest
+note: `ModMulCleanSpec` needs zeroed ancillas, so the intended emitter still X-loads raw
+bits of `N` and `a` into temps, then computes `C`/`C⁻¹` in-circuit.  Size: `length_powA`
+exact; `InvALengthPolyOpen` (cubic envelope) unused.  `maxHeartbeats` bumps:
+`core_spec` 4000000, `euStep_spec` 4000000, `euLoop_spec` 4000000, `invInit_spec` 2000000.
+GATE: random base / K-run packing / P-uniform emitter not started.
 
 **Open (unused `Prop`s):** `AncillaFreeObstructionOpen`,
-`FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`).  Random base
+`FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`), `InvASpecOpen`,
+`InvALengthPolyOpen`, `CtrlUInCircuitOpen`, `Stage3AmplifiedInCircuitOpen`.  Random base
 selection, packing of the `K` runs into one circuit, the P-uniform emitter, and the
 end-to-end theorem are not done.  Factoring is NOT shown to be in `BQP`; nothing here proves
 `P = BQP`.
