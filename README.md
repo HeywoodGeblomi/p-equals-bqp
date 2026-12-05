@@ -9,10 +9,11 @@ Miller–Rabin ψ route culminating in `good_base_density`:
 `unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
 No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
-## Stage 3 (Kitaev phase estimation, real encoding) — PARTIAL, open lemmas listed
+## Stage 3 (Kitaev phase estimation, real encoding) — single run PROVED end to end; amplification open
 
 `RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
-`KitaevClosure.lean`, `Hoeffding.lean`, `TrigCircle.lean`, `CircleConstruct.lean`, `CReal.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no
+`KitaevClosure.lean`, `Hoeffding.lean`, `TrigCircle.lean`, `CircleConstruct.lean`, `CReal.lean`,
+`KitaevCompose.lean`, `KitaevJoint.lean`, `KitaevEndToEnd.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no
 QFT, no `R_k`):
 
 **Proved:** exact 1-qubit real encoding `Φ(x+iy) = x|0⟩_I + y|1⟩_I` (real gates commute with
@@ -32,10 +33,19 @@ AM–GM, no `exp`): `Pr[|X - Sp| ≥ Sδ] ≤ 2(1-δ²)^S`, so each estimate fai
 gives `cos(2πθ)`, `sin(2πθ)` for rational `θ` (`CircleConstruct.lean`), and every
 `TrigModel` field follows (`TrigCircle.lean`) — no power series, `π` or IVT.
 
-**Open (stated as `Prop`s / hypotheses, never assumed):** the
-multi-control circuit composition, the eigenbasis joint law, and the end-to-end
-`Stage3ClosureOpen`.  All results are relative to an abstract `U`; Stage 4 (modular
-exponentiation circuit) is not started.  Nothing here proves `P = BQP`.
+`kitaev_composition` (`KitaevCompose.lean`): the concrete multi-control builder `buildK` over
+`{X, CNOT, Toffoli, H}` and its branch semantics.  `kitaev_joint_law` (`KitaevJoint.lean`): the
+eigenbasis joint law `(1/r)·Σ_s Π_i Bern_i`.  `stage3_single_run` (`KitaevEndToEnd.lean`): for
+ANY exact controlled-`U_a^{2^j}` circuits (`ImplementsCtrl` w.r.t. modular multiplication
+`mulInvPerm`) and a good base, one Kitaev run succeeds with probability
+`≥ (5/6)·#{0<s<r, gcd(s,r)=1}/r`, and every successful outcome decodes to a nontrivial factor.
+
+**Open (stated as `Prop`s, never assumed):** `CoprimeDensityOpen` (`φ(r) ≥ r/(log₂ r + 1)`)
+and `Stage3AmplifiedOpen` (`O(log N)` independent runs reach `2/3`; `amplify_arith` proved).
+The earlier `Stage3ClosureOpen` turned out to be DEGENERATE (provable classically,
+`stage3ClosureOpen_degenerate`, because its `factorOut` may depend on `N`) and is retired.
+All results are relative to an abstract `U`; Stage 4 (modular exponentiation circuit,
+reversible post-processing, uniformity) is not started.  Nothing here proves `P = BQP`.
 
 # p-equals-bqp
 

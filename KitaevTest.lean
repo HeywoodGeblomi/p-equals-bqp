@@ -29,20 +29,17 @@ PROVED (exact, integer amplitudes, standard axioms only):
 Hence `Pr[c = 1] = ‖f - Uf‖² / (4‖f‖²) = (1 - Re⟨f, Uf⟩/‖f‖²)/2` for the cos-test, which for an
 eigenvector `Uψ_s = ω_r^s ψ_s` is `(1 - cos(2π s/r))/2`.
 
-OPEN (stated below as `Prop`s, NOT assumed anywhere):
+Formerly OPEN, both now CLOSED (the `Prop`s below are kept as the statements proved):
 
-* `KitaevCompositionOpen` — composing `2LS` such tests on fresh control wires `c_{j,k}` over
-  one shared data register: by deferred measurement (`acceptWeight_eval_eq_sumBranches`) the
-  weight of a joint control outcome equals the squared norm of the data state obtained by
-  applying the per-test branch maps `testStep` in sequence.  Left open: the wire/index plumbing
-  for an arbitrary number of fresh controls (each test lives on a different subregister
-  of one big `Bits`), not any mathematical difficulty.
-* `KitaevJointLawOpen` — the Fourier step: for `U` of order `r` on the orbit of `x₁`, that
-  squared norm equals `(1/r)·Σ_{s<r} Π_i Bern_i(o_i)` with `Bern` parameters
-  `(1 ± cos(2π 2^j s/r))/2`, `(1 ± sin(2π 2^j s/r))/2`.  Left open: needs the eigenvector
-  decomposition of `|x₁⟩` over `Cx F` (orthogonality is proved in `ShorAnalytic`, but the
-  linear algebra over the orbit is not; the real field itself is now available as `CReal`,
-  `trig_model_exists` being proved in `CReal.lean`).
+* `KitaevCompositionOpen` — CLOSED in `KitaevCompose.lean` (`kitaev_composition`, with the
+  concrete builder `buildK`, input `inputK` and branch weight `branchWeightK`; hadamard count
+  `buildK_hadamards`): composing `2LS` tests on fresh control wires over one shared data
+  register, the weight of each joint control outcome equals the squared norm of the data
+  state after the per-test branch maps `testStep`.
+* `KitaevJointLawOpen` — CLOSED in `KitaevJoint.lean` (`kitaev_joint_law`, every ordered
+  field): for `U` of order `r` on the orbit of `x₁`, that squared norm equals
+  `(1/r)·Σ_{s<r} Π_i Bern_i(o_i)` (orbit Fourier transform, Parseval via root-of-unity
+  orthogonality).
 -/
 
 namespace PvsBQP
@@ -311,7 +308,7 @@ theorem cosTest_total {m : Nat} {gs : List (QGate (m + 1))} {πinv : Bits m → 
   rw [this, sumOver_add, sumOver_mul_left, sumOver_mul_left, hn]
   omega
 
-/-! ### Branch semantics of a sequence of tests, and the OPEN joint-law statements -/
+/-! ### Branch semantics of a sequence of tests, and the (now CLOSED) composition and joint-law statements -/
 
 /-- `U^k f` (`k`-fold application of the abstract permutation). -/
 def applyUPow {m : Nat} (πinv : Bits m → Bits m) : Nat → CState m → CState m
@@ -342,7 +339,7 @@ def kitaevSchedule (L S : Nat) : List (Nat × Bool) :=
   (List.range L).flatMap fun j =>
     (List.replicate S (2 ^ j, false)) ++ (List.replicate S (2 ^ j, true))
 
-/-- OPEN (`kitaev_composition`), a SPECIFICATION for a circuit builder still to be written: a circuit running the schedule on fresh control wires (one per
+/-- CLOSED by `kitaev_composition` (`KitaevCompose.lean`, builder `buildK`). SPECIFICATION: a circuit running the schedule on fresh control wires (one per
     test) over one shared data register, with the controlled-`U^k` circuits supplied by `gsOf`,
     has, for each joint control outcome, acceptance-branch weight equal to
     `cNormSqState (branchState ...)`.  Stated abstractly over the circuit builder `build`
@@ -370,7 +367,7 @@ def bernProd {F : Type} [Field F] [LE F] [LT F] [Std.IsLinearOrder F] [Std.Lawfu
     p * bernProd T r s ts os
   | _, _ => 1
 
-/-- OPEN (`kitaev_joint_law`): for `U` of order `r` on the orbit of `x₁`, starting from the
+/-- CLOSED by `kitaev_joint_law` (`KitaevJoint.lean`): for `U` of order `r` on the orbit of `x₁`, starting from the
     basis state `|x₁⟩` (complex encoding, `hadamards = 0`), the normalised branch weight of
     every outcome string is the uniform mixture over `s < r` of independent Bernoulli draws.
     (Sign conventions for the sin-tests follow `testStep`.) -/
