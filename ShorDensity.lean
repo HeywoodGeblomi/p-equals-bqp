@@ -474,38 +474,313 @@ theorem not_in_H_is_good {a N : Nat} (hN : 3 ≤ N) (ha : a < N)
   simp [this] at hH
 
 
-/-! ## Status of the density bound
 
-### Proved in this file
-* Universal exponent `fact N`, 2-adic split `exp2`/`expOdd`
-* Critical level `j0` with witness `exists_negPow_j0`
-* `odd_order_in_H`, `bad_in_H`, `failure_in_H`, `not_in_H_is_good`
-* `ord_eq_lcm` (orders under CRT)
+/-! ## List counting helpers -/
 
-### Open (exact statement)
+theorem nodup_filter {α : Type} {p : α → Bool} {l : List α} (h : l.Nodup) :
+    (l.filter p).Nodup :=
+  List.Nodup.sublist List.filter_sublist h
 
-The coset-injection half of the Miller–Rabin ψ argument:
+theorem length_filter_add_not {α : Type} (p : α → Bool) :
+    ∀ l : List α, (l.filter p).length + (l.filter fun x => !p x).length = l.length
+  | [] => rfl
+  | a :: l => by
+    cases hp : p a
+    · -- p a = false: a goes to the !p filter
+      simp only [List.filter, hp, Bool.not_false]
+      have ih := length_filter_add_not p l
+      simp only [List.length_cons]
+      omega
+    · -- p a = true: a goes to the p filter
+      simp only [List.filter, hp, Bool.not_true]
+      have ih := length_filter_add_not p l
+      simp only [List.length_cons]
+      omega
 
-```lean
+theorem length_le_of_inj {α : Type} [BEq α] [LawfulBEq α]
+    (l₁ l₂ : List α) (f : α → α)
+    (h₁ : l₁.Nodup) (h₂ : l₂.Nodup)
+    (hmem : ∀ x, x ∈ l₁ → f x ∈ l₂)
+    (hinj : ∀ x y, x ∈ l₁ → y ∈ l₁ → f x = f y → x = y) :
+    l₁.length ≤ l₂.length := by
+  induction l₁ generalizing l₂ with
+  | nil => simp
+  | cons a l ih =>
+    have ⟨ha_notin, hl_nodup⟩ := List.nodup_cons.mp h₁
+    have ha_mem : f a ∈ l₂ := hmem a List.mem_cons_self
+    have hf_ne : ∀ x, x ∈ l → f x ≠ f a := by
+      intro x hx heq
+      have eq := hinj x a (List.mem_cons_of_mem a hx) List.mem_cons_self heq
+      subst eq; exact ha_notin hx
+    have h₂' : (l₂.erase (f a)).Nodup :=
+      List.Nodup.sublist List.erase_sublist h₂
+    have ih' := ih (l₂.erase (f a)) hl_nodup h₂'
+      (fun x hx => (List.mem_erase_of_ne (hf_ne x hx)).mpr
+        (hmem x (List.mem_cons_of_mem a hx)))
+      (fun x y hx hy h =>
+        hinj x y (List.mem_cons_of_mem a hx) (List.mem_cons_of_mem a hy) h)
+    have hlen : (l₂.erase (f a)).length = l₂.length - 1 :=
+      List.length_erase_of_mem ha_mem
+    -- l.length ≤ l₂.length - 1, so l.length + 1 ≤ l₂.length
+    have : l.length ≤ l₂.length - 1 := by
+      simpa [hlen] using ih'
+    simp only [List.length_cons]
+    have hpos : 0 < l₂.length := List.length_pos_of_mem ha_mem
+    omega
+
+def unitsL (N : Nat) : List Nat :=
+  (List.range N).filter fun a => Nat.gcd a N == 1
+
+theorem unitsL_length (N : Nat) : (unitsL N).length = unitCount N := rfl
+
+theorem unitsL_nodup (N : Nat) : (unitsL N).Nodup :=
+  nodup_filter List.nodup_range
+
+theorem Hlist_nodup (N : Nat) : (Hlist N).Nodup :=
+  nodup_filter List.nodup_range
+
+theorem mem_unitsL {N a : Nat} : a ∈ unitsL N ↔ a < N ∧ Nat.gcd a N = 1 := by
+  simp [unitsL, List.mem_filter, List.mem_range, beq_iff_eq]
+
+theorem mem_Hlist {N a : Nat} : a ∈ Hlist N ↔ a < N ∧ inHB N a = true := by
+  simp [Hlist, List.mem_filter, List.mem_range]
+
+theorem Hlist_eq_units_filter (N : Nat) :
+    Hlist N = (unitsL N).filter (inHB N) := by
+  simp only [Hlist, unitsL, List.filter_filter]
+  apply List.filter_congr
+  intro a _
+  by_cases h : inHB N a = true
+  · have hg : Nat.gcd a N = 1 := by
+      simp only [inHB, Bool.and_eq_true, decide_eq_true_eq] at h
+      exact h.1
+    simp [h, hg]
+  · have hf : inHB N a = false := Bool.eq_false_of_ne_true h
+    simp [hf]
+
+theorem notH_units_length (N : Nat) :
+    (Hlist N).length + ((unitsL N).filter fun x => !(inHB N x)).length = unitCount N := by
+  rw [Hlist_eq_units_filter, ← unitsL_length]
+  exact length_filter_add_not (inHB N) (unitsL N)
+
+
+
+/-! ## Coset witness and density -/
+
+theorem pred_mod_of_dvd {N M : Nat} (hM : 0 < M) (hN : 1 ≤ N) (hd : M ∣ N) :
+    (N - 1) % M = M - 1 :=
+  mod_eq_pred_of_dvd_succ hM (by rw [Nat.sub_add_cancel hN]; exact hd)
+
+
+
+theorem pow_mod_congr_mod {a b e M : Nat} (h : a % M = b % M) :
+    a ^ e % M = b ^ e % M := by
+  rw [Nat.pow_mod, h, ← Nat.pow_mod]
+
+theorem coset_pow_residues {N m n b c e : Nat}
+    (hNeq : N = m * n) (hm : 0 < m) (hn : 1 < n)
+    (hcm : c % m = b % m) (hcn : c % n = 1)
+    (hbPow : b ^ e % N = N - 1) (hN2 : 2 ≤ N) :
+    c ^ e % m = m - 1 ∧ c ^ e % n = 1 := by
+  constructor
+  · have h1 : c ^ e % m = b ^ e % m := pow_mod_congr_mod hcm
+    rw [h1]
+    have hdv : m ∣ N := ⟨n, hNeq⟩
+    have : b ^ e % m = (N - 1) % m := by
+      rw [← Nat.mod_mod_of_dvd (b ^ e) hdv, hbPow]
+    rw [this]
+    exact pred_mod_of_dvd hm (by omega) hdv
+  · have hcn' : c % n = 1 % n := by
+      rw [hcn, Nat.mod_eq_of_lt hn]
+    have h1 : c ^ e % n = (1 : Nat) ^ e % n := pow_mod_congr_mod hcn'
+    simpa [Nat.one_pow, Nat.mod_eq_of_lt hn] using h1
+
+theorem not_pm_one_of_residues {N m n z : Nat}
+    (hNeq : N = m * n) (hm : 3 ≤ m) (hn : 3 ≤ n)
+    (hzm : z % m = m - 1) (hzn : z % n = 1) :
+    z % N ≠ 1 ∧ z % N ≠ N - 1 := by
+  have hN2 : 2 ≤ N := by rw [hNeq]; have := Nat.mul_le_mul hm hn; omega
+  constructor
+  · intro h
+    have : z % m = 1 := by
+      rw [← Nat.mod_mod_of_dvd z ⟨n, hNeq⟩, h, Nat.mod_eq_of_lt (by omega)]
+    omega
+  · intro h
+    have hdv : n ∣ N := ⟨m, by rw [Nat.mul_comm, hNeq]⟩
+    have : z % n = n - 1 := by
+      rw [← Nat.mod_mod_of_dvd z hdv, h]
+      exact pred_mod_of_dvd (by omega) (by omega) hdv
+    omega
+
+theorem inHB_eq_false_of_pow_ne {N a : Nat} (_hN : 2 ≤ N)
+    (hne1 : a ^ (2 ^ j0 N * expOdd N) % N ≠ 1)
+    (hnen : a ^ (2 ^ j0 N * expOdd N) % N ≠ N - 1) :
+    inHB N a = false := by
+  simp only [inHB]
+  cases hg : decide (Nat.gcd a N = 1)
+  · simp
+  · simp only [Bool.true_and]
+    cases h1 : (a ^ (2 ^ j0 N * expOdd N) % N == 1)
+    · cases h2 : (a ^ (2 ^ j0 N * expOdd N) % N == N - 1)
+      · simp
+      · simp only [beq_iff_eq] at h2; exact absurd h2 hnen
+    · simp only [beq_iff_eq] at h1; exact absurd h1 hne1
+
+theorem y_pow_mod_of_mul_mod {x c N e : Nat} :
+    (x * c % N) ^ e % N = (x ^ e * c ^ e) % N := by
+  have h1 : (x * c % N) ^ e % N = (x * c) ^ e % N :=
+    (Nat.pow_mod (x * c) e N).symm
+  rw [h1, Nat.mul_pow]
+
+theorem local_mul_pow {x c e M : Nat} :
+    (x * c % M) ^ e % M = (x ^ e % M * (c ^ e % M)) % M := by
+  have h1 : (x * c % M) ^ e % M = (x * c) ^ e % M :=
+    (Nat.pow_mod (x * c) e M).symm
+  rw [h1, Nat.mul_pow, Nat.mul_mod]
+
+theorem exists_coset_c {N m n : Nat}
+    (hNeq : N = m * n) (hm : 3 ≤ m) (hn : 3 ≤ n) (hcop : Nat.Coprime m n) :
+    ∃ c, c < N ∧ Nat.Coprime c N ∧ inHB N c = false ∧
+      (∀ x, x ∈ Hlist N → x * c % N ∈ unitsL N ∧ inHB N (x * c % N) = false) ∧
+      (∀ x y, x ∈ Hlist N → y ∈ Hlist N → x * c % N = y * c % N → x = y) := by
+  have hN2 : 2 ≤ N := by rw [hNeq]; have := Nat.mul_le_mul hm hn; omega
+  have hmpos : 0 < m := by omega
+  have hnpos : 0 < n := by omega
+  obtain ⟨b, hbN, hbC, hbPow⟩ := exists_negPow_j0 hN2
+  set e := 2 ^ j0 N * expOdd N
+  have heDef : e = 2 ^ j0 N * expOdd N := rfl
+  have hbu : Nat.Coprime (b % m) m :=
+    (coprime_mod_iff b m).mpr (Nat.Coprime.coprime_dvd_right ⟨n, hNeq⟩ hbC)
+  obtain ⟨c0, hc0lt, hcm0, hcn0, hc0C⟩ :=
+    (crt_units_bijection hmpos hnpos hcop).2.1 (b % m) 1
+      (Nat.mod_lt b hmpos) (by omega) hbu (Nat.coprime_one_left _)
+  -- Transport to N
+  have hcN : c0 < N := by rwa [hNeq]
+  have hcC : Nat.Coprime c0 N := by rwa [hNeq]
+  have hcm : c0 % m = b % m := hcm0
+  have hcn : c0 % n = 1 := hcn0
+  have hbPow' : b ^ e % N = N - 1 := by simpa [heDef] using hbPow
+  have hres := coset_pow_residues hNeq hmpos (by omega : 1 < n) hcm hcn hbPow' hN2
+  have hc_pow_ne := not_pm_one_of_residues hNeq hm hn hres.1 hres.2
+  have hc_ne_H : inHB N c0 = false :=
+    inHB_eq_false_of_pow_ne hN2 (by simpa [heDef] using hc_pow_ne.1)
+      (by simpa [heDef] using hc_pow_ne.2)
+  refine ⟨c0, hcN, hcC, hc_ne_H, ?_, ?_⟩
+  · intro x hx
+    have ⟨hxN, hxH⟩ := mem_Hlist.mp hx
+    have hxC : Nat.Coprime x N := by
+      simp only [inHB, Bool.and_eq_true, decide_eq_true_eq] at hxH
+      exact Nat.coprime_iff_gcd_eq_one.mpr hxH.1
+    set y := x * c0 % N
+    have hyN : y < N := Nat.mod_lt _ (by omega)
+    have hyC : Nat.Coprime y N :=
+      (coprime_mod_iff (x * c0) N).mpr (Nat.Coprime.mul_left hxC hcC)
+    have hy_units : y ∈ unitsL N :=
+      mem_unitsL.mpr ⟨hyN, Nat.coprime_iff_gcd_eq_one.mp hyC⟩
+    have hxpow : x ^ e % N = 1 ∨ x ^ e % N = N - 1 := by
+      simp only [inHB, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, beq_iff_eq] at hxH
+      simpa [heDef] using hxH.2
+    have hdv_m : m ∣ N := ⟨n, hNeq⟩
+    have hdv_n : n ∣ N := ⟨m, by rw [Nat.mul_comm, hNeq]⟩
+    -- y % m = x*c0 % m
+    have yc_m : y % m = x * c0 % m := by
+      simp only [y]; exact Nat.mod_mod_of_dvd _ hdv_m
+    have yc_n : y % n = x * c0 % n := by
+      simp only [y]; exact Nat.mod_mod_of_dvd _ hdv_n
+    have ypow_m : y ^ e % m = (x ^ e % m) * (c0 ^ e % m) % m := by
+      have : y ^ e % m = (y % m) ^ e % m := Nat.pow_mod _ _ _
+      rw [this, yc_m, local_mul_pow]
+    have ypow_n : y ^ e % n = (x ^ e % n) * (c0 ^ e % n) % n := by
+      have : y ^ e % n = (y % n) ^ e % n := Nat.pow_mod _ _ _
+      rw [this, yc_n, local_mul_pow]
+    have hy_ne : y ^ e % N ≠ 1 ∧ y ^ e % N ≠ N - 1 := by
+      rcases hxpow with hx1 | hxm1
+      · have xrm : x ^ e % m = 1 := by
+          rw [← Nat.mod_mod_of_dvd _ hdv_m, hx1, Nat.mod_eq_of_lt (by omega)]
+        have xrn : x ^ e % n = 1 := by
+          rw [← Nat.mod_mod_of_dvd _ hdv_n, hx1, Nat.mod_eq_of_lt (by omega)]
+        have zrm : y ^ e % m = m - 1 := by
+          rw [ypow_m, xrm, hres.1]
+          simp only [Nat.one_mul]
+          exact Nat.mod_eq_of_lt (by omega)
+        have zrn : y ^ e % n = 1 := by
+          rw [ypow_n, xrn, hres.2]
+          simp [Nat.mod_eq_of_lt (show 1 < n by omega)]
+        exact not_pm_one_of_residues hNeq hm hn zrm zrn
+      · have xrm : x ^ e % m = m - 1 := by
+          rw [← Nat.mod_mod_of_dvd _ hdv_m, hxm1]
+          exact pred_mod_of_dvd (by omega) (by omega) hdv_m
+        have xrn : x ^ e % n = n - 1 := by
+          rw [← Nat.mod_mod_of_dvd _ hdv_n, hxm1]
+          exact pred_mod_of_dvd (by omega) (by omega) hdv_n
+        have zrm : y ^ e % m = 1 := by
+          rw [ypow_m, xrm, hres.1]
+          exact sq_pred_mod m (by omega)
+        have zrn : y ^ e % n = n - 1 := by
+          rw [ypow_n, xrn, hres.2, Nat.mul_one,
+            Nat.mod_eq_of_lt (by omega)]
+        constructor
+        · intro h1
+          have : y ^ e % n = 1 := by
+            rw [← Nat.mod_mod_of_dvd _ hdv_n, h1, Nat.mod_eq_of_lt (by omega)]
+          omega
+        · intro hm1
+          have : y ^ e % m = m - 1 := by
+            rw [← Nat.mod_mod_of_dvd _ hdv_m, hm1]
+            exact pred_mod_of_dvd (by omega) (by omega) hdv_m
+          omega
+    have hy_ne_H : inHB N y = false :=
+      inHB_eq_false_of_pow_ne hN2 (by simpa [heDef] using hy_ne.1)
+        (by simpa [heDef] using hy_ne.2)
+    exact ⟨hy_units, hy_ne_H⟩
+  · intro x y hx hy heq
+    have ⟨hxN, _⟩ := mem_Hlist.mp hx
+    have ⟨hyN, _⟩ := mem_Hlist.mp hy
+    have hmul : c0 * x % N = c0 * y % N := by
+      rw [Nat.mul_comm c0 x, Nat.mul_comm c0 y]; exact heq
+    have : x % N = y % N := mod_cancel_left hcC hmul
+    rwa [Nat.mod_eq_of_lt hxN, Nat.mod_eq_of_lt hyN] at this
+
+theorem notH_subset_good {N : Nat} (hN : 3 ≤ N) :
+    ∀ a, a ∈ (unitsL N).filter (fun x => !(inHB N x)) → isGoodBaseB N a = true := by
+  intro a ha
+  have ⟨hu, hnot⟩ := List.mem_filter.mp ha
+  have ⟨hlt, hg⟩ := mem_unitsL.mp hu
+  have hH : inHB N a = false := by simpa using hnot
+  have hg' : IsGoodBase N a :=
+    not_in_H_is_good hN hlt (Nat.coprime_iff_gcd_eq_one.mpr hg) hH
+  exact (isGoodBaseB_iff N a).mpr hg'
+
+/-- The ≥ ½ good-base density bound. -/
 theorem good_base_density {N m n : Nat}
-    (hN : N = m * n) (hm : 3 ≤ m) (hn : 3 ≤ n) (hcop : Nat.Coprime m n) :
-    unitCount N ≤ 2 * goodCount N
-```
-
-**Proof plan (all elementary, no new axioms):**
-1. From `exists_negPow_j0`, CRT-lift the witness `b` to `c ≡ b (mod m)`, `c ≡ 1 (mod n)`.
-2. Show `c^(2^{j0} u) ≡ (-1, 1) ≢ ±1 (mod N)` (uses `m,n ≥ 3`), so `c ∉ H`.
-3. Show `x ↦ x*c % N` sends `H` into units outside `H` and is injective on units
-   (cancel the unit `c` via `mod_cancel_left`).
-4. Conclude `|H| ≤ |G|/2`. Combined with `not_in_H_is_good`
-   (`G \ H ⊆ good`), get `unitCount ≤ 2 * goodCount`.
-
-**Why it resists a quick close:** the residue-arithmetic bookkeeping for
-`(x*c)^e % m` / `% n` and the nodup list-injection length lemma are lengthy but
-routine; no missing number-theoretic ingredient (cyclicity / Euler / φ are avoided).
-
-Sanity checks already in `ShorSplitting.lean`:
-`goodCount 15 = 6`, `unitCount 15 = 8`; similarly 21 and 35, all ≥ ½.
--/
+    (hNeq : N = m * n) (hm : 3 ≤ m) (hn : 3 ≤ n) (hcop : Nat.Coprime m n) :
+    unitCount N ≤ 2 * goodCount N := by
+  have hN3 : 3 ≤ N := by
+    rw [hNeq]; have := Nat.mul_le_mul hm hn; omega
+  obtain ⟨c, hcN, hcC, _, hmap, hinj⟩ := exists_coset_c hNeq hm hn hcop
+  set H := Hlist N
+  set G := unitsL N
+  set GnotH := G.filter fun x => !(inHB N x)
+  have hsum := notH_units_length N
+  have hinj_len : H.length ≤ GnotH.length := by
+    refine length_le_of_inj H GnotH (fun x => x * c % N)
+      (Hlist_nodup N) (nodup_filter (unitsL_nodup N)) ?_ ?_
+    · intro x hx
+      have ⟨hyU, hyH⟩ := hmap x hx
+      exact List.mem_filter.mpr ⟨hyU, by simpa using hyH⟩
+    · exact hinj
+  have hgood_le : GnotH.length ≤ goodCount N := by
+    refine length_le_of_inj GnotH ((List.range N).filter (isGoodBaseB N)) id
+      (nodup_filter (unitsL_nodup N)) (nodup_filter List.nodup_range)
+      (fun a ha => by
+        have hap := notH_subset_good hN3 a ha
+        have ⟨hu, _⟩ := List.mem_filter.mp ha
+        have ⟨hlt, _⟩ := mem_unitsL.mp hu
+        exact List.mem_filter.mpr ⟨List.mem_range.mpr hlt, hap⟩)
+      (fun x y _ _ h => h)
+  calc unitCount N = H.length + GnotH.length := hsum.symm
+    _ ≤ GnotH.length + GnotH.length := by omega
+    _ = 2 * GnotH.length := by omega
+    _ ≤ 2 * goodCount N := Nat.mul_le_mul_left 2 hgood_le
 
 end PvsBQP

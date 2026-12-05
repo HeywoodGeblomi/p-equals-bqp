@@ -1,15 +1,13 @@
 
-## Stage 2 (splitting / density) — PARTIAL
+## Stage 2 (splitting / density) — CLOSED
 
-`ShorSplitting.lean` + `ShorDensity.lean` (branch work):
+`ShorSplitting.lean` + `ShorDensity.lean`:
 
 **Proved:** CRT, orders (`ord_eq_lcm`), odd-prime-power square-root uniqueness,
 good-base splitting, perfect powers / even case, decide counts for N=15,21,35;
-Miller–Rabin ψ infrastructure (`fact`, `j0`, `H`), `failure_in_H` (non-good units
-lie in `H`), `not_in_H_is_good`.
-
-**Open:** `good_base_density` — the CRT coset injection that halves `|H|`
-(exact statement in `ShorDensity.lean`). No `sorry`; no new axioms.
+Miller–Rabin ψ route culminating in `good_base_density`:
+`unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
+No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
 # p-equals-bqp
 
@@ -155,3 +153,16 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
   so `polyTime_compose` gives `compile_pUniform`. Then come `logHCompiler : LogHCompiler`,
   `simAcceptTMGap : SimAcceptTMGap`, `P_eq_BQP_of_sparseHadamard`, and
   `sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform`, all unconditional.
+
+## Statement drafts (nothing proved)
+
+- `Forrelation.lean`: a statement-only formalization of Aaronson's forrelation problem
+  (the forrelation sum with the exact integer encoding, the flat/forrelated promise
+  predicates, a minimal classical query-tree model, and a model of explicit
+  circuit-described instances). It contains no theorems and no new postulates. The
+  settled facts (O(1) quantum queries; classical Omega~(2^(n/2)) queries,
+  Aaronson-Ambainis 2015) are only recorded as reference. The open statements are the
+  Props `ForrelationClassicalSimulationHard` (no classical circuit of size o(2^(n/2))
+  distinguishes the explicit instances) and the weaker `ForrelationNoPolySizeSimulation`.
+  These are hardness conjectures about a promise problem and non-uniform circuits; they
+  are not `P_eq_BQP_uniform`. See the file header for the ambiguities.
