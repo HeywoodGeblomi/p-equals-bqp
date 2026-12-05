@@ -26,8 +26,9 @@ Headline results (PROVED, core Lean, no `sorry`):
 * `LHC.logHCircuitCompiler : LogHCircuitCompiler`.
 * `logHadamard_bqp_in_P_nonUniform`: log-Hadamard BQP families decide languages in `P/poly`.
 
-Still OPEN (PR 2): the `uniform` field of `LogHCompiler` (a polynomial-time `MultiTapeDTM`
-emitting `encodeClassicalCircuit (compile (f n))`), hence `SimAcceptTMGap`.
+The `uniform` field of `LogHCompiler` (a polynomial-time `MultiTapeDTM` emitting
+`encodeClassicalCircuit (compile (f n))`), hence `SimAcceptTMGap`, is PROVED separately in
+`LogHUniform.lean` (`LogHUniform.compile_pUniform`, `LogHUniform.simAcceptTMGap`).
 -/
 
 namespace PvsBQP

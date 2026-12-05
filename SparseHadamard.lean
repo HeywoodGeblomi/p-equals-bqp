@@ -7,10 +7,14 @@ Status labels used below:
 
 * **PROVED**: a theorem in this file or `ClassicalSimulation.lean`, no `sorry`.
 * **OPEN (equivalent to P = BQP)**: `SparseHadamardConjecture`. It follows from
-  `P_eq_BQP_uniform` (proved here), and implies it given one engineering gap,
-  `SimAcceptTMGap` (a polynomial-time `MultiTapeDTM` implementing the path-sum simulator).
-  Proving or refuting the conjecture is therefore as hard as the open question `P = BQP`
-  (modulo that gap). Nothing here proves it.
+  `P_eq_BQP_uniform` (proved here), and implies it via `SimAcceptTMGap` (a polynomial-time
+  `MultiTapeDTM` implementing the path-sum simulator). `SimAcceptTMGap` is now a PROVED
+  theorem (`LogHUniform.simAcceptTMGap`, in `LogHUniform.lean`, which imports this file), so
+  within the repo's model `SparseHadamardConjecture ↔ P_eq_BQP_uniform` holds with no extra
+  hypotheses (`LogHUniform.sparseHadamard_iff_P_eq_BQP`). The theorems in this file that take
+  a `SimAcceptTMGap` argument keep that hypothesis only because this file precedes the
+  construction; it is discharged there. Proving or refuting the conjecture is therefore as
+  hard as the open question `P = BQP`. Nothing here proves it.
 * **REFUTED**: only the "every deciding family" version
   (`not_all_bqp_families_logHadamard`, in `ClassicalSimulation.lean`).
 
@@ -26,7 +30,7 @@ namespace PvsBQP
 
 /-! ## (a) The conjecture -/
 
-/-- **OPEN (equivalent to P = BQP, up to `SimAcceptTMGap`).** Every `UniformBQP` language has
+/-- **OPEN (equivalent to P = BQP, via the now-proved `LogHUniform.simAcceptTMGap`).** Every `UniformBQP` language has
     SOME P-uniform polynomial-size deciding family with `O(log n)` Hadamard gates. -/
 def SparseHadamardConjecture : Prop :=
   ∀ L, UniformBQP L → ∃ f : QuantumFamily, Uniformity.pUniform.quantum f ∧
@@ -99,17 +103,20 @@ theorem sparseHadamard_classical_decider (h : SparseHadamardConjecture) (L : Lan
       PolyBounded (fun n => simCost (f n)) :=
   logHadamardLemma_suffices h L hL
 
-/-- **GAP (not proved; engineering, not the open problem).** A polynomial-time `MultiTapeDTM`
-    for the path-sum simulator: a P-uniform polynomial-size log-Hadamard family deciding `L`
-    puts `L` in `UniformP`. This needs a TM that reads the circuit (from the uniformity machine)
-    and runs `paths` / `pairWeight` in time polynomial in `simCost`, then a P-uniform classical
-    circuit family for that TM. None of that is built here. -/
+/-- **Statement of the former engineering gap; now PROVED** as `LogHUniform.simAcceptTMGap`
+    (`LogHUniform.lean`, no extra hypotheses). A P-uniform polynomial-size log-Hadamard family
+    deciding `L` puts `L` in `UniformP`. It is not built in this file: the proof goes through
+    a quantum-to-classical circuit compiler (`LHC.compile`, correct and polynomial size) emitted
+    by a polynomial-time `MultiTapeDTM` (`RM.emitter`), assembled as `LogHUniform.logHCompiler`
+    and fed to `simAcceptTMGap_of_compiler` in `SimAcceptGap.lean`. -/
 def SimAcceptTMGap : Prop :=
   ∀ (f : QuantumFamily) (L : Language), Uniformity.pUniform.quantum f →
     PolyBounded (fun n => (f n).ancillas) → PolyBounded (fun n => (f n).gates.length) →
     DecidesQuantum f L → LogHadamard f → UniformP L
 
-/-- **PROVED (conditional on `SimAcceptTMGap`).** The conjecture implies `P = BQP`. -/
+/-- **PROVED.** The conjecture implies `P = BQP`, given `SimAcceptTMGap` as an argument; that
+    argument is now supplied by the proved `LogHUniform.simAcceptTMGap`, giving the
+    hypothesis-free `LogHUniform.P_eq_BQP_of_sparseHadamard`. -/
 theorem P_eq_BQP_of_sparseHadamard (gap : SimAcceptTMGap) (h : SparseHadamardConjecture) :
     P_eq_BQP_uniform := by
   show UniformP = UniformBQP
@@ -121,9 +128,10 @@ theorem P_eq_BQP_of_sparseHadamard (gap : SimAcceptTMGap) (h : SparseHadamardCon
     obtain ⟨f, hU, hA, hG, hD, hLog⟩ := h L hL
     exact gap f L hU hA hG hD hLog
 
-/-- **PROVED (conditional on `SimAcceptTMGap`).** Up to the TM gap, the sparse-Hadamard
-    conjecture is equivalent to `P = BQP`: proving or refuting it is exactly as hard as the
-    open problem. -/
+/-- **PROVED.** Given `SimAcceptTMGap` as an argument (proved unconditionally as
+    `LogHUniform.simAcceptTMGap`; see `LogHUniform.sparseHadamard_iff_P_eq_BQP` for the
+    hypothesis-free form), the sparse-Hadamard conjecture is equivalent to `P = BQP`: proving
+    or refuting it is exactly as hard as the open problem. -/
 theorem sparseHadamard_iff_P_eq_BQP (gap : SimAcceptTMGap) :
     SparseHadamardConjecture ↔ P_eq_BQP_uniform :=
   ⟨P_eq_BQP_of_sparseHadamard gap, sparseHadamard_of_P_eq_BQP⟩
