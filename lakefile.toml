@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -64,3 +64,6 @@ name = "RMTop"
 
 [[lean_lib]]
 name = "LogHUniform"
+
+[[lean_lib]]
+name = "Forrelation"
