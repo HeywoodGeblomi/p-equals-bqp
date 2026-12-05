@@ -99,7 +99,7 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
 * **PROVED (unconditional)** `logHadamard_bqp_in_P_nonUniform`: a bounded-error family with polynomially many ancillas and gates and `O(log n)` Hadamards decides a language in `P/poly`.
 * **OPEN** the `uniform` field of `LogHCompiler` (a polynomial-time `MultiTapeDTM` emitting `encodeClassicalCircuit (compile (f n))` from `1^n`), hence `SimAcceptTMGap`, which `P_eq_BQP_of_sparseHadamard` and `sparseHadamard_iff_P_eq_BQP` still assume.
 
-## Register machines and generator composition (`RMCore.lean`, `RegisterMachine.lean`): PARTIAL (PR 2 groundwork)
+## Register machines, generator composition, program library (`RMCore.lean`, `RegisterMachine.lean`, `RMLib.lean`): PARTIAL (PR 2 groundwork)
 
 **Status: partial. This does NOT yet fill `LogHCompiler.uniform`, and it does NOT close `SimAcceptTMGap`.**
 
@@ -118,8 +118,16 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
   - `polyTime_compose`: if `gen` is `PolyTimeComputable` and a `Stmt` program maps
     `(n, gen n)` to `enc n` with polynomial cost, then `enc` is `PolyTimeComputable`.
 
+- `RMLib.lean`: verified helper programs over `Stmt` (no sorry):
+  - `Runs` (an `Exec` with a cost upper bound) and its combinators, plus `Runs.loop` (a counted
+    `whileNZ` loop with an invariant, cost `m * (C + 4) + 2`);
+  - `Frame` (registers outside a list are unchanged);
+  - `clear_spec`, `move_spec`, `copy_spec` (with exact `setR` results and linear costs);
+  - `halve_spec`, `double_spec`, `emitNat_spec` (emits exactly `encodeNat (ρ x)`, with cost
+    `6 ρ y + 96 ρ x + 8`);
+  - `readNat_spec` (reads one `encodeNat v ++ sep` from the buffer into a register).
+
 Still open for `uniform`:
-- the helper program library (clear, move, copy, binary emit) with its frame lemmas;
 - the emitter program for `encodeClassicalCircuit (compile (f n))`, with its output-equality proof
   and polynomial cost bound;
 - then `LogHCompiler`, and `SimAcceptTMGap` as a theorem.
