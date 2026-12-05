@@ -12,7 +12,7 @@ No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 ## Stage 3 (Kitaev phase estimation, real encoding) — PARTIAL, open lemmas listed
 
 `RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
-`KitaevClosure.lean`, `Hoeffding.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no
+`KitaevClosure.lean`, `Hoeffding.lean`, `TrigCircle.lean`, `CircleConstruct.lean`, `CReal.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no
 QFT, no `R_k`):
 
 **Proved:** exact 1-qubit real encoding `Φ(x+iy) = x|0⟩_I + y|1⟩_I` (real gates commute with
@@ -26,9 +26,13 @@ convergent of the decoder output and `gcd(a^(r/2)-1, N)` is a nontrivial factor.
 AM–GM, no `exp`): `Pr[|X - Sp| ≥ Sδ] ≤ 2(1-δ²)^S`, so each estimate fails with probability
 `≤ 2(255/256)^S` and `S = 256⌈log₂(24L)⌉ = O(log L)` shots per estimate give total failure
 `≤ 1/6` over the `2L` estimates (`union_bound_hoeffding`).
+`trig_model_exists` (concrete `creal_trigModel : TrigModel CReal`): the Cauchy reals over
+`Rat` as a `Lean.Grind` ordered field, Archimedean and complete at geometric rates
+(`CReal.lean`); in any such field a dyadic circle built from square roots by half-angles
+gives `cos(2πθ)`, `sin(2πθ)` for rational `θ` (`CircleConstruct.lean`), and every
+`TrigModel` field follows (`TrigCircle.lean`) — no power series, `π` or IVT.
 
-**Open (stated as `Prop`s / hypotheses, never assumed):** a `TrigModel` instance (Cauchy reals,
-cos/sin, π), the
+**Open (stated as `Prop`s / hypotheses, never assumed):** the
 multi-control circuit composition, the eigenbasis joint law, and the end-to-end
 `Stage3ClosureOpen`.  All results are relative to an abstract `U`; Stage 4 (modular
 exponentiation circuit) is not started.  Nothing here proves `P = BQP`.

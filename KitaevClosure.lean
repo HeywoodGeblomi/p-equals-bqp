@@ -27,8 +27,9 @@ hypothesis (`close_of_count`), and the union-bound arithmetic (`union_bound_arit
 
 ## NOT proved (OPEN) — the precise list
 
-1. `trig_model_exists` (ShorAnalytic): a Cauchy-real ordered field with `cos/sin/π`
-   satisfying every field of `TrigModel`.
+1. ~~`trig_model_exists`~~ — CLOSED in `CReal.lean` (`trig_model_exists`, concrete
+   `creal_trigModel : TrigModel CReal`; via `TrigCircle` + `CircleConstruct`).  Theorems here
+   still take `T : TrigModel F` as an argument; `creal_trigModel` can be supplied.
 2. ~~`HoeffdingRational`~~ — CLOSED in `Hoeffding.lean` (`hoeffding_rational`, every ordered
    field): per-estimate failure `≤ 2 (255/256)^S` (`estimate_failure_hoeffding`) and the union
    bound with `S ≥ 256 m`, `24 L ≤ 2^m`, i.e. `S = O(log L)` (`union_bound_hoeffding`).

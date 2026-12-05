@@ -25,14 +25,17 @@ What this file PROVES (standard axioms only):
 What this file does NOT prove (OPEN; nothing is axiomatized or left as a placeholder proof — downstream theorems
 take these as explicit hypotheses):
 
-* `OPEN (trig_model_exists)`: construct the Cauchy reals over `Rat` as an ordered field `F`
-  (the `Lean.Grind` `Field`/`OrderedRing`/`IsLinearOrder` classes), alternating Taylor
-  series for cos/sin, `π/2` as the first positive zero of cos (via IVT), and verify every
-  field of `TrigModel F`.  Lean statement:
+* (formerly OPEN, now CLOSED) `trig_model_exists`:
   `∃ (F : Type) (_ : Lean.Grind.Field F) (_ : LE F) (_ : LT F) (_ : Std.IsLinearOrder F)
      (_ : Std.LawfulOrderLT F) (_ : Lean.Grind.OrderedRing F), Nonempty (TrigModel F)`.
-  Reason left open: this is a from-scratch real-analysis library (completion, series,
-  IVT, addition theorems via Cauchy products); it does not fit in this stage without Mathlib.
+  Proved in `CReal.lean` (`trig_model_exists`, concrete instance `creal_trigModel :
+  TrigModel CReal`), standard axioms only, without power series, `π` or the IVT:
+  `TrigCircle` derives every `TrigModel` field from a minimal `CircleHom` interface,
+  `CircleConstruct` builds a `CircleHom` in every Archimedean, geometric-rate-complete
+  ordered field (square roots by bisection, the dyadic circle by half-angles, limits), and
+  `CReal` constructs the Cauchy reals over `Rat` with that structure.  Theorems in this file
+  and downstream still take `T : TrigModel F` as an explicit argument; `creal_trigModel`
+  can be supplied for it.
 * (formerly OPEN, now CLOSED) `HoeffdingRational` below: the exponential tail
   `Pr[|X - S p| ≥ S δ] ≤ 2 (1 - δ²)^S`.  Proved in `Hoeffding.lean` (`hoeffding_rational`)
   by a rational Chernoff argument (rational tilt `u = 2a/(a+p)`, `v = 2b/(b+q)` plus an
@@ -372,8 +375,8 @@ def ell (d : Nat) (c s : F) : F :=
 def thr (d : Nat) : F := if d % 2 = 0 then 1/8 else 1/4
 
 /-- Interface to real trigonometry: `cosT θ = cos(2πθ)`, `sinT θ = sin(2πθ)` for rational
-    `θ` (turns).  Every field is a TRUE statement about the real functions; constructing an
-    instance is the OPEN lemma `trig_model_exists` (see the module docstring).  The margin
+    `θ` (turns).  Every field is a TRUE statement about the real functions; a concrete
+    instance is `creal_trigModel : TrigModel CReal` (`CReal.lean`, `trig_model_exists`).  The margin
     fields are the numerical facts `cos(2π·7/32) ≈ 0.195 ≥ 1/8` and
     `√2·cos(2π·7/32) ≈ 0.276 ≥ 1/4`. -/
 structure TrigModel (F : Type) [Field F] [LE F] [LT F] [Std.IsLinearOrder F]
