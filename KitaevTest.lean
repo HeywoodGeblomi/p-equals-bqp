@@ -341,7 +341,7 @@ def kitaevSchedule (L S : Nat) : List (Nat × Bool) :=
   (List.range L).flatMap fun j =>
     (List.replicate S (2 ^ j, false)) ++ (List.replicate S (2 ^ j, true))
 
-/-- OPEN (`kitaev_composition`): a circuit running the schedule on fresh control wires (one per
+/-- OPEN (`kitaev_composition`), a SPECIFICATION for a circuit builder still to be written: a circuit running the schedule on fresh control wires (one per
     test) over one shared data register, with the controlled-`U^k` circuits supplied by `gsOf`,
     has, for each joint control outcome, acceptance-branch weight equal to
     `cNormSqState (branchState ...)`.  Stated abstractly over the circuit builder `build`
@@ -376,7 +376,7 @@ def bernProd {F : Type} [Field F] [LE F] [LT F] [Std.IsLinearOrder F] [Std.Lawfu
 def KitaevJointLawOpen (F : Type) [Field F] [LE F] [LT F] [Std.IsLinearOrder F]
     [Std.LawfulOrderLT F] [OrderedRing F] : Prop :=
   ∀ (T : TrigModel F) (m : Nat) (πinv : Bits m → Bits m) (x₁ : Bits m) (r : Nat),
-    0 < r →
+    (∀ x y, πinv x = πinv y → x = y) → 0 < r →
     (∀ k, 0 < k → k < r → (Nat.repeat πinv k x₁) ≠ x₁) → Nat.repeat πinv r x₁ = x₁ →
     ∀ (ts : List (Nat × Bool)) (os : List Bool), os.length = ts.length →
       let f := CState.basis x₁
