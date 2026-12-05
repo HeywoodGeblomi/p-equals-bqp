@@ -670,6 +670,17 @@ theorem mem_kitBlocks : ∀ (j₀ L : Nat) (p : Nat × Bool), p ∈ kitBlocks j�
     · exact ⟨j₀, by rw [h]⟩
     · exact mem_kitBlocks (j₀ + 1) L p h
 
+theorem mem_kitBlocks_level : ∀ (j₀ L : Nat) (p : Nat × Bool), p ∈ kitBlocks j₀ L →
+    ∃ j, p.1 = 2 ^ j ∧ j₀ ≤ j ∧ j < j₀ + L
+  | _, 0, p, h => by simp [kitBlocks] at h
+  | j₀, L + 1, p, h => by
+    simp only [kitBlocks, List.mem_cons] at h
+    rcases h with h | h | h
+    · exact ⟨j₀, by rw [h]; exact ⟨rfl, Nat.le_refl _, by omega⟩⟩
+    · exact ⟨j₀, by rw [h]; exact ⟨rfl, Nat.le_refl _, by omega⟩⟩
+    · obtain ⟨j, hj, hlo, hhi⟩ := mem_kitBlocks_level (j₀ + 1) L p h
+      exact ⟨j, hj, by omega, by omega⟩
+
 theorem mem_schedTs (S : Nat) : ∀ (bl : List (Nat × Bool)) (p : Nat × Bool),
     p ∈ schedTs S bl → p ∈ bl
   | [], p, h => by simp [schedTs] at h

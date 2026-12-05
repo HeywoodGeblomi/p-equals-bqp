@@ -599,7 +599,7 @@ attribute [local instance] Semiring.natCast Ring.intCast
     global permutation is odd (see `cleanWitness21` below for `N = 21`, `a = 11`). -/
 theorem stage3_single_run_clean (T : TrigModel F) {N a w k : Nat} (hN : 2 ≤ N) (hNw : N ≤ 2 ^ w)
     (hg : IsGoodBase N a) (ctrlU : Nat → List (QGate (w + k + 1)))
-    (hU : ∀ j, ModMulCleanSpec N a w k j (ctrlU j))
+    (hU : ∀ j, j < numLevels N → ModMulCleanSpec N a w k j (ctrlU j))
     (S μ : Nat) (hL : 24 * numLevels N ≤ 2 ^ μ) (hS : 256 * μ ≤ S) :
     (5 / 6 : F) * ((1 / (ord a N : F)) *
         fsum (fun s => (ind (0 < s ∧ Nat.gcd s (ord a N) = 1) : F)) (ord a N)) ≤
@@ -640,10 +640,11 @@ theorem stage3_single_run_clean (T : TrigModel F) {N a w k : Nat} (hN : 2 ≤ N)
   refine ⟨kitaev_single_run_56_on T (fun K => ctrlU (Nat.log2 K)) (padMap k (mulInvPerm N a 0 w))
     ((natBits w 1).padZeros k) (ord a N) hinj o1 hord' hrep S (numLevels N) μ hL hS
     (fun p hp => ?_), fun os h => kitSuccess_factor T hN hg S hS0 os h⟩
-  obtain ⟨j, hj⟩ := mem_kitBlocks 0 _ p (mem_schedTs S _ p hp)
+  obtain ⟨j, hj, _, hjlt⟩ := mem_kitBlocks_level 0 _ p (mem_schedTs S _ p hp)
   show ImplementsCtrlOn (ctrlU (Nat.log2 p.1)) (powInv (padMap k (mulInvPerm N a 0 w)) p.1) _
   rw [hj, Nat.log2_two_pow]
-  exact implementsCtrlOn_of_clean _ _ hinj o1 hrep (2 ^ j) _ (modMul_to_clean hN hNw hcop _ (hU j))
+  exact implementsCtrlOn_of_clean _ _ hinj o1 hrep (2 ^ j) _
+    (modMul_to_clean hN hNw hcop _ (hU j (by omega)))
 
 end CleanRun
 
@@ -711,7 +712,7 @@ theorem law_mass_on (T : TrigModel F) {m : Nat} (gsOf : Nat → List (QGate (m +
     `KitSuccess` with probability `≥ 2/3`. -/
 theorem stage3_amplified_clean (T : TrigModel F) {N a w k : Nat} (hN : 2 ≤ N)
     (hNw : N ≤ 2 ^ w) (hg : IsGoodBase N a) (ctrlU : Nat → List (QGate (w + k + 1)))
-    (hU : ∀ j, ModMulCleanSpec N a w k j (ctrlU j)) :
+    (hU : ∀ j, j < numLevels N → ModMulCleanSpec N a w k j (ctrlU j)) :
     ∃ S K : Nat, K ≤ 3 * (Nat.log2 N + 1) ∧ S ≤ 256 * (Nat.log2 (24 * numLevels N) + 1) ∧
       (2 / 3 : F) ≤ kssum (kitSched S (numLevels N)).length K (fun oss =>
         (oss.map (runLawClean (F := F) N w k S ctrlU)).foldl (· * ·) 1 *
@@ -740,10 +741,11 @@ theorem stage3_amplified_clean (T : TrigModel F) {N a w k : Nat} (hN : 2 ≤ N)
         (powInv (padMap k (mulInvPerm N a 0 w)) p.1)
         (OffOrb (padMap k (mulInvPerm N a 0 w)) ((natBits w 1).padZeros k) (ord a N)) := by
     intro p hp
-    obtain ⟨j, hj⟩ := mem_kitBlocks 0 _ p (mem_schedTs S _ p hp)
+    obtain ⟨j, hj, _, hjlt⟩ := mem_kitBlocks_level 0 _ p (mem_schedTs S _ p hp)
     show ImplementsCtrlOn (ctrlU (Nat.log2 p.1)) (powInv (padMap k (mulInvPerm N a 0 w)) p.1) _
     rw [hj, Nat.log2_two_pow]
-    exact implementsCtrlOn_of_clean _ _ hinj o1 hrep (2 ^ j) _ (modMul_to_clean hN hNw hcop _ (hU j))
+    exact implementsCtrlOn_of_clean _ _ hinj o1 hrep (2 ^ j) _
+      (modMul_to_clean hN hNw hcop _ (hU j (by omega)))
   have hmass : ssum (kitSched S (numLevels N)).length (runLawClean (F := F) N w k S ctrlU) = 1 :=
     law_mass_on T _ _ _ _ hinj o1 hord' hrep _ hU'
   rw [kssum_some_success _ _ _ hmass K]
