@@ -1,9 +1,12 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties"]
 
 [[lean_lib]]
 name = "PvsBQP"
 
 [[lean_lib]]
 name = "UniformPvsBQP"
+
+[[lean_lib]]
+name = "Properties"
