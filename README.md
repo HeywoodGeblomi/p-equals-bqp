@@ -9,11 +9,12 @@ Miller–Rabin ψ route culminating in `good_base_density`:
 `unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
 No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
-## Stage 3 (Kitaev phase estimation, real encoding) — single run PROVED end to end; amplification open
+## Stage 3 (Kitaev phase estimation, real encoding) — PROVED end to end against abstract `U` (distribution level)
 
 `RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
 `KitaevClosure.lean`, `Hoeffding.lean`, `TrigCircle.lean`, `CircleConstruct.lean`, `CReal.lean`,
-`KitaevCompose.lean`, `KitaevJoint.lean`, `KitaevEndToEnd.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no
+`KitaevCompose.lean`, `KitaevJoint.lean`, `KitaevEndToEnd.lean`, `CoprimeDensity.lean`,
+`Stage3Amplified.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no
 QFT, no `R_k`):
 
 **Proved:** exact 1-qubit real encoding `Φ(x+iy) = x|0⟩_I + y|1⟩_I` (real gates commute with
@@ -40,12 +41,17 @@ ANY exact controlled-`U_a^{2^j}` circuits (`ImplementsCtrl` w.r.t. modular multi
 `mulInvPerm`) and a good base, one Kitaev run succeeds with probability
 `≥ (5/6)·#{0<s<r, gcd(s,r)=1}/r`, and every successful outcome decodes to a nontrivial factor.
 
-**Open (stated as `Prop`s, never assumed):** `CoprimeDensityOpen` (`φ(r) ≥ r/(log₂ r + 1)`)
-and `Stage3AmplifiedOpen` (`O(log N)` independent runs reach `2/3`; `amplify_arith` proved).
+`coprime_density` (`CoprimeDensity.lean`, from scratch): `φ(r) ≥ r/(log₂ r + 1)` — an
+`Ω(1/log r)` floor, so one run succeeds with probability `≥ (5/6)/(log₂ N + 1)` (not a constant).
+`stage3_amplified` (`Stage3Amplified.lean`): `3(log₂ N + 1)` independent runs (product of the
+circuit's outcome law, total mass `1` proved) contain a successful run with probability `≥ 2/3`.
+
 The earlier `Stage3ClosureOpen` turned out to be DEGENERATE (provable classically,
 `stage3ClosureOpen_degenerate`, because its `factorOut` may depend on `N`) and is retired.
-All results are relative to an abstract `U`; Stage 4 (modular exponentiation circuit,
-reversible post-processing, uniformity) is not started.  Nothing here proves `P = BQP`.
+All results are relative to an abstract `U` and are at the level of outcome distributions;
+Stage 4 (one circuit holding the `K` runs, reversible post-processing / output bit, random
+base selection, uniformity, modular exponentiation circuit) is not started.  Nothing here
+proves `P = BQP`.
 
 # p-equals-bqp
 

@@ -43,12 +43,12 @@ hypothesis (`close_of_count`), and the union-bound arithmetic (`union_bound_arit
    meaningful end-to-end content is now PROVED one run at a time in `KitaevEndToEnd.lean`:
    `stage3_single_run` (ANY `ctrlU` with `ImplementsCtrl … (mulInvPerm N a j w)`, good base:
    `Pr[KitSuccess] ≥ (5/6)·#{0<s<r, gcd(s,r)=1}/r`, and every successful outcome string
-   decodes to a convergent of `s/r` and a nontrivial factor of `N`).  Because
-   `φ(r)/r` is not bounded below by a constant, one run does NOT reach `2/3`; the residual
-   OPEN statements are `CoprimeDensityOpen` (`φ(r) ≥ r/(log₂ r + 1)`) and
-   `Stage3AmplifiedOpen` (`K ≤ 3(log₂ N + 1)` independent runs succeed w.p. `≥ 2/3`), with
-   the arithmetic `amplify_arith` proved.  A single-circuit realisation of the `K` runs, the
-   reversible post-processing, base sampling, uniformity and the mod-exp `ctrlU` are Stage 4.
+   decodes to a convergent of `s/r` and a nontrivial factor of `N`).  `coprime_density`
+   (`CoprimeDensity.lean`) gives `φ(r) ≥ r/(log₂ r + 1)` (an `Ω(1/log r)` floor, not constant),
+   and `stage3_amplified` (`Stage3Amplified.lean`) proves `Stage3AmplifiedOpen`:
+   `3(log₂ N + 1)` independent runs succeed with probability `≥ 2/3`.  A single-circuit
+   realisation of the `K` runs, the reversible post-processing, base sampling, uniformity and
+   the mod-exp `ctrlU` are Stage 4.
 
 This file does NOT prove `P = BQP`, nor that factoring is in `BQP` in this repo's model:
 everything is relative to an ABSTRACT controlled-`U_a^{2^j}` circuit (Stage 4 supplies the
