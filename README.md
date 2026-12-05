@@ -9,6 +9,61 @@ Miller–Rabin ψ route culminating in `good_base_density`:
 `unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
 No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
+## Stage 4 (modular exponentiation, uniform family) — STARTED, NOT closed
+
+`Stage4Interface.lean`, `Stage3Clean.lean`, `Stage3CleanWitness.lean`, `Stage4Arith.lean`,
+`Stage4ModAdd.lean`, `Stage4ModMul.lean`, `Stage4MulCircuit.lean`.  **Proved:** `ImplementsCtrl` forces an `H`-free circuit
+(`implementsCtrl_hfree`); `H`-free circuits act by a classical bit map (`evalC_perm`); and
+`implementsCtrl_of_forward` reduces `ImplementsCtrl` to a classical statement about the
+circuit's forward bit action — Stage 4's arithmetic is classical reversible-circuit work.
+
+**Flagged:** with no ancillas, `ImplementsCtrl … (mulInvPerm N a j w)` is unsatisfiable in
+general (gates are even permutations on `≥ 4` wires; `mulInvPerm 21 11 0 5` is odd), so
+`stage3_single_run` / `stage3_amplified` are vacuous for such instances.  (The unsatisfiability
+itself is not formalised: `AncillaFreeObstructionOpen`.)
+
+**Fixed — Stage 3 restated against a clean-ancilla, orbit-restricted spec** (`Stage3Clean.lean`,
+`Stage3CleanWitness.lean`, all proved, no `sorry`, axioms `⊆ {propext, Classical.choice,
+Quot.sound}`):
+`ImplementsCtrlOn` (controlled-`U` required only on states supported on the orbit of `x₁`);
+orbit-restricted per-test composition `kitaev_composition_on`; classical sufficient condition
+`implementsCtrlOn_of_forward` (nothing required off the orbit, so any global parity);
+`ModMulCleanSpec N a w k j` (on `|c, 0^k, a^i mod N⟩`, `i < ord a N`: control 0 identity,
+control 1 `↦ |1, 0^k, a^(i+2^j) mod N⟩`, ancillas restored); re-proved
+`stage3_single_run_clean` and `stage3_amplified_clean` (same conclusions, input `|0^k, 1⟩`).
+**Non-vacuous:** `cleanWitness21` — explicit `X`/`CNOT`/`Toffoli` circuits (67/75/75 gates, 12
+wires, `k = 6`) meeting `ModMulCleanSpec 21 11 5 6 j` for every `j`, checked by `decide`; hence
+`stage3_amplified_21` holds unconditionally for the concrete `N = 21` circuit.  The circuits are
+`H`-free, as every exact controlled-permutation circuit in this model must be
+(`implementsCtrl_hfree`): the parity obstruction is avoided by the orbit restriction, not by `H`.
+
+**General-`N` modular multiplier — `ModMulCircuitOpen` PROVED** (`Stage4Arith.lean`,
+`Stage4ModAdd.lean`, `Stage4ModMul.lean`, `Stage4MulCircuit.lean`; no `sorry`, axioms
+`⊆ {propext, Classical.choice, Quot.sound}`).  A small gate language on `Nat` wires
+(`X`/`CX`/`CCX`) compiled to `QGate m` (`envOf_forward_compile`, `hfree_compile`), locality and
+Bennett uncomputation (`bennett`), and, all verified on register values:
+clean ripple-carry adder `addClean_spec` (`O = A + B`, carries returned to zero);
+modular adder `modadd_spec` (`(P + Q) mod N`, with `N` READ FROM A REGISTER);
+multiply-accumulate `mulLoop_spec` / out-of-place multiplier `mulOut_spec` (`M·x mod N`);
+in-place controlled multiplier `core_spec`: with `N`, `C`, `C⁻¹` all read from registers
+(`C·C⁻¹ ≡ 1`, `x < N ≤ 2^w`), only the data register changes, to `C·x mod N` if the control is
+set, and the whole work area returns to zero.  The core's gate list depends only on `w`.
+`ctrlU N a j w` loads `N`, `C = a^(2^j) mod N`, `C⁻¹ = a^((ord a N - 1)·2^j) mod N` into zero
+ancillas with `X` gates, runs the core, and unloads: `ctrlU_spec : ModMulCleanSpec N a w (kW w) j
+(ctrlU N a j w)` for EVERY `N ≥ 2`, `N ≤ 2^w`, `a` coprime to `N`, every `j` (ancillas `kW w`
+depend only on `w`); `ctrlU_length : (ctrlU N a j w).length ≤ 200 (w + j + 1)^2`; hence
+`modMulCircuit : ModMulCircuitOpen`, and `stage3_amplified_general` (the clean Stage 3 statement
+for every `N`, good base `a`, with these explicit circuits).  Scope: the two constants are
+computed outside the circuit (as `ModMulCircuitOpen`'s docstring says, the "hard-coded"
+version); no in-circuit modular exponentiation of `a` from a register, and no in-circuit modular
+inverse, is built.
+
+**Open (unused `Prop`s):** `AncillaFreeObstructionOpen`,
+`FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`).  Random base
+selection, packing of the `K` runs into one circuit, the P-uniform emitter, and the
+end-to-end theorem are not done.  Factoring is NOT shown to be in `BQP`; nothing here proves
+`P = BQP`.
+
 ## Stage 3 (Kitaev phase estimation, real encoding) — PROVED end to end against abstract `U` (distribution level)
 
 `RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
