@@ -217,6 +217,71 @@ theorem euBase_bound (w p : Nat) :
   · rw [hb]; omega
   · omega
 
+theorem invA_valid (Ab Nr w p : Nat) (hA : Out Ab (w + 1) p (invSize w))
+    (hN : Out Nr (w + 1) p (invSize w))
+    (hAN : Ab + (w + 1) ≤ Nr ∨ Nr + (w + 1) ≤ Ab) :
+    Valid (invA Ab Nr w p) := by
+  unfold invA
+  have hsle := invStateSize_le_invSize w
+  have hlrg := invLoop_region w p
+  have hbound := euBase_bound w p
+  have v0 : Valid (invInitG Ab Nr w p) :=
+    invInitG_valid Ab Nr w p
+      (by unfold Out at hA ⊢; omega)
+      (by unfold Out at hN ⊢; omega) hAN
+  have v1 : Valid (euLoopG Nr w p (invSteps w) (p + invLoopOff w)) := by
+    refine euLoopG_valid Nr w p (invSteps w) (p + invLoopOff w)
+      (by unfold Out invLoopOff invStateSize; omega) ?_
+    unfold Out at hN ⊢
+    rcases hN with h | h
+    · left; omega
+    · right; omega
+  have hB := hbound
+  -- hB: p ≤ euBase … ∧ euBase … + 4(w+1)+1 ≤ p+invOutOff
+  have v2 : Valid (invOutG Nr
+      (euBase w p (invSteps w) (p + invLoopOff w) + 2 * (w + 1))
+      (euBase w p (invSteps w) (p + invLoopOff w) + 4 * (w + 1))
+      (invRes w p) w (p + invOutOff w)) := by
+    refine invOutG_valid Nr _ _ _ w _ ?N ?U ?P ?T ?TU ?TP
+    case N =>
+      change Out Nr (w + 1) (p + invOutOff w) (geqSize (w + 1))
+      unfold Out at hN ⊢
+      have hex : p + invOutOff w + geqSize (w + 1) ≤ p + invSize w := by
+        unfold invSize; omega
+      rcases hN with h | h
+      · exact Or.inl (Nat.le_trans h (Nat.le_add_right _ _))
+      · exact Or.inr (Nat.le_trans hex h)
+    case U =>
+      change Out (euBase w p (invSteps w) (p + invLoopOff w) + 2 * (w + 1))
+        (w + 1) (p + invOutOff w) (geqSize (w + 1))
+      -- left: base+3(w+1) ≤ p+invOutOff
+      left
+      have := hB.2
+      omega
+    case P =>
+      -- Pw < pOut
+      left
+      have := hB.2
+      omega
+    case T =>
+      change Out (invRes w p) (w + 1) (p + invOutOff w) (geqSize (w + 1))
+      -- pOut + geqSize ≤ invRes (definitionally equal)
+      right
+      show p + invOutOff w + geqSize (w + 1) ≤ invRes w p
+      exact Nat.le_of_eq (by unfold invRes; rfl)
+    case TU =>
+      right
+      -- Ub+(w+1) ≤ invRes
+      have := hB.2
+      unfold invRes
+      omega
+    case TP =>
+      left
+      have := hB.2
+      unfold invRes
+      omega
+  exact valid_append (valid_append v0 v1) v2
+
 set_option maxHeartbeats 4000000 in
 /-- **In-circuit modular inverse (proved).**  On a zeroed region, with `2 ≤ N ≤ 2^w`,
     `a < N`, `gcd(N,a)=1` held in registers, `invA` leaves `euOut (euIter … (euStart N a))`
