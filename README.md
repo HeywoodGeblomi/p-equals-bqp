@@ -60,3 +60,30 @@ Classical post-processing core of Shor's algorithm, with zero external dependenc
 * Euclid / Bézout: `egcdAux` is the extended Euclidean algorithm. `egcdAux_spec` proves it returns a greatest common divisor `d` of `a` and `b` together with Bézout coefficients (`d = x·a + y·b` in `Int`). `euclid_lemma`: if `gcd(a, b) = 1` and `a` divides `b·c`, then `a` divides `c`.
 * `shor_split_of_even_order`: if `N ≥ 2`, `a^(2m) ≡ 1 (mod N)`, `a^m ≢ 1 (mod N)` and `a^m ≢ −1 (mod N)` (written `a^m % N ≠ N − 1`), then `g = gcd(a^m − 1, N)` is a nontrivial divisor of `N` (`2 ≤ g < N` and `g ∣ N`). The lemma does not require the order to be minimal, or `gcd(a, N) = 1`.
 * `legendre_convergent`: if `q > 0`, `b > 0`, `gcd(a, b) = 1` and `2·b·|p·b − a·q| < q` (the integer form of `|p/q − a/b| < 1/(2b²)`), then `(a, b)` equals the continuants `(h, k)` of some nonempty prefix of the continued-fraction expansion `cfTerms p q`.
+
+## Classical simulation (`ClassicalSimulation.lean`)
+
+Exact path-sum simulation of `{X, CNOT, Toffoli, H}` circuits. X, CNOT and Toffoli permute basis states; each H doubles the number of branches.
+
+* **PROVED** `evalQGates_basis_amp`: every amplitude of `evalQGates gs (basisState s)` equals the signed count of branches in `paths gs s` ending at that basis state. `acceptWeight_eq_pairWeight`: the acceptance weight is an exact sum over pairs of branches (`4^hCount` terms, no sum over all `2^m` basis states).
+* **PROVED** `simAccept_iff` / `bqp_decided_by_simAccept`: the classical procedure `simAccept` decides every `BQP U` language, for any uniformity `U`.
+* **PROVED** cost: `paths_length` (`2^hCount` branches), `pathSteps_le`, `simCost_le` (`simCost ≤ (m+1)·(|gs|+2)·4^hCount`). `simCost` is a stated cost model (`m + 1` bit operations per recursion step and per branch pair), not a machine-level count.
+* **PROVED** `logHadamard_simCost_poly` / `logHadamard_bqp_classical`: with polynomially many ancillas and gates and `hCount ≤ c·log₂ n + d` (`LogHadamard`), `simCost` is polynomial in `n`.
+* **PROVED** `hfree_bqp_in_P_nonUniform`: Hadamard-free bounded-error families compile to the repo's classical circuits (one extra zero ancilla, at most twice the gates), giving `P/poly`.
+* **REFUTED** `not_all_bqp_families_logHadamard`: "every polynomial-size bounded-error family has `O(log n)` Hadamards" is false. Witness: `doubleHWall` (`H_i H_i` on every wire, `hCount = 2(n+1)`, `4^(n+1)` paths), which decides the empty language. This is a limit of this simulation method, not a proof that `BQP ⊄ P`.
+
+Not proved: a `MultiTapeDTM` running `simAccept` (needed for `UniformP`), and P-uniformity of the H-free compiler.
+
+## Sparse-Hadamard conjecture (`SparseHadamard.lean`)
+
+`SparseHadamardConjecture`: every `UniformBQP` language has some P-uniform polynomial-size deciding family with `O(log n)` Hadamard gates. It is definitionally `LogHadamardLemma` (`sparseHadamard_iff_logHadamardLemma`).
+
+* **PROVED** `hCount_compileGates`, `uniformP_hfree_family`: the classical-to-quantum compiler (`NAND ↦ [Toffoli, X]`) emits no Hadamards, so every `UniformP` language has a P-uniform H-free deciding family.
+* **PROVED** `sparseHadamard_of_P_eq_BQP`: `P_eq_BQP_uniform → SparseHadamardConjecture`.
+* **PROVED** `sparseHadamard_classical_decider`: the conjecture gives every `UniformBQP` language a classical decider `simAccept` with polynomial `simCost`.
+* **GAP (labeled, not proved)** `SimAcceptTMGap`: a polynomial-time `MultiTapeDTM` implementing the path-sum simulator, i.e. P-uniform polynomial-size log-Hadamard deciding families give `UniformP`. This is engineering, separate from the open problem.
+* **PROVED (given the gap)** `P_eq_BQP_of_sparseHadamard`, `sparseHadamard_iff_P_eq_BQP : SimAcceptTMGap → (SparseHadamardConjecture ↔ P_eq_BQP_uniform)`.
+* **OPEN (equivalent to P = BQP)**: `SparseHadamardConjecture` itself. Up to the TM gap, proving or refuting it is exactly as hard as the open problem `P = BQP`. Nothing here proves either direction.
+* **PROVED** Hadamard cancellation: `cancelHH` removes adjacent `H_a H_a` pairs; `cancelHH_spec` (amplitudes scale by `2^k`, `hCount` drops by `2k`), `normCircuit_accepts_iff`, `normFamily_decides`. `doubleHWall_normalizes`: the counterexample above normalizes to an H-free family deciding the same language, so it is not a counterexample to the conjecture. (P-uniformity of the normalized family is not proved.)
+
+Restricted gate sets: X, CNOT and Toffoli are classical reversible gates, so "Toffoli + H only" is the repo's model already and does not help. Toffoli + H is universal for BQP (Shi 2003; Aharonov 2003; literature, not proved here). Clifford + T is not in the model. Factoring is not known to be BQP-complete; a sparse-Hadamard family for factoring would put factoring in classical polynomial time, and no attempt is made to prove that.
