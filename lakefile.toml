@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd", "CoprimeDensity", "Stage3Amplified", "Stage4Interface"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd", "CoprimeDensity", "Stage3Amplified", "Stage4Interface", "Stage3Clean"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -118,3 +118,6 @@ name = "Stage3Amplified"
 
 [[lean_lib]]
 name = "Stage4Interface"
+
+[[lean_lib]]
+name = "Stage3Clean"

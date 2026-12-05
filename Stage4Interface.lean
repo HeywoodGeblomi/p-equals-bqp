@@ -22,11 +22,12 @@ For `N = 21`, `a = 11` (a good base: order `6`, `11³ ≡ 8 ≢ -1`), `j = 0`, `
 `mulInvPerm` is `x ↦ 2x mod 21` on `x < 21`, cycles `(1 2 4 8 16 11)(5 10 20 19 17 13)`,
 `(3 6 12)(9 18 15)`, `(7 14)` — an ODD permutation.  Hence `stage3_single_run` /
 `stage3_amplified` (whose hypothesis is `∀ j, ImplementsCtrl (ctrlU a j) (mulInvPerm N a j w)`)
-are vacuous for such instances; Stage 4 must work on a data register padded with ancillas
-(`KitaevCleanAncillaOpen` below).
+are vacuous for such instances.  FIX: `Stage3Clean.lean` restates Stage 3 against an
+orbit-restricted clean-ancilla spec (`CleanCtrlSpec` / `ModMulCleanSpec`) and re-proves the
+single-run and amplified theorems (`stage3_single_run_clean`, `stage3_amplified_clean`).
 
 OPEN (unused `Prop`s, nothing assumes them): `AncillaFreeObstructionOpen`,
-`KitaevCleanAncillaOpen`, `ModMulCircuitOpen`, `FactoringInUniformBQPOpen`.
+`FactoringInUniformBQPOpen` (and `ModMulCircuitOpen`, now in `Stage3Clean.lean`).
 Nothing here proves `P = BQP` or that factoring is in `BQP`.
 -/
 
@@ -166,51 +167,13 @@ theorem implementsCtrl_hfree {m : Nat} (gs : List (QGate (m + 1))) (πinv : Bits
 def AncillaFreeObstructionOpen : Prop :=
   ∀ gs : List (QGate (5 + 1)), ¬ ImplementsCtrl gs (mulInvPerm 21 11 0 5)
 
-/-- Clean-ancilla specification of a controlled modular multiplier on `k` leading ancilla wires
-    (`Bits.padZeros` puts the zeros in front): forward bit action fixes control `0`
-    on every input and maps `|1, 0^k, x⟩ ↦ |1, 0^k, π x⟩`. -/
-def CleanCtrlSpec {w : Nat} (k : Nat) (gs : List (QGate (w + k + 1))) (π : Bits w → Bits w) :
-    Prop :=
-  HFree gs ∧ (∀ x, forward gs (.cons false x) = .cons false x) ∧
-    ∀ x : Bits w, forward gs (.cons true (x.padZeros k)) = .cons true ((π x).padZeros k)
-
 /-- Forward modular multiplication `x ↦ a^(2^j) x mod N` on `x < N` (identity on `x ≥ N`);
     `mulInvPerm N a j w` is its inverse for `a` coprime to `N`. -/
 def mulPerm (N a j w : Nat) (x : Bits w) : Bits w :=
   if bitsNat x < N then natBits w ((a ^ (2 ^ j) * bitsNat x) % N) else x
 
-/-- OPEN (Stage 3 with clean ancillas; Stage 4 item 1, interface half).  The single-run bound
-    of `stage3_single_run`, part (i), for circuits meeting only the clean-ancilla spec.  Needs
-    a per-test version of `kitaev_composition` (each test with its own permutation agreeing with
-    `πinv^(2^j)` on the orbit of `|0^k, 1⟩`) plus the `OnOrbit` support lemmas of
-    `KitaevJoint`. -/
-def KitaevCleanAncillaOpen : Prop :=
-  ∀ (F : Type) [Field F] [LE F] [LT F] [Std.IsLinearOrder F] [Std.LawfulOrderLT F]
-    [OrderedRing F] (T : TrigModel F) (N a w k : Nat), 2 ≤ N → N ≤ 2 ^ w → IsGoodBase N a →
-    ∀ ctrlU : Nat → List (QGate (w + k + 1)),
-      (∀ j, CleanCtrlSpec k (ctrlU j) (mulPerm N a j w)) →
-      ∀ S μ : Nat, 24 * numLevels N ≤ 2 ^ μ → 256 * μ ≤ S →
-      letI := Lean.Grind.Semiring.natCast (α := F)
-      (5 / 6 : F) * ((1 / (ord a N : F)) *
-          fsum (fun s => (ind (0 < s ∧ Nat.gcd s (ord a N) = 1) : F)) (ord a N)) ≤
-        ssum (kitSched S (numLevels N)).length (fun os =>
-          ((branchWeightK (kitSched S (numLevels N)).length os
-              (evalQGates (buildK (fun k' => ctrlU (Nat.log2 k')) (kitSched S (numLevels N)))
-                (inputK (kitSched S (numLevels N)).length
-                  (CState.basis ((natBits w 1).padZeros k)))) : Nat) : F) /
-            (((2 ^ (evalQGates (buildK (fun k' => ctrlU (Nat.log2 k')) (kitSched S (numLevels N)))
-                (inputK (kitSched S (numLevels N)).length
-                  (CState.basis ((natBits w 1).padZeros k)))).hadamards : Nat)) : F) *
-          ind (KitSuccess T (ord a N) S (numLevels N) os))
-
-/-- OPEN (Stage 4 item 1, arithmetic half).  Polynomial-size clean-ancilla controlled modular
-    multipliers.  (For a UNIFORM family the circuit must take `N` and `a` from input registers
-    rather than hard-coding them; this statement is the weaker hard-coded version.) -/
-def ModMulCircuitOpen : Prop :=
-  ∃ (k : Nat → Nat) (ctrlU : (N a j w : Nat) → List (QGate (w + k w + 1))) (c d : Nat),
-    ∀ N a j w, 2 ≤ N → N ≤ 2 ^ w → Nat.Coprime a N →
-      (ctrlU N a j w).length ≤ c * (w + j + 1) ^ d ∧
-      CleanCtrlSpec (k w) (ctrlU N a j w) (mulPerm N a j w)
+/- `KitaevCleanAncillaOpen` (formerly here) is CLOSED as `stage3_single_run_clean` in
+   `Stage3Clean.lean`; `ModMulCircuitOpen` moved there (restated against `ModMulCleanSpec`). -/
 
 /-- Self-delimiting encoding of a pair `(N, k)`. -/
 def pairBits (N k : Nat) : List Bool :=
