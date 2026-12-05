@@ -1,3 +1,16 @@
+
+## Stage 2 (splitting / density) — PARTIAL
+
+`ShorSplitting.lean` + `ShorDensity.lean` (branch work):
+
+**Proved:** CRT, orders (`ord_eq_lcm`), odd-prime-power square-root uniqueness,
+good-base splitting, perfect powers / even case, decide counts for N=15,21,35;
+Miller–Rabin ψ infrastructure (`fact`, `j0`, `H`), `failure_in_H` (non-good units
+lie in `H`), `not_in_H_is_good`.
+
+**Open:** `good_base_density` — the CRT coset injection that halves `|H|`
+(exact statement in `ShorDensity.lean`). No `sorry`; no new axioms.
+
 # p-equals-bqp
 
 Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion and the open question `P = BQP`, with zero external dependencies and no `sorry`.
@@ -82,10 +95,10 @@ Not proved: a `MultiTapeDTM` running `simAccept` (needed for `UniformP`), and P-
 * **PROVED** `sparseHadamard_of_P_eq_BQP`: `P_eq_BQP_uniform → SparseHadamardConjecture`.
 * **PROVED** `sparseHadamard_classical_decider`: the conjecture gives every `UniformBQP` language a classical decider `simAccept` with polynomial `simCost`.
 * **PROVED (`LogHUniform.lean`)** `SimAcceptTMGap` (`LogHUniform.simAcceptTMGap`): P-uniform polynomial-size log-Hadamard deciding families give `UniformP`. Previously a labeled gap; closed by the uniform emitter below.
-* **PROVED (with `SimAcceptTMGap` as an argument)** `P_eq_BQP_of_sparseHadamard`, `sparseHadamard_iff_P_eq_BQP : SimAcceptTMGap → (SparseHadamardConjecture ↔ P_eq_BQP_uniform)`; the argument is discharged by the proved `LogHUniform.simAcceptTMGap` (next item).
+* **PROVED (given the gap)** `P_eq_BQP_of_sparseHadamard`, `sparseHadamard_iff_P_eq_BQP : SimAcceptTMGap → (SparseHadamardConjecture ↔ P_eq_BQP_uniform)`.
 * **PROVED (unconditional, `LogHUniform.lean`)** `LogHUniform.P_eq_BQP_of_sparseHadamard : SparseHadamardConjecture → P_eq_BQP_uniform` and `LogHUniform.sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform`. `SparseHadamardConjecture` itself remains open, so this does **not** prove `P = BQP`; it shows the two statements are equivalent with no remaining engineering assumption.
-* **PROVED (refinement of the former gap)** `SimAcceptGap.lean`: `simAcceptTMGap_of_compiler : Nonempty LogHCompiler → SimAcceptTMGap`, hence `sparseHadamard_iff_P_eq_BQP_of_compiler`; `logHadamard_in_P_nonUniform_of_compiler`. `UniformP` here is circuit uniformity, so the former gap was a quantum-to-classical circuit compiler with (i) correctness against `simAccept`, (ii) polynomial size on log-Hadamard families, (iii) a polynomial-time `MultiTapeDTM` emitting it. (i) and (ii) are proved in `LogHadamardCompiler.lean`; (iii) is proved in `LogHUniform.lean` (`compile_pUniform`, `logHCompiler : LogHCompiler`).
-* **OPEN (equivalent to P = BQP)**: `SparseHadamardConjecture` itself. With the TM step now proved, proving or refuting it is exactly as hard as the open problem `P = BQP`. Nothing here proves either direction.
+* **PROVED (refinement of the gap)** `SimAcceptGap.lean`: `simAcceptTMGap_of_compiler : Nonempty LogHCompiler → SimAcceptTMGap`, hence `sparseHadamard_iff_P_eq_BQP_of_compiler`; `logHadamard_in_P_nonUniform_of_compiler`. `UniformP` here is circuit uniformity, so the gap is a quantum-to-classical circuit compiler with (i) correctness against `simAccept`, (ii) polynomial size on log-Hadamard families, (iii) a polynomial-time `MultiTapeDTM` emitting it. (i) and (ii) are proved in `LogHadamardCompiler.lean`; (iii) is proved in `LogHUniform.lean` (`compile_pUniform`, `logHCompiler : LogHCompiler`).
+* **OPEN (equivalent to P = BQP)**: `SparseHadamardConjecture` itself. Up to the TM gap, proving or refuting it is exactly as hard as the open problem `P = BQP`. Nothing here proves either direction.
 * **PROVED** Hadamard cancellation: `cancelHH` removes adjacent `H_a H_a` pairs; `cancelHH_spec` (amplitudes scale by `2^k`, `hCount` drops by `2k`), `normCircuit_accepts_iff`, `normFamily_decides`. `doubleHWall_normalizes`: the counterexample above normalizes to an H-free family deciding the same language, so it is not a counterexample to the conjecture. (P-uniformity of the normalized family is not proved.)
 
 Restricted gate sets: X, CNOT and Toffoli are classical reversible gates, so "Toffoli + H only" is the repo's model already and does not help. Toffoli + H is universal for BQP (Shi 2003; Aharonov 2003; literature, not proved here). Clifford + T is not in the model. Factoring is not known to be BQP-complete; a sparse-Hadamard family for factoring would put factoring in classical polynomial time, and no attempt is made to prove that.
