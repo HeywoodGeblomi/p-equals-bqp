@@ -23,7 +23,8 @@ all `n`, but some multiple `nθ` lands in `[9/32, 23/32]`, where `c ≤ -1/8`.
 
 So `trig_model_exists` is reduced to constructing ONE `CircleHom` over a concrete ordered
 field; no `π`, no power series and no intermediate value theorem are needed for that
-reduction.
+reduction.  (That construction is `CircleConstruct.lean` + `CReal.lean`, where
+`trig_model_exists` is proved.)
 -/
 
 open Lean.Grind
