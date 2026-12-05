@@ -34,19 +34,21 @@ hypothesis (`close_of_count`), and the union-bound arithmetic (`union_bound_arit
    field): per-estimate failure `≤ 2 (255/256)^S` (`estimate_failure_hoeffding`) and the union
    bound with `S ≥ 256 m`, `24 L ≤ 2^m`, i.e. `S = O(log L)` (`union_bound_hoeffding`).
    Chebyshev (`estimate_failure_le`, `S = O(L)`) is kept as well.
-3. `KitaevCompositionOpen` (KitaevTest): the `2LS`-fresh-control circuit and its
-   deferred-measurement branch semantics (`branchState`).
-4. `KitaevJointLawOpen` (KitaevTest): the eigenbasis/Fourier mixture law of the joint outcome.
-5. `Stage3ClosureOpen` (below): the probabilistic end-to-end statement — integer acceptance
-   weight `3w ≥ 2·2^h` for "a nontrivial factor of `N` is output".  Besides 1–4 it needs
-   (a) the union bound over the joint law (independence across tests inside each `s`
-   component), (b) `Pr_s[gcd(s, r) = 1] = φ(r)/r`, which is NOT bounded below by a constant
-   (only `Ω(1/log log r)`), so a single run does NOT reach `2/3`: repetition/amplification
-   over `O(log log N)` runs (or the two-run lcm trick) and over random bases `a` (Stage 2:
-   `Pr_a[good] ≥ 1/2`) is required, and (c) a circuit encoding of the classical
-   post-processing (decoder, continued fractions, gcd) — Stage 4 work.
-   The plan's claim that one phase-estimation run clears `2/3` is therefore not provable as
-   stated; `Stage3ClosureOpen` is stated for a `k`-fold repeated circuit.
+3. ~~`KitaevCompositionOpen`~~ — CLOSED in `KitaevCompose.lean` (`kitaev_composition`).
+4. ~~`KitaevJointLawOpen`~~ — CLOSED in `KitaevJoint.lean` (`kitaev_joint_law`).
+5. `Stage3ClosureOpen` (below) — RETIRED as DEGENERATE: `stage3ClosureOpen_degenerate`
+   (`KitaevEndToEnd.lean`) proves it with a one-ancilla circuit that flips its output bit and
+   a `factorOut` that ignores the measurement and returns a classically chosen factor of `N`
+   (allowed because `factorOut` may depend on `N`).  It carries no quantum content.  The
+   meaningful end-to-end content is now PROVED one run at a time in `KitaevEndToEnd.lean`:
+   `stage3_single_run` (ANY `ctrlU` with `ImplementsCtrl … (mulInvPerm N a j w)`, good base:
+   `Pr[KitSuccess] ≥ (5/6)·#{0<s<r, gcd(s,r)=1}/r`, and every successful outcome string
+   decodes to a convergent of `s/r` and a nontrivial factor of `N`).  Because
+   `φ(r)/r` is not bounded below by a constant, one run does NOT reach `2/3`; the residual
+   OPEN statements are `CoprimeDensityOpen` (`φ(r) ≥ r/(log₂ r + 1)`) and
+   `Stage3AmplifiedOpen` (`K ≤ 3(log₂ N + 1)` independent runs succeed w.p. `≥ 2/3`), with
+   the arithmetic `amplify_arith` proved.  A single-circuit realisation of the `K` runs, the
+   reversible post-processing, base sampling, uniformity and the mod-exp `ctrlU` are Stage 4.
 
 This file does NOT prove `P = BQP`, nor that factoring is in `BQP` in this repo's model:
 everything is relative to an ABSTRACT controlled-`U_a^{2^j}` circuit (Stage 4 supplies the
@@ -331,7 +333,9 @@ def mulInvPerm (N a j m : Nat) (x : Bits m) : Bits m :=
     set) accepts with integer weight `3w ≥ 2·2^h`, and it is SOUND: every basis state in the
     final support with the output bit set carries, in the register read by `factorOut`, a
     nontrivial factor of `N`.  (Uniformity of `build` in `N` is a further, separate
-    requirement for `BQP`.)  Nothing in the repository assumes this. -/
+    requirement for `BQP`.)  Nothing in the repository assumes this.
+    NOTE: DEGENERATE — proved classically by `stage3ClosureOpen_degenerate`
+    (`KitaevEndToEnd.lean`), since `factorOut` may depend on `N`; see item 5 above. -/
 def Stage3ClosureOpen : Prop :=
   ∃ (build : (N w : Nat) → (Nat → Nat → List (QGate (w + 1))) → QuantumCircuit 0)
     (factorOut : (N w : Nat) → (ctrlU : Nat → Nat → List (QGate (w + 1))) →
