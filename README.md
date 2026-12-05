@@ -99,23 +99,27 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
 * **PROVED (unconditional)** `logHadamard_bqp_in_P_nonUniform`: a bounded-error family with polynomially many ancillas and gates and `O(log n)` Hadamards decides a language in `P/poly`.
 * **OPEN** the `uniform` field of `LogHCompiler` (a polynomial-time `MultiTapeDTM` emitting `encodeClassicalCircuit (compile (f n))` from `1^n`), hence `SimAcceptTMGap`, which `P_eq_BQP_of_sparseHadamard` and `sparseHadamard_iff_P_eq_BQP` still assume.
 
-## Register machines → `MultiTapeDTM` (`RegisterMachine.lean`) — PARTIAL (PR 2 groundwork)
+## Register machines and generator composition (`RMCore.lean`, `RegisterMachine.lean`): PARTIAL (PR 2 groundwork)
 
-**Status: partial. This does NOT fill `LogHCompiler.uniform` and does NOT close `SimAcceptTMGap`.**
-It is the first layer of the uniformity proof: a verified way to build polynomial-time
-`MultiTapeDTM` transducers from simple programs.
+**Status: partial. This does NOT yet fill `LogHCompiler.uniform`, and it does NOT close `SimAcceptTMGap`.**
 
-- `toTM code` compiles a flat unary counter machine (`inc`, `decJZ`, `emit`, `jmp`; register `r`
-  on tape `r`) to a `MultiTapeDTM k`.
-- `toTM_haltsIn` (simulation theorem): a run of `code` from `regs0 k n` with cost `c` and output
-  `out` that halts gives `HaltsIn (toTM code) ⟨start, initialTapes k n⟩ (n + 1 + c) out`
-  (exact step count: `n + 1` steps of input scan, then `c`).
-- `polyTime_of_code`: a polynomial cost bound gives `PolyTimeComputable enc`
-  (bound `n + 1 + cost n`).
-- `Stmt` (structured `inc`/`dec`/`emit`/`seq`/`whileNZ` with big-step `Exec`),
-  `Stmt.compile_correct`, and `polyTime_of_stmt`.
+- `RMCore.lean`: unary counter machines that also read a fixed buffer `w : List OutSym`. Flat
+  code (`Instr`: `inc`, `decJZ`, `emit`, `jmp`, `peekJ`, `adv`, `rewind`) and structured programs
+  (`Stmt`: `skip`/`inc`/`dec`/`emit`/`seq`/`whileNZ`/`ifZ`/`ifSym`/`adv`/`rewind`) with big-step
+  `Exec`, plus a verified compiler: `Stmt.compile_correct` and `Stmt.reach_of_exec`.
+- `RegisterMachine.lean`: `Full M code : MultiTapeDTM (kf + R + 4)` runs in four phases:
+  1. copy the unary input `n` into register 0;
+  2. rewind tape 0;
+  3. run the generator `M`, writing each output symbol onto three buffer tapes;
+  4. run `code` on that buffer.
+  - `full_haltsIn` (simulation theorem): if `M` halts on `1^n` in `t` steps with output `w`, and
+    `code` reaches a halting `pc` with cost `c` and output `out`, then `Full M code` halts in
+    exactly `(n + 1) + (n + 2) + (t + 1) + c` steps with output `out`.
+  - `polyTime_compose`: if `gen` is `PolyTimeComputable` and a `Stmt` program maps
+    `(n, gen n)` to `enc n` with polynomial cost, then `enc` is `PolyTimeComputable`.
 
-Still open for `uniform`: a stream/buffer primitive and composition with the
-`pUniform.quantum` generator, the emitter program for `encodeClassicalCircuit (compile (f n))`
-with its output-equality proof and polynomial step bound, then `LogHCompiler`, and finally
-`SimAcceptTMGap` as a theorem.
+Still open for `uniform`:
+- the helper program library (clear, move, copy, binary emit) with its frame lemmas;
+- the emitter program for `encodeClassicalCircuit (compile (f n))`, with its output-equality proof
+  and polynomial cost bound;
+- then `LogHCompiler`, and `SimAcceptTMGap` as a theorem.

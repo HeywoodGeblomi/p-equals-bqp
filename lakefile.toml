@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RegisterMachine"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -28,6 +28,9 @@ name = "SimAcceptGap"
 
 [[lean_lib]]
 name = "LogHadamardCompiler"
+
+[[lean_lib]]
+name = "RMCore"
 
 [[lean_lib]]
 name = "RegisterMachine"
