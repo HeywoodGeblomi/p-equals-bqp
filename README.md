@@ -53,16 +53,27 @@ ancillas with `X` gates, runs the core, and unloads: `ctrlU_spec : ModMulCleanSp
 (ctrlU N a j w)` for EVERY `N ≥ 2`, `N ≤ 2^w`, `a` coprime to `N`, every `j` (ancillas `kW w`
 depend only on `w`); `ctrlU_length : (ctrlU N a j w).length ≤ 200 (w + j + 1)^2`; hence
 `modMulCircuit : ModMulCircuitOpen`, and `stage3_amplified_general` (the clean Stage 3 statement
-for every `N`, good base `a`, with these explicit circuits).  Scope: the two constants are
-computed outside the circuit (as `ModMulCircuitOpen`'s docstring says, the "hard-coded"
-version); no in-circuit modular exponentiation of `a` from a register, and no in-circuit modular
-inverse, is built.
+for every `N`, good base `a`, with these explicit circuits).  Scope of that witness: the two
+constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docstring says).
+
+**In-circuit powering (partial, branch `stage4-modexp`):** Piece 1 CLOSED —
+`Stage4Pow.lean` (`powA_spec` / `powClean_spec`).  Piece 2 CLOSED —
+`invA_spec` + `invA_length_poly` (`≤ 200 (w+1)³`).  Piece 3 (rewire) SCAFFOLDED not
+closed: `ctrlUInCirc` / `mulLInCirc` / `kIC` / `jBudget` / `numLevels_le_jBudget` in
+`Stage4InCircuit.lean` (X-load only raw `N`,`a`; `C`/`C⁻¹` via `powA`+`invCleanG` for
+`j ≤ jBudget w`).  Residual unused Prop **`CtrlUInCircSpecOpen`** (exact: `∀ N a j w,
+2 ≤ N → N ≤ 2^w → Coprime a N → j ≤ jBudget w → ModMulCleanSpec N a w (kIC w) j
+(ctrlUInCirc N a j w)`; blocker: composite AG stitching setup→`core_spec`→unsetup).
+`Stage3AmplifiedInCircuitOpen := CtrlUInCircSpecOpen`.  Unbounded-`j`/`w`-only-ancilla
+residual `CtrlUInCircuitUnboundedOpen` (blocker: `powA` workspace `Θ(j·mulOutSize)`).
+`maxHeartbeats`: `core_spec`/`euStep_spec`/`euLoop_spec`/`invA_spec` 4000000,
+`invInit_spec` 2000000.  GATE: random base / K-run / P-uniform NOT started (rewire not
+green).  No P=BQP / factoring-in-BQP claim.
 
 **Open (unused `Prop`s):** `AncillaFreeObstructionOpen`,
-`FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`).  Random base
-selection, packing of the `K` runs into one circuit, the P-uniform emitter, and the
-end-to-end theorem are not done.  Factoring is NOT shown to be in `BQP`; nothing here proves
-`P = BQP`.
+`FactoringInUniformBQPOpen`, `CtrlUInCircSpecOpen`, `Stage3AmplifiedInCircuitOpen`,
+`CtrlUInCircuitUnboundedOpen`.  Factoring is NOT shown to be in `BQP`; nothing here
+proves `P = BQP`.
 
 ## Stage 3 (Kitaev phase estimation, real encoding) — PROVED end to end against abstract `U` (distribution level)
 
