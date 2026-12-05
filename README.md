@@ -60,6 +60,8 @@ constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docst
 (`powClean_spec`, `invA_spec`, `invA_length_poly`).  Piece 3 rewire IN PROGRESS
 (`Stage4InCircCtrl.lean`): Part 1 geometry + `invClean_spec` CLOSED; Part 2
 `setupIC`/`mulLIC`/`ctrlUIC`/`setupIC_valid`/`powCleanG_*`/`setupIC_frame`/`ctrlUIC_spec`/`stage3_amplified_inCircuit` CLOSED (Stage4SetupFrame; zero classical C/C⁻¹; `j ≤ jBudget`); `CtrlUInCircuitUnboundedOpen` deferred; GATE held; no P=BQP claim
+
+Stage 4 Step 1 pre-checks (`Stage4BaseSelect.lean`): (1) `jBudget` covers `numLevels` — PASSED; (2) `a` is still classically X-loaded — **register-sourced rewire required** (`CtrlUICRegisterSourcedAOpen`); (3) tight `2^(w-1) < N` **not** in current hyps — add for Hadamard hit-rate; (4) unitarity OK on all `|a⟩` without guard; semantic Stage-3 entry still needs Coprime/branch split. K-run / P-uniform still held.
 residual **`SetupICFrameOpen`** (exact: setup on `inp` leaves `(N,C,C⁻¹)` + clean
 core-work; blocker: layout/`omega` on `ic*` offsets through load→pow→inv).  That
 blocks **`CtrlUICSpecOpen`** / `CtrlUInCircSpecOpen` and stage3 in-circuit rewire.
