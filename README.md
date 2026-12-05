@@ -9,6 +9,25 @@ Miller–Rabin ψ route culminating in `good_base_density`:
 `unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
 No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
 
+## Stage 3 (Kitaev phase estimation, real encoding) — PARTIAL, open lemmas listed
+
+`RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
+`KitaevClosure.lean` (gate set stays exactly `{X, CNOT, Toffoli, H}`; no QFT, no `R_k`):
+
+**Proved:** exact 1-qubit real encoding `Φ(x+iy) = x|0⟩_I + y|1⟩_I` (real gates commute with
+`Φ`; `[CNOT c I, H I, CNOT c I, H I]` is exactly controlled-`S†`; integer weight bridge
+`acceptWeight Φψ = ‖Π ψ‖²_ℂ`); exact cos-/sin-Hadamard tests for an ABSTRACT controlled-`U`;
+`Cx` over any ordered field, root-of-unity orthogonality, binomial moments and Chebyshev;
+the trig-free bottom-up decoder (`decode_correct`, error `< 1/(2N²)`); Legendre glue; and
+`stage3_core`: good base + `gcd(s,r)=1` + per-level estimates within `1/8` ⇒ `s/r` is a
+convergent of the decoder output and `gcd(a^(r/2)-1, N)` is a nontrivial factor.
+
+**Open (stated as `Prop`s / hypotheses, never assumed):** a `TrigModel` instance (Cauchy reals,
+cos/sin, π), the exponential Hoeffding tail (Chebyshev suffices for polynomial `S`), the
+multi-control circuit composition, the eigenbasis joint law, and the end-to-end
+`Stage3ClosureOpen`.  All results are relative to an abstract `U`; Stage 4 (modular
+exponentiation circuit) is not started.  Nothing here proves `P = BQP`.
+
 # p-equals-bqp
 
 Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion and the open question `P = BQP`, with zero external dependencies and no `sorry`.
