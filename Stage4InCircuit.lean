@@ -17,7 +17,7 @@ import Stage4MulCircuit
 
 * No claim that P=BQP or that factoring is in BQP.
 * In-circuit rewire in progress (`Stage4InCircCtrl.lean`): Part 1 geometry + `invClean_spec`
-  CLOSED; Part 2 `setupIC`/`setupIC_valid`/`powCleanG_*` CLOSED; Parts 2-frame / 3 / 4
+  CLOSED; Part 2 `setupIC`/`setupIC_valid`/`powCleanG_*` CLOSED; Parts 2-frame / 3 / 4 CLOSED (`Stage4SetupFrame`)
   residual as `SetupICFrameOpen` (exact load→pow→inv register footprint on `inp`), blocking
   `CtrlUInCircSpecOpen`.  `CtrlUInCircuitUnboundedOpen` deferred.  No P=BQP claim.
 
@@ -172,7 +172,7 @@ def icData (w : Nat) : Nat := kIC w + 1
 /-- Setup: X-load raw `N`,`a`; compute `C` and `C⁻¹` in-circuit (no classical `C`/`C⁻¹`). -/
 def setupInCirc (N a j w : Nat) : List AG :=
   loadG (icNr w) N (w + 1) ++
-  loadG (icAb w) a w ++
+  loadG (icAb w) (a % N) w ++
   (powA (icAb w) (icNr w) w j (icPow w) ++
     copyG (powRes w j (icPow w)) (icCr w) w ++
     (powA (icAb w) (icNr w) w j (icPow w)).reverse) ++
@@ -187,15 +187,15 @@ def mulLInCirc (N a j w : Nat) : List AG :=
 def ctrlUInCirc (N a j w : Nat) : List (QGate (w + kIC w + 1)) :=
   compile (w + kIC w + 1) (mulLInCirc N a j w)
 
-/-- **Open (precise residual):** see `Stage4InCircCtrl.SetupICFrameOpen` (Part 2 frame)
-    and `Stage4InCircCtrl.CtrlUICSpecOpen` (`ModMulCleanSpec` for `ctrlUIC`).
-    Alias kept for README continuity.  Unused. -/
+/-- **Closed** as `Stage4SetupFrame.ctrlUIC_spec` / `ctrlUInCirc_spec`
+    (`ModMulCleanSpec` for in-circuit ctrl with `j ≤ jBudget w`).
+    Alias kept for README continuity. -/
 def CtrlUInCircSpecOpen : Prop :=
   ∀ N a j w, 2 ≤ N → N ≤ 2 ^ w → Nat.Coprime a N → j ≤ jBudget w →
     ModMulCleanSpec N a w (kIC w) j (ctrlUInCirc N a j w)
 
-/-- **Open:** Stage 3 amplified in-circuit; contingent on closing the CtrlUIC spec.
-    Unused.  Does NOT claim P=BQP. -/
+/-- **Closed** by `Stage4SetupFrame.stage3_amplified_inCircuit` (via `ctrlUIC_spec`).
+    Does NOT claim P=BQP. -/
 def Stage3AmplifiedInCircuitOpen : Prop := CtrlUInCircSpecOpen
 
 /-- **Open (unbounded `j`, ancillas only on `w`):** blocked because `powA` workspace is

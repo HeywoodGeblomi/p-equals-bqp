@@ -59,7 +59,7 @@ constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docst
 **In-circuit powering (partial, branch `stage4-modexp`):** Pieces 1–2 CLOSED
 (`powClean_spec`, `invA_spec`, `invA_length_poly`).  Piece 3 rewire IN PROGRESS
 (`Stage4InCircCtrl.lean`): Part 1 geometry + `invClean_spec` CLOSED; Part 2
-`setupIC`/`mulLIC`/`ctrlUIC`/`setupIC_valid`/`powCleanG_*` CLOSED; Part 2-frame
+`setupIC`/`mulLIC`/`ctrlUIC`/`setupIC_valid`/`powCleanG_*`/`setupIC_frame`/`ctrlUIC_spec`/`stage3_amplified_inCircuit` CLOSED (Stage4SetupFrame; zero classical C/C⁻¹; `j ≤ jBudget`); `CtrlUInCircuitUnboundedOpen` deferred; GATE held; no P=BQP claim
 residual **`SetupICFrameOpen`** (exact: setup on `inp` leaves `(N,C,C⁻¹)` + clean
 core-work; blocker: layout/`omega` on `ic*` offsets through load→pow→inv).  That
 blocks **`CtrlUICSpecOpen`** / `CtrlUInCircSpecOpen` and stage3 in-circuit rewire.

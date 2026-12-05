@@ -248,11 +248,9 @@ theorem setupIC_valid (N a j w : Nat) (hj : j ≤ jBudget w) :
 
 
 
-/-! ## Residuals (Parts 2-frame / 3 / 4) -/
+/-! ## Residuals (Parts 2-frame closed in `Stage4SetupFrame`; Parts 3 / 4) -/
 
-/-- **Open (precise):** setup frame on `inp` — see docstring in module header.
-    Blocker: layout/`omega` discharge for load→powClean→invClean chain on concrete
-    `ic*` offsets (valid/touch/geometry lemmas above are proved). Unused. -/
+/-- **Closed** by `Stage4SetupFrame.setupIC_frame`. Alias kept for README continuity. -/
 def SetupICFrameOpen : Prop :=
   ∀ N a j w (c : Bool) (v : Nat),
     2 ≤ N → N ≤ 2 ^ w → Nat.Coprime a N → j ≤ jBudget w → v < N →
@@ -264,8 +262,7 @@ def SetupICFrameOpen : Prop :=
       val σ (icData w) w = v ∧
       (∀ i, icO w ≤ i → i < icO w + coreWork w (w + 1) → σ i = false)
 
-/-- **Open:** `ModMulCleanSpec` for `ctrlUIC` (`j ≤ jBudget w`).
-    Blocker: `SetupICFrameOpen`, then `core_spec` + `run_reverse`. Unused. -/
+/-- **Closed** as `Stage4SetupFrame.ctrlUIC_spec`. Alias kept for continuity. -/
 def CtrlUICSpecOpen : Prop :=
   ∀ N a j w, 2 ≤ N → N ≤ 2 ^ w → Nat.Coprime a N → j ≤ jBudget w →
     ModMulCleanSpec N a w (kIC w) j (ctrlUIC N a j w)
