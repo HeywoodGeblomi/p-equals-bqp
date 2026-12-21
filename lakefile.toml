@@ -178,3 +178,9 @@ name = "Stage4PostProc"
 
 [[lean_lib]]
 name = "Stage4RMEmit"
+
+[[lean_lib]]
+name = "Stage4DivVerify"
+
+[[lean_lib]]
+name = "Stage4RMEmitAG"
