@@ -172,3 +172,9 @@ name = "Stage4KRun"
 
 [[lean_lib]]
 name = "Stage4PolySize"
+
+[[lean_lib]]
+name = "Stage4PostProc"
+
+[[lean_lib]]
+name = "Stage4RMEmit"
