@@ -166,3 +166,6 @@ name = "Stage4RegA"
 
 [[lean_lib]]
 name = "Stage4BaseSelect"
+
+[[lean_lib]]
+name = "Stage4KRun"
