@@ -190,3 +190,9 @@ name = "Stage4ParseAG"
 
 [[lean_lib]]
 name = "Stage4RMEmitAnd"
+
+[[lean_lib]]
+name = "Stage4GcdAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitParse"
