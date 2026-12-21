@@ -169,3 +169,6 @@ name = "Stage4BaseSelect"
 
 [[lean_lib]]
 name = "Stage4KRun"
+
+[[lean_lib]]
+name = "Stage4PolySize"
