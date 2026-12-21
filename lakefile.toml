@@ -184,3 +184,9 @@ name = "Stage4DivVerify"
 
 [[lean_lib]]
 name = "Stage4RMEmitAG"
+
+[[lean_lib]]
+name = "Stage4ParseAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitAnd"
