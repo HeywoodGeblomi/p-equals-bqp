@@ -61,7 +61,7 @@ constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docst
 (`Stage4InCircCtrl.lean`): Part 1 geometry + `invClean_spec` CLOSED; Part 2
 `setupIC`/`mulLIC`/`ctrlUIC`/`setupIC_valid`/`powCleanG_*`/`setupIC_frame`/`ctrlUIC_spec`/`stage3_amplified_inCircuit` CLOSED (Stage4SetupFrame; zero classical C/C⁻¹; `j ≤ jBudget`); `CtrlUInCircuitUnboundedOpen` deferred; GATE held; no P=BQP claim
 
-Stage 4 Step 1 pre-checks (`Stage4BaseSelect.lean`): (1) `jBudget` covers `numLevels` — PASSED; (2) `a` is still classically X-loaded — **register-sourced rewire required** (`CtrlUICRegisterSourcedAOpen`); (3) tight `2^(w-1) < N` **not** in current hyps — add for Hadamard hit-rate; (4) unitarity OK on all `|a⟩` without guard; semantic Stage-3 entry still needs Coprime/branch split. K-run / P-uniform still held.
+Stage 4 Step 1 CLOSED locally (`Stage4RegA.lean`, `Stage4BaseSelect.lean`): (a) register-sourced `a` (`ctrlUICReg`, classical `a` removed, `icAb` read-only via `mulLICReg_no_write_Ab`, `setupICReg_frame`, `ctrlUICReg_spec`, `stage3_single_run_inCircuit_reg_invlog`, `stage3_amplified_inCircuit_reg`); (b) tight-width `2^(w-1) < N` threaded explicitly; (c) Hadamard base selection (`baseSelectCircuit`), zero-interference branch law (`jointLawA_eq_unif_mul_runLawReg`), three-way split (out-of-range / lucky non-coprime / coprime), and single-run factoring bound `(5/24) / (Nat.log2 N + 1)` (`stage4_random_base_single_run`). K-run amplification packing and P-uniform emitter remain gated; no P=BQP claim.
 residual **`SetupICFrameOpen`** (exact: setup on `inp` leaves `(N,C,C⁻¹)` + clean
 core-work; blocker: layout/`omega` on `ic*` offsets through load→pow→inv).  That
 blocks **`CtrlUICSpecOpen`** / `CtrlUInCircSpecOpen` and stage3 in-circuit rewire.
