@@ -196,3 +196,9 @@ name = "Stage4GcdAG"
 
 [[lean_lib]]
 name = "Stage4RMEmitParse"
+
+[[lean_lib]]
+name = "Stage4CFAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitArith"
