@@ -202,3 +202,9 @@ name = "Stage4CFAG"
 
 [[lean_lib]]
 name = "Stage4RMEmitArith"
+
+[[lean_lib]]
+name = "Stage4OrderAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitDiv"
