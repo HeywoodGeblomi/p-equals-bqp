@@ -208,3 +208,9 @@ name = "Stage4OrderAG"
 
 [[lean_lib]]
 name = "Stage4RMEmitDiv"
+
+[[lean_lib]]
+name = "Stage4SweepAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitParseFull"
