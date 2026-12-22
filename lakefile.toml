@@ -229,3 +229,9 @@ name = "Stage4RMEmitDivCheck"
 
 [[lean_lib]]
 name = "Stage4RMEmitDivCheckFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcd"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdFull"
