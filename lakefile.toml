@@ -247,3 +247,12 @@ name = "Stage4RMEmitGcdWitness"
 
 [[lean_lib]]
 name = "Stage4RMEmitGcdWitnessFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitCF"
+
+[[lean_lib]]
+name = "Stage4RMEmitModPow"
+
+[[lean_lib]]
+name = "Stage4RMEmitModPowFull"
