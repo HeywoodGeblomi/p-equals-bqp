@@ -226,3 +226,6 @@ name = "Stage4PostProcUnifiedAG"
 
 [[lean_lib]]
 name = "Stage4RMEmitDivCheck"
+
+[[lean_lib]]
+name = "Stage4RMEmitDivCheckFull"

@@ -879,7 +879,7 @@ private theorem setR_le_bound {k : Nat} (ρ : Regs k) (r : Fin (k + 1)) (v B : N
   · subst h; rw [setR_same]; exact hv
   · rw [setR_other _ _ h]; exact hρ i hi
 
-private theorem addLin_zero (dst tmp : Fin 17)
+theorem addLin_zero (dst tmp : Fin 17)
     (h0d : (0 : Fin 17) ≠ dst) (h0t : (0 : Fin 17) ≠ tmp) (hdt : dst ≠ tmp)
     (c d n : Nat) (ρ : Regs 16) (h0 : ρ 0 = n) (hd : ρ dst = 0) (ht : ρ tmp = 0) :
     Runs [] (addLin 0 dst tmp c d) ρ 0 (setR ρ dst (c * n + d)) 0 (c * (16 * n + 10) + 2 * d + 2) [] := by
@@ -893,7 +893,7 @@ def zeroWork12 : Stmt 16 :=
   (.seq (zeroReg 5) (.seq (zeroReg 6) (.seq (zeroReg 7) (.seq (zeroReg 8)
   (.seq (zeroReg 9) (.seq (zeroReg 10) (.seq (zeroReg 11) (zeroReg 12)))))))))))
 
-private theorem zeroWork12_spec (n : Nat) (ρ : Regs 16)
+theorem zeroWork12_spec (n : Nat) (ρ : Regs 16)
     (h0 : ρ 0 = n) (h13 : ρ 13 = 0) (h14 : ρ 14 = 0) (h15 : ρ 15 = 0) (h16 : ρ 16 = 0)
     (B : Nat) (hB : ∀ i : Fin 17, i ≠ 0 → ρ i ≤ B) :
     ∃ ρ', Clean16 n ρ' ∧ Runs [] zeroWork12 ρ 0 ρ' 0 (72 * B + 24) [] := by
@@ -958,7 +958,7 @@ def setQuad (dst tmp1 tmp2 : Fin 17) (a b c : Nat) : Stmt 16 :=
   (.seq (addMulLoop tmp1 0 dst tmp2 a)
         (addLin 0 dst tmp2 b c))
 
-private theorem setQuad_spec (dst tmp1 tmp2 : Fin 17)
+theorem setQuad_spec (dst tmp1 tmp2 : Fin 17)
     (h0d : (0 : Fin 17) ≠ dst) (h01 : (0 : Fin 17) ≠ tmp1) (h02 : (0 : Fin 17) ≠ tmp2)
     (hd1 : dst ≠ tmp1) (hd2 : dst ≠ tmp2) (h12 : tmp1 ≠ tmp2)
     (a b c n : Nat) (ha : a ≤ 10) (hb : b ≤ 50) (hc0 : c ≤ 100)
@@ -1062,7 +1062,7 @@ theorem emitDCHeader_spec (n : Nat) :
 def emitXQuad (a b c : Nat) : Stmt 16 :=
   .seq (setQuad 1 3 4 a b c) (.seq (emitQX 1 13 14 15 16) zeroWork12)
 
-private theorem emitXQuad_spec (a b c n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
+theorem emitXQuad_spec (a b c n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
     (hlt : a * n ^ 2 + b * n + c < dcTotal n) (ha : a ≤ 10) (hb : b ≤ 50) (hc0 : c ≤ 100) :
     ∃ ρ', Clean16 n ρ' ∧
       Runs [] (emitXQuad a b c) ρ 0 ρ' 0 (15000 * (n + 1) ^ 2 + 20000)
@@ -1105,7 +1105,7 @@ def emitCXQuad (a1 b1 c1 a2 b2 c2 : Nat) : Stmt 16 :=
   (.seq (setQuad 2 3 4 a2 b2 c2)
   (.seq (emitQCNOT 1 2 13 14 15 16) zeroWork12))
 
-private theorem emitCXQuad_spec (a1 b1 c1 a2 b2 c2 n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
+theorem emitCXQuad_spec (a1 b1 c1 a2 b2 c2 n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
     (hlt1 : a1 * n ^ 2 + b1 * n + c1 < dcTotal n)
     (hlt2 : a2 * n ^ 2 + b2 * n + c2 < dcTotal n)
     (hne : a1 * n ^ 2 + b1 * n + c1 ≠ a2 * n ^ 2 + b2 * n + c2)
@@ -1164,7 +1164,7 @@ def emitCCXQuad (a1 b1 c1 a2 b2 c2 a3 b3 c3 : Nat) : Stmt 16 :=
   (.seq (setQuad 3 4 5 a3 b3 c3)
   (.seq (emitQToffoli 1 2 3 13 14 15 16) zeroWork12)))
 
-private theorem emitCCXQuad_spec (a1 b1 c1 a2 b2 c2 a3 b3 c3 n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
+theorem emitCCXQuad_spec (a1 b1 c1 a2 b2 c2 a3 b3 c3 n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
     (hlt1 : a1 * n ^ 2 + b1 * n + c1 < dcTotal n)
     (hlt2 : a2 * n ^ 2 + b2 * n + c2 < dcTotal n)
     (hlt3 : a3 * n ^ 2 + b3 * n + c3 < dcTotal n)
@@ -1260,7 +1260,7 @@ private theorem hn2_bound (n : Nat) : (n + 2) * (n + 2) ≤ 4 * (n + 1) ^ 2 := b
     _ = (2 * 2) * ((n + 1) * (n + 1)) := by ac_rfl
     _ = 4 * (n + 1) ^ 2 := by rw [Nat.pow_two]
 
-private theorem hn_le_sq (n : Nat) : n ≤ (n + 1) ^ 2 := by
+theorem hn_le_sq (n : Nat) : n ≤ (n + 1) ^ 2 := by
   have : n + 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
   omega
 
@@ -1469,7 +1469,7 @@ private theorem emitGeqP3_spec (ca da cp dp n : Nat) (ρ : Regs 16) (hc : Clean1
   have hcp2_n : (cp + 2) * (16 * n + 10) ≤ 22 * (16 * n + 10) := Nat.mul_le_mul_right _ (by omega)
   omega
 
-private theorem emitGeqBlock_spec (ca da cb db cp dp n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
+theorem emitGeqBlock_spec (ca da cb db cp dp n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
     (hca : ca ≤ 20) (hda : da ≤ 40) (hcb : cb ≤ 20) (hdb : db ≤ 40) (hcp : cp ≤ 20) (hdp : dp ≤ 40)
     (hAm : ca * n + da + (n + 2) ≤ dcTotal n)
     (hBm : cb * n + db + (n + 2) ≤ dcTotal n)
@@ -1737,7 +1737,7 @@ private theorem emitGeqRevP3_spec (cb db cp dp n : Nat) (ρ : Regs 16) (hc : Cle
   have hcp1 : (cp + 1) * (16 * n + 10) ≤ 21 * (16 * n + 10) := Nat.mul_le_mul_right _ (by omega)
   omega
 
-private theorem emitGeqRevBlock_spec (ca da cb db cp dp n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
+theorem emitGeqRevBlock_spec (ca da cb db cp dp n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ)
     (hca : ca ≤ 20) (hda : da ≤ 40) (hcb : cb ≤ 20) (hdb : db ≤ 40) (hcp : cp ≤ 20) (hdp : dp ≤ 40)
     (hAm : ca * n + da + (n + 2) ≤ dcTotal n)
     (hBm : cb * n + db + (n + 2) ≤ dcTotal n)
@@ -1802,7 +1802,7 @@ def emitDCIsZeroRev : Stmt 16 :=
   (.seq (emitCXQuad 5 37 57 5 37 61)
   (.seq emitDCAndRev emitDCNotARev)))
 
-private theorem dcTotal_le_quad (n : Nat) : dcTotal n ≤ 70 * (n + 1) ^ 2 := by
+theorem dcTotal_le_quad (n : Nat) : dcTotal n ≤ 70 * (n + 1) ^ 2 := by
   unfold dcTotal
   have : (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by
     rw [Nat.pow_two, Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.pow_two]; omega
@@ -2056,7 +2056,7 @@ private theorem emitDCAndRev_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
       _ ≤ 25000 * (n + 1) ^ 3 := by omega
   omega
 
-private theorem emitDCIsZero_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
+theorem emitDCIsZero_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
     ∃ ρ', Clean16 n ρ' ∧
       Runs [] emitDCIsZero ρ 0 ρ' 0 (120000 * (n + 1) ^ 3 + 350000 * (n + 1) ^ 2 + 150000)
         (encodeQuantumGates (compile (dcTotal n)
@@ -2083,7 +2083,7 @@ private theorem emitDCIsZero_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
   rw [hout] at hseq
   exact ⟨ρ5, hc5, runs_mono (by omega) hseq⟩
 
-private theorem emitDCIsZeroRev_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
+theorem emitDCIsZeroRev_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
     ∃ ρ', Clean16 n ρ' ∧
       Runs [] emitDCIsZeroRev ρ 0 ρ' 0 (120000 * (n + 1) ^ 3 + 350000 * (n + 1) ^ 2 + 150000)
         (encodeQuantumGates (compile (dcTotal n)
@@ -2120,7 +2120,7 @@ def LoopRegs16 (n m Rb p : Nat) (ρ : Regs 16) : Prop :=
   ρ 0 = n ∧ ρ 1 = m ∧ ρ 2 = Rb ∧ ρ 3 = p ∧
   ∀ i : Fin 17, 4 ≤ i.val → ρ i = 0
 
-private theorem zeroWork4to12_spec (n m Rb p : Nat) (ρ : Regs 16)
+theorem zeroWork4to12_spec (n m Rb p : Nat) (ρ : Regs 16)
     (h0 : ρ 0 = n) (h1 : ρ 1 = m) (h2 : ρ 2 = Rb) (h3 : ρ 3 = p)
     (h13 : ρ 13 = 0) (h14 : ρ 14 = 0) (h15 : ρ 15 = 0) (h16 : ρ 16 = 0)
     (B : Nat) (hB : ∀ i : Fin 17, 4 ≤ i.val → i.val ≤ 12 → ρ i ≤ B) :
@@ -2270,7 +2270,7 @@ def emitDCDivFwd : Stmt 16 :=
   (.seq (addLin 0 3 12 15 34)
   (.seq (.whileNZ 1 emitDCDivFwdBody) zeroWork12)))
 
-private theorem setR_le_4to12 {ρ : Regs 16} (j : Fin 17) (v B : Nat) (hv : v ≤ B)
+theorem setR_le_4to12 {ρ : Regs 16} (j : Fin 17) (v B : Nat) (hv : v ≤ B)
     (h : ∀ i : Fin 17, 4 ≤ i.val → i.val ≤ 12 → ρ i ≤ B) :
     ∀ i : Fin 17, 4 ≤ i.val → i.val ≤ 12 → setR ρ j v i ≤ B := by
   intro i hi1 hi2
@@ -3019,7 +3019,7 @@ private theorem dcAuxFwdFin (n M t : Nat) (hlin : n ≤ (n + 1) ^ 2)
     1200000 * (n + 1) ^ 4 + 1000000 * (n + 1) ^ 3 + 300000 * (n + 1) ^ 2 + 100000 := by
   omega
 
-private theorem emitDCDivFwd_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
+theorem emitDCDivFwd_spec (n : Nat) (ρ : Regs 16) (hc : Clean16 n ρ) :
     ∃ ρ', Clean16 n ρ' ∧
       Runs [] emitDCDivFwd ρ 0 ρ' 0 (1200000 * (n + 1) ^ 4 + 1000000 * (n + 1) ^ 3 + 300000 * (n + 1) ^ 2 + 100000)
         (encodeQuantumGates (compile (dcTotal n)
