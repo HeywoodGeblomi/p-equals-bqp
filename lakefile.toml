@@ -235,3 +235,9 @@ name = "Stage4RMEmitGcd"
 
 [[lean_lib]]
 name = "Stage4RMEmitGcdFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdEuclid"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdClean"

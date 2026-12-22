@@ -875,4 +875,370 @@ theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26
 
 
 
+
+/-- Load `ρ rP + 2 * (ρ rW + 1) + ρ rW * divStepSize (ρ rW)` into zeroed reg `11` using reg `13` as loop counter
+    and `14` as `addCopies` tmp. -/
+def loadDivLastP (rW rW1 rP : Fin 26) : Stmt 25 :=
+  .seq (addCopies rP 11 14 1)
+  (.seq (addCopies rW1 11 14 2)
+  (.seq (addCopies rW 13 14 1)
+        (.whileNZ 13 (.seq (.dec 13) (.seq (addCopies rW1 11 14 5) (.inc 11))))))
+
+private theorem loadDivLastP_loop {m : Nat} {w : List OutSym} (rW1 : Fin 26) (hW1 : rW1.val < 7) :
+    ∀ (k pCur : Nat) (ρ : Regs 25) (pos : Nat),
+      ZeroFrom 14 ρ → ρ 13 = k → ρ 11 = pCur → ρ rW1 ≤ m →
+      Runs w (.whileNZ 13 (.seq (.dec 13) (.seq (addCopies rW1 11 14 5) (.inc 11)))) ρ pos
+        (setR (setR ρ 11 (pCur + k * (5 * ρ rW1 + 1))) 13 0) pos
+        (k * (80 * m + 60) + 2) []
+  | 0, pCur, ρ, pos, _, h13, h11, _ => by
+    have hfin : setR (setR ρ 11 (pCur + 0 * (5 * ρ rW1 + 1))) 13 0 = ρ := by
+      funext i
+      by_cases h1 : i = 13
+      · subst h1; simp [setR_same, h13]
+      · rw [setR_other _ _ h1]
+        by_cases h2 : i = 11
+        · subst h2; simp [setR_same, h11]
+        · rw [setR_other _ _ h2]
+    rw [hfin]
+    exact ⟨2, by omega, Exec.whileZ h13⟩
+  | k + 1, pCur, ρ, pos, hz, h13, h11, hW1m => by
+    have h1 := runs_dec (w := w) (13 : Fin 26) ρ pos
+    set ρ1 := setR ρ 13 (ρ 13 - 1)
+    have h2 := addCopies_spec (w := w) rW1 11 14
+      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
+      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 5 ρ1 pos
+      (by simp [ρ1, setR_other, hz 14 (by decide)])
+    set ρ2 := setR ρ1 11 (ρ1 11 + 5 * ρ1 rW1)
+    have h3 := runs_inc (w := w) (11 : Fin 26) ρ2 pos
+    set ρ3 := setR ρ2 11 (ρ2 11 + 1)
+    have hbody := runs_seq h1 (runs_seq h2 h3)
+    simp only [List.append_nil] at hbody
+    have hρ1W1 : ρ1 rW1 = ρ rW1 := by simp only [ρ1]; rw [setR_other_of_lt7 _ 13 _ (by decide) rW1 hW1]
+    have hρ3W1 : ρ3 rW1 = ρ rW1 := by
+      simp only [ρ3, ρ2]; rw [setR_other_of_lt7 _ 11 _ (by decide) rW1 hW1,
+        setR_other_of_lt7 _ 11 _ (by decide) rW1 hW1, hρ1W1]
+    have hz3 : ZeroFrom 14 ρ3 := fun i hi => by
+      simp only [ρ3, ρ2, ρ1]; (repeat first | rw [setR_ge14_7 _ _ i hi] | rw [setR_ge14_8 _ _ i hi] | rw [setR_ge14_9 _ _ i hi] | rw [setR_ge14_10 _ _ i hi] | rw [setR_ge14_11 _ _ i hi] | rw [setR_ge14_12 _ _ i hi] | rw [setR_ge14_13 _ _ i hi]); exact hz i hi
+    have hρ3_13 : ρ3 13 = k := by simp [ρ3, ρ2, ρ1, setR_other, setR_same, h13]
+    have hρ3_11 : ρ3 11 = pCur + (5 * ρ rW1 + 1) := by
+      simp only [ρ3, ρ2, setR_same, hρ1W1]; simp [ρ1, setR_other, h11]; omega
+    have hrec := loadDivLastP_loop (m := m) (w := w) rW1 hW1 k (pCur + (5 * ρ rW1 + 1)) ρ3 pos
+      hz3 hρ3_13 hρ3_11 (by rw [hρ3W1]; exact hW1m)
+    rw [hρ3W1] at hrec
+    have hfin : setR (setR ρ3 11 (pCur + (5 * ρ rW1 + 1) + k * (5 * ρ rW1 + 1))) 13 0 =
+        setR (setR ρ 11 (pCur + (k + 1) * (5 * ρ rW1 + 1))) 13 0 := by
+      funext i
+      by_cases hi1 : i = 13
+      · subst hi1; simp [setR_same]
+      · rw [setR_other _ _ hi1, setR_other _ _ hi1]
+        by_cases hi2 : i = 11
+        · subst hi2; simp [setR_same, Nat.add_mul, Nat.one_mul]; omega
+        · simp [ρ3, ρ2, ρ1, setR_other _ _ hi1, setR_other _ _ hi2]
+    rw [hfin] at hrec
+    obtain ⟨cb, hcb, heb⟩ := hbody
+    obtain ⟨cr, hcr, her⟩ := hrec
+    rw [hρ1W1] at hcb
+    have htot : (k + 1) * (80 * m + 60) + 2 = k * (80 * m + 60) + 2 + (80 * m + 60) := by
+      rw [Nat.add_mul, Nat.one_mul]; omega
+    exact ⟨cb + cr + 4, by omega, Exec.whileS (by omega : ρ 13 ≠ 0) heb her⟩
+
+/-- Setup stage for `emitDivRevAt`: loads Tier-2 registers `7, 8, 9, 11` for the reverse division loop. -/
+def emitDivRevSetup (rXb rW rW1 rP : Fin 26) : Stmt 25 :=
+  .seq (addCopies rW 7 14 1)
+  (.seq (addCopies rXb 8 14 1)
+  (.seq (addCopies rP 9 14 1)
+  (.seq (addCopies rW1 9 14 1)
+        (loadDivLastP rW rW1 rP))))
+
+private theorem emitDivRevSetup_spec {m : Nat} {w : List OutSym} (rXb rW rW1 rP : Fin 26)
+    (hXb : rXb.val < 7) (hW : rW.val < 7) (hW1 : rW1.val < 7) (hP : rP.val < 7)
+    (ρ : Regs 25) (pos : Nat) (hz : ZeroFrom 7 ρ)
+    (hW1eq : ρ rW1 = ρ rW + 1)
+    (hXm : ρ rXb ≤ m) (hPm : ρ rP + (ρ rW + 1) ≤ m) :
+    ∃ ρ5, (∀ i : Fin 26, i.val < 7 → ρ5 i = ρ i) ∧ ZeroFrom 14 ρ5 ∧
+      ρ5 7 = ρ rW ∧ ρ5 8 = ρ rXb ∧ ρ5 9 = ρ rP + (ρ rW + 1) ∧ ρ5 10 = 0 ∧
+      ρ5 11 = (ρ rP + (ρ rW + 1) + (ρ rW + 1)) + ρ rW * divStepSize (ρ rW) ∧
+      ρ5 12 = 0 ∧ ρ5 13 = 0 ∧
+      Runs w (emitDivRevSetup rXb rW rW1 rP) ρ pos ρ5 pos
+        (ρ rW * (80 * m + 60) + 150 * m + 100) [] := by
+  have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
+  have h1 := addCopies_spec (w := w) rW 7 14 (fin_ne_of_lt hW)
+    (fin_ne_of_lt (Nat.lt_trans hW (by decide))) (by decide) 1 ρ pos (hz 14 (by decide))
+  obtain ⟨ρ1, hρ1_def⟩ : ∃ x, x = setR ρ 7 (ρ 7 + 1 * ρ rW) := ⟨_, rfl⟩
+  rw [← hρ1_def] at h1
+  have h2 := addCopies_spec (w := w) rXb 8 14 (fin_ne_of_lt (Nat.lt_trans hXb (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hXb (by decide))) (by decide) 1 ρ1 pos
+    (by simp [hρ1_def, setR_other, hz 14 (by decide)])
+  obtain ⟨ρ2, hρ2_def⟩ : ∃ x, x = setR ρ1 8 (ρ1 8 + 1 * ρ1 rXb) := ⟨_, rfl⟩
+  rw [← hρ2_def] at h2
+  have h3 := addCopies_spec (w := w) rP 9 14 (fin_ne_of_lt (Nat.lt_trans hP (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hP (by decide))) (by decide) 1 ρ2 pos
+    (by simp [hρ2_def, hρ1_def, setR_other, hz 14 (by decide)])
+  obtain ⟨ρ3, hρ3_def⟩ : ∃ x, x = setR ρ2 9 (ρ2 9 + 1 * ρ2 rP) := ⟨_, rfl⟩
+  rw [← hρ3_def] at h3
+  have h4 := addCopies_spec (w := w) rW1 9 14 (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 1 ρ3 pos
+    (by simp [hρ3_def, hρ2_def, hρ1_def, setR_other, hz 14 (by decide)])
+  obtain ⟨ρ4, hρ4_def⟩ : ∃ x, x = setR ρ3 9 (ρ3 9 + 1 * ρ3 rW1) := ⟨_, rfl⟩
+  rw [← hρ4_def] at h4
+  have h5a := addCopies_spec (w := w) rP 11 14 (fin_ne_of_lt (Nat.lt_trans hP (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hP (by decide))) (by decide) 1 ρ4 pos
+    (by simp [hρ4_def, hρ3_def, hρ2_def, hρ1_def, setR_other, hz 14 (by decide)])
+  obtain ⟨ρ5a, hρ5a_def⟩ : ∃ x, x = setR ρ4 11 (ρ4 11 + 1 * ρ4 rP) := ⟨_, rfl⟩
+  rw [← hρ5a_def] at h5a
+  have h5b := addCopies_spec (w := w) rW1 11 14 (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 2 ρ5a pos
+    (by simp [hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def, setR_other, hz 14 (by decide)])
+  obtain ⟨ρ5b, hρ5b_def⟩ : ∃ x, x = setR ρ5a 11 (ρ5a 11 + 2 * ρ5a rW1) := ⟨_, rfl⟩
+  rw [← hρ5b_def] at h5b
+  have h5c := addCopies_spec (w := w) rW 13 14 (fin_ne_of_lt (Nat.lt_trans hW (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hW (by decide))) (by decide) 1 ρ5b pos
+    (by simp [hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def, setR_other, hz 14 (by decide)])
+  obtain ⟨ρ5c, hρ5c_def⟩ : ∃ x, x = setR ρ5b 13 (ρ5b 13 + 1 * ρ5b rW) := ⟨_, rfl⟩
+  rw [← hρ5c_def] at h5c
+  have hρ1Xb : ρ1 rXb = ρ rXb := by simp only [hρ1_def]; rw [setR_other_of_lt7 _ 7 _ (by decide) rXb hXb]
+  have hρ2P : ρ2 rP = ρ rP := by simp only [hρ2_def, hρ1_def]; rw [setR_other_of_lt7 _ 8 _ (by decide) rP hP, setR_other_of_lt7 _ 7 _ (by decide) rP hP]
+  have hρ3W1 : ρ3 rW1 = ρ rW + 1 := by
+    simp only [hρ3_def, hρ2_def, hρ1_def]; rw [setR_other_of_lt7 _ 9 _ (by decide) rW1 hW1,
+      setR_other_of_lt7 _ 8 _ (by decide) rW1 hW1, setR_other_of_lt7 _ 7 _ (by decide) rW1 hW1, hW1eq]
+  have hρ4P : ρ4 rP = ρ rP := by
+    simp only [hρ4_def, hρ3_def]; rw [setR_other_of_lt7 _ 9 _ (by decide) rP hP, setR_other_of_lt7 _ 9 _ (by decide) rP hP, hρ2P]
+  have hρ5aW1 : ρ5a rW1 = ρ rW + 1 := by
+    simp only [hρ5a_def, hρ4_def]; rw [setR_other_of_lt7 _ 11 _ (by decide) rW1 hW1, setR_other_of_lt7 _ 9 _ (by decide) rW1 hW1, hρ3W1]
+  have hρ5bW : ρ5b rW = ρ rW := by
+    simp only [hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def]
+    rw [setR_other_of_lt7 _ 11 _ (by decide) rW hW, setR_other_of_lt7 _ 11 _ (by decide) rW hW,
+      setR_other_of_lt7 _ 9 _ (by decide) rW hW, setR_other_of_lt7 _ 9 _ (by decide) rW hW,
+      setR_other_of_lt7 _ 8 _ (by decide) rW hW, setR_other_of_lt7 _ 7 _ (by decide) rW hW]
+  have hρ5cW1 : ρ5c rW1 = ρ rW + 1 := by
+    simp only [hρ5c_def, hρ5b_def]; rw [setR_other_of_lt7 _ 13 _ (by decide) rW1 hW1, setR_other_of_lt7 _ 11 _ (by decide) rW1 hW1, hρ5aW1]
+  have hz5c : ZeroFrom 14 ρ5c := fun i hi => by
+    simp only [hρ5c_def, hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def]
+    (repeat first | rw [setR_ge14_7 _ _ i hi] | rw [setR_ge14_8 _ _ i hi] | rw [setR_ge14_9 _ _ i hi] | rw [setR_ge14_10 _ _ i hi] | rw [setR_ge14_11 _ _ i hi] | rw [setR_ge14_12 _ _ i hi] | rw [setR_ge14_13 _ _ i hi])
+    exact hz i (by omega)
+  have hρ5c_13 : ρ5c 13 = ρ rW := by
+    simp only [hρ5c_def, setR_same, hρ5bW]
+    simp [hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def, setR_other, hz 13 (by decide)]
+  have hρ5c_11 : ρ5c 11 = ρ rP + (ρ rW + 1) + (ρ rW + 1) := by
+    simp only [hρ5c_def, setR_other _ _ (by decide : (11 : Fin 26) ≠ 13)]
+    simp only [hρ5b_def, setR_same, hρ5aW1]; simp only [hρ5a_def, setR_same, hρ4P]
+    simp [hρ4_def, hρ3_def, hρ2_def, hρ1_def, setR_other, hz 11 (by decide)]; omega
+  have h5d := loadDivLastP_loop (m := m) (w := w) rW1 hW1 (ρ rW) (ρ rP + (ρ rW + 1) + (ρ rW + 1))
+    ρ5c pos hz5c hρ5c_13 hρ5c_11 (by rw [hρ5cW1]; omega)
+  rw [hρ5cW1] at h5d
+  obtain ⟨ρ5, hρ5_def⟩ : ∃ x, x = setR (setR ρ5c 11 (ρ rP + (ρ rW + 1) + (ρ rW + 1) + ρ rW * (5 * (ρ rW + 1) + 1))) 13 0 := ⟨_, rfl⟩
+  rw [← hρ5_def] at h5d
+  have hlo5 : ∀ i : Fin 26, i.val < 7 → ρ5 i = ρ i := fun i hi => by
+    simp only [hρ5_def, hρ5c_def, hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def]
+    (repeat first | rw [setR_lt7_7 _ _ i hi] | rw [setR_lt7_8 _ _ i hi] | rw [setR_lt7_9 _ _ i hi] | rw [setR_lt7_10 _ _ i hi] | rw [setR_lt7_11 _ _ i hi] | rw [setR_lt7_12 _ _ i hi] | rw [setR_lt7_13 _ _ i hi])
+  have hz5 : ZeroFrom 14 ρ5 := fun i hi => by
+    simp only [hρ5_def]
+    (repeat first | rw [setR_ge14_7 _ _ i hi] | rw [setR_ge14_8 _ _ i hi] | rw [setR_ge14_9 _ _ i hi] | rw [setR_ge14_10 _ _ i hi] | rw [setR_ge14_11 _ _ i hi] | rw [setR_ge14_12 _ _ i hi] | rw [setR_ge14_13 _ _ i hi])
+    exact hz5c i hi
+  have hρ5_7 : ρ5 7 = ρ rW := by
+    simp only [hρ5_def, hρ5c_def, hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def,
+      setR_other _ _ (by decide : (7 : Fin 26) ≠ 13), setR_other _ _ (by decide : (7 : Fin 26) ≠ 11),
+      setR_other _ _ (by decide : (7 : Fin 26) ≠ 9), setR_other _ _ (by decide : (7 : Fin 26) ≠ 8)]
+    simp [hρ1_def, setR_same, hz 7 (by decide)]
+  have hρ5_8 : ρ5 8 = ρ rXb := by
+    simp only [hρ5_def, hρ5c_def, hρ5b_def, hρ5a_def, hρ4_def, hρ3_def,
+      setR_other _ _ (by decide : (8 : Fin 26) ≠ 13), setR_other _ _ (by decide : (8 : Fin 26) ≠ 11),
+      setR_other _ _ (by decide : (8 : Fin 26) ≠ 9)]
+    simp only [hρ2_def, setR_same, hρ1Xb]; simp [hρ1_def, setR_other, hz 8 (by decide)]
+  have hρ5_9 : ρ5 9 = ρ rP + (ρ rW + 1) := by
+    simp only [hρ5_def, hρ5c_def, hρ5b_def, hρ5a_def,
+      setR_other _ _ (by decide : (9 : Fin 26) ≠ 13), setR_other _ _ (by decide : (9 : Fin 26) ≠ 11)]
+    simp only [hρ4_def, setR_same, hρ3W1]; simp only [hρ3_def, setR_same, hρ2P]
+    simp [hρ2_def, hρ1_def, setR_other, hz 9 (by decide)]
+  have hρ5_10 : ρ5 10 = 0 := by
+    simp only [hρ5_def, hρ5c_def, hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def,
+      setR_other _ _ (by decide : (10 : Fin 26) ≠ 13), setR_other _ _ (by decide : (10 : Fin 26) ≠ 11),
+      setR_other _ _ (by decide : (10 : Fin 26) ≠ 9), setR_other _ _ (by decide : (10 : Fin 26) ≠ 8),
+      setR_other _ _ (by decide : (10 : Fin 26) ≠ 7), hz 10 (by decide)]
+  have hρ5_11 : ρ5 11 = (ρ rP + (ρ rW + 1) + (ρ rW + 1)) + ρ rW * divStepSize (ρ rW) := by
+    simp [hρ5_def, setR_other, setR_same, hds]
+  have hρ5_12 : ρ5 12 = 0 := by
+    simp only [hρ5_def, hρ5c_def, hρ5b_def, hρ5a_def, hρ4_def, hρ3_def, hρ2_def, hρ1_def,
+      setR_other _ _ (by decide : (12 : Fin 26) ≠ 13), setR_other _ _ (by decide : (12 : Fin 26) ≠ 11),
+      setR_other _ _ (by decide : (12 : Fin 26) ≠ 9), setR_other _ _ (by decide : (12 : Fin 26) ≠ 8),
+      setR_other _ _ (by decide : (12 : Fin 26) ≠ 7), hz 12 (by decide)]
+  have hρ5_13 : ρ5 13 = 0 := by simp [hρ5_def, setR_same]
+  have hseq := runs_seq h1 (runs_seq h2 (runs_seq h3 (runs_seq h4
+    (runs_seq h5a (runs_seq h5b (runs_seq h5c h5d))))))
+  simp only [List.append_nil] at hseq
+  rw [hρ1Xb, hρ2P, hρ3W1, hρ4P, hρ5aW1, hρ5bW] at hseq
+  exact ⟨ρ5, hlo5, hz5, hρ5_7, hρ5_8, hρ5_9, hρ5_10, hρ5_11, hρ5_12, hρ5_13,
+    runs_mono (by omega) hseq⟩
+
+/-- Post-loop stage for `emitDivRevAt`: emits the final CX, the base reverse `divStepG`, and zeroes Tier 2. -/
+def emitDivRevPost (rDb rW rW1 rP : Fin 26) : Stmt 25 :=
+  .seq (addCopies 11 12 14 1)
+  (.seq (addCopies rW1 12 14 3)
+  (.seq (emitCXOff 12 9 0 0)
+  (.seq (zeroReg 12)
+  (.seq (emitDivStepRevAt 8 rP rDb rW rW1 11)
+        zeroTier2))))
+
+private theorem emitDivRevPost_spec {m : Nat} {w : List OutSym} (rXb rDb rW rW1 rP : Fin 26)
+    (hDb : rDb.val < 7) (hW : rW.val < 7) (hW1 : rW1.val < 7) (hP : rP.val < 7)
+    (ρ ρ6 : Regs 25) (pos : Nat) (hz : ZeroFrom 7 ρ)
+    (hlo6' : ∀ i : Fin 26, i.val < 7 → ρ6 i = ρ i) (hz6 : ZeroFrom 14 ρ6)
+    (hρ6_7 : ρ6 7 = 0) (hρ6_8 : ρ6 8 = ρ rXb + ρ rW)
+    (hρ6_9 : ρ6 9 = ρ rP + (ρ rW + 1) + ρ rW) (hρ6_10 : ρ6 10 = 0)
+    (hρ6_11 : ρ6 11 = ρ rP + (ρ rW + 1) + (ρ rW + 1)) (hρ6_12 : ρ6 12 = 0) (hρ6_13 : ρ6 13 = 0)
+    (hW1eq : ρ rW1 = ρ rW + 1)
+    (hXm : ρ rXb + (ρ rW + 1) ≤ m) (hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hPm : ρ rP + divSize (ρ rW) (ρ rW + 1) ≤ m)
+    (hXP : Out (ρ rXb) (ρ rW + 1) (ρ rP) (divSize (ρ rW) (ρ rW + 1)))
+    (hDbP : Out (ρ rDb) (ρ rW + 1) (ρ rP) (divSize (ρ rW) (ρ rW + 1))) :
+    Runs w (emitDivRevPost rDb rW rW1 rP) ρ6 pos ρ pos
+      ((ρ rW + 1) * (2880 * m + 520) + 2900 * m + 2100)
+      (encodeQuantumGates (compile m
+        [AG.cx (ρ rP + (ρ rW + 1) + (ρ rW + 1) + 3 * (ρ rW + 1)) (ρ rP + (ρ rW + 1) + ρ rW)]) ++
+       encodeQuantumGates (compile m
+        (divStepG (ρ rXb + ρ rW) (ρ rP) (ρ rDb) (ρ rW) (ρ rP + (ρ rW + 1) + (ρ rW + 1))).reverse)) := by
+  have hdz : divSize (ρ rW) (ρ rW + 1) = (ρ rW + 1) + (ρ rW + 1) + (ρ rW + 1) * divStepSize (ρ rW) := rfl
+  have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
+  have hds1 : divStepSize (ρ rW) ≤ (ρ rW + 1) * divStepSize (ρ rW) := by
+    calc divStepSize (ρ rW) = 1 * divStepSize (ρ rW) := (Nat.one_mul _).symm
+      _ ≤ (ρ rW + 1) * divStepSize (ρ rW) := Nat.mul_le_mul_right _ (Nat.succ_pos _)
+  have h7a := addCopies_spec (w := w) 11 12 14 (by decide) (by decide) (by decide) 1 ρ6 pos
+    (hz6 14 (by decide))
+  obtain ⟨ρ7a, hρ7a_def⟩ : ∃ x, x = setR ρ6 12 (ρ6 12 + 1 * ρ6 11) := ⟨_, rfl⟩
+  rw [← hρ7a_def] at h7a
+  have h7b := addCopies_spec (w := w) rW1 12 14
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 3 ρ7a pos
+    (by simp [hρ7a_def, setR_other, hz6 14 (by decide)])
+  obtain ⟨ρ7b, hρ7b_def⟩ : ∃ x, x = setR ρ7a 12 (ρ7a 12 + 3 * ρ7a rW1) := ⟨_, rfl⟩
+  rw [← hρ7b_def] at h7b
+  have hρ7aW1 : ρ7a rW1 = ρ rW + 1 := by
+    simp only [hρ7a_def]; rw [setR_other_of_lt7 _ 12 _ (by decide) rW1 hW1, hlo6' rW1 hW1, hW1eq]
+  have hz7b : ZeroFrom 14 ρ7b := fun i hi => by
+    simp only [hρ7b_def, hρ7a_def]
+    (repeat first | rw [setR_ge14_12 _ _ i hi])
+    exact hz6 i hi
+  have hρ7b_12 : ρ7b 12 = (ρ rP + (ρ rW + 1) + (ρ rW + 1)) + 3 * (ρ rW + 1) := by
+    simp only [hρ7b_def, setR_same, hρ7aW1]; simp [hρ7a_def, setR_same, hρ6_12, hρ6_11]
+  have hρ7b_9 : ρ7b 9 = ρ rP + (ρ rW + 1) + ρ rW := by simp [hρ7b_def, hρ7a_def, setR_other, hρ6_9]
+  have h8cx := emitCXOff_spec (m := m) (w := w) 12 9 (by decide) (by decide) 0 0 ρ7b pos hz7b
+    (by rw [hρ7b_12]; omega) (by rw [hρ7b_9]; omega) (by rw [hρ7b_12, hρ7b_9]; omega)
+  rw [hρ7b_12, hρ7b_9] at h8cx
+  have h9z := zeroReg_spec (w := w) (12 : Fin 26) (ρ7b 12) ρ7b pos rfl
+  have hρ9_eq : setR ρ7b 12 0 = ρ6 := by
+    funext i; by_cases hi : i = 12
+    · subst hi; simp [setR_same, hρ6_12]
+    · simp [hρ7b_def, hρ7a_def, setR_other _ _ hi]
+  rw [hρ9_eq] at h9z
+  have hXne10 : ρ6 8 ≠ ρ6 11 := by
+    rw [hρ6_8, hρ6_11]; unfold Out at hXP
+    rcases hXP with h | h
+    · omega
+    · omega
+  have h10ds := emitDivStepRevAt_spec (m := m) (w := w) 8 rP rDb rW rW1 11
+    (by decide) (by omega) (by omega) (by omega) (by omega) (by decide)
+    ρ6 pos hz6
+    (by rw [hlo6' rW1 hW1, hlo6' rW hW]; exact hW1eq)
+    (by rw [hρ6_8]; omega)
+    hXne10
+    (by rw [hlo6' rP hP, hlo6' rW hW]; omega)
+    (by rw [hlo6' rDb hDb, hlo6' rW hW]; exact hDbm)
+    (by rw [hρ6_11, hlo6' rW hW]; omega)
+    (by rw [hlo6' rP hP, hlo6' rW hW, hρ6_11]; unfold Out; left; omega)
+    (by rw [hlo6' rDb hDb, hlo6' rW hW, hρ6_11]; unfold Out at hDbP ⊢
+        rcases hDbP with h | h
+        · left; omega
+        · right; omega)
+  rw [hρ6_8, hlo6' rP hP, hlo6' rDb hDb, hlo6' rW hW, hρ6_11] at h10ds
+  have hzt := zeroTier2_spec (w := w) ρ ρ6 pos m hz hlo6' hz6 (fun i hi1 hi2 => by
+    rcases i with ⟨v, hv⟩; dsimp only at hi1 hi2
+    have : v = 7 ∨ v = 8 ∨ v = 9 ∨ v = 10 ∨ v = 11 ∨ v = 12 ∨ v = 13 := by omega
+    rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · change ρ6 7 ≤ m; rw [hρ6_7]; omega
+    · change ρ6 8 ≤ m; rw [hρ6_8]; omega
+    · change ρ6 9 ≤ m; rw [hρ6_9]; omega
+    · change ρ6 10 ≤ m; rw [hρ6_10]; omega
+    · change ρ6 11 ≤ m; rw [hρ6_11]; omega
+    · change ρ6 12 ≤ m; rw [hρ6_12]; omega
+    · change ρ6 13 ≤ m; rw [hρ6_13]; omega)
+  have hseq := runs_seq h7a (runs_seq h7b (runs_seq h8cx (runs_seq h9z (runs_seq h10ds hzt))))
+  simp only [List.nil_append, List.append_nil, Nat.add_zero] at hseq
+  rw [hρ6_11, hρ7aW1, hρ7b_12] at hseq
+  exact runs_mono (by omega) hseq
+
+/-- State-preserving `(divG (ρ rXb) (ρ rDb) (ρ rW) (ρ rW1) (ρ rP)).reverse` reading Tier-1 registers `< 7`,
+    preserving `0..6` and restoring `ZeroFrom 7`. -/
+def emitDivRevAt (rXb rDb rW rW1 rP : Fin 26) : Stmt 25 :=
+  .seq (emitDivRevSetup rXb rW rW1 rP)
+  (.seq (emitDivLoopRevTail rW rW1 rDb)
+        (emitDivRevPost rDb rW rW1 rP))
+
+private theorem divRevAt_total_cost (W m : Nat) :
+    (W * (80 * m + 60) + 150 * m + 100) +
+    ((W * ((W + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2) +
+     ((W + 1) * (2880 * m + 520) + 2900 * m + 2100)) ≤
+    (W + 1) * ((W + 1) * (2880 * m + 520) + 3400 * m + 2400) + 3100 * m + 2300 := by
+  have h1 : W * (80 * m + 60) + W * ((W + 1) * (2880 * m + 520) + 3300 * m + 2300) ≤
+      W * ((W + 1) * (2880 * m + 520) + 3400 * m + 2400) := by
+    rw [← Nat.mul_add]
+    exact Nat.mul_le_mul_left W (by omega)
+  have h2 : (W + 1) * ((W + 1) * (2880 * m + 520) + 3400 * m + 2400) =
+      W * ((W + 1) * (2880 * m + 520) + 3400 * m + 2400) +
+      ((W + 1) * (2880 * m + 520) + 3400 * m + 2400) := by
+    rw [Nat.add_mul, Nat.one_mul]
+  omega
+
+theorem emitDivRevAt_spec {m : Nat} {w : List OutSym} (rXb rDb rW rW1 rP : Fin 26)
+    (hXb : rXb.val < 7) (hDb : rDb.val < 7) (hW : rW.val < 7) (hW1 : rW1.val < 7) (hP : rP.val < 7)
+    (ρ : Regs 25) (pos : Nat) (hz : ZeroFrom 7 ρ)
+    (hW1eq : ρ rW1 = ρ rW + 1)
+    (hXm : ρ rXb + (ρ rW + 1) ≤ m) (hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hPm : ρ rP + divSize (ρ rW) (ρ rW + 1) ≤ m)
+    (hXP : Out (ρ rXb) (ρ rW + 1) (ρ rP) (divSize (ρ rW) (ρ rW + 1)))
+    (hDbP : Out (ρ rDb) (ρ rW + 1) (ρ rP) (divSize (ρ rW) (ρ rW + 1))) :
+    Runs w (emitDivRevAt rXb rDb rW rW1 rP) ρ pos ρ pos
+      ((ρ rW + 1) * ((ρ rW + 1) * (2880 * m + 520) + 3400 * m + 2400) + 3100 * m + 2300)
+      (encodeQuantumGates (compile m (divG (ρ rXb) (ρ rDb) (ρ rW) (ρ rW + 1) (ρ rP)).reverse)) := by
+  have hdz : divSize (ρ rW) (ρ rW + 1) = (ρ rW + 1) + (ρ rW + 1) + (ρ rW + 1) * divStepSize (ρ rW) := rfl
+  have hds1 : divStepSize (ρ rW) ≤ (ρ rW + 1) * divStepSize (ρ rW) := by
+    calc divStepSize (ρ rW) = 1 * divStepSize (ρ rW) := (Nat.one_mul _).symm
+      _ ≤ (ρ rW + 1) * divStepSize (ρ rW) := Nat.mul_le_mul_right _ (Nat.succ_pos _)
+  have hsetup := emitDivRevSetup_spec (m := m) (w := w) rXb rW rW1 rP hXb hW hW1 hP ρ pos hz hW1eq
+    (by omega) (by omega)
+  obtain ⟨ρ5, hlo5, hz5, hρ5_7, hρ5_8, hρ5_9, hρ5_10, hρ5_11, hρ5_12, hρ5_13, hrun5⟩ := hsetup
+  have hloop := emitDivLoopRevTail_spec (m := m) (w := w) rW rW1 rDb hW hW1 hDb
+    (ρ rW) (ρ rXb) (ρ rP + (ρ rW + 1)) (ρ rP + (ρ rW + 1) + (ρ rW + 1)) ρ5 pos hz5
+    (by rw [hlo5 rW1 hW1, hlo5 rW hW]; exact hW1eq)
+    hρ5_7 hρ5_8 hρ5_9 hρ5_10 (by rw [hlo5 rW hW]; exact hρ5_11) hρ5_12
+    (by omega) (by omega)
+    (by rw [hlo5 rDb hDb, hlo5 rW hW]; exact hDbm)
+    (by rw [hlo5 rW hW]; omega)
+    (by rw [hlo5 rW hW]; unfold Out at hXP ⊢; rcases hXP with h | h; · left; omega
+        · right; omega)
+    (by rw [hlo5 rW hW]; unfold Out; left; omega)
+    (by rw [hlo5 rDb hDb, hlo5 rW hW]; unfold Out at hDbP ⊢; rcases hDbP with h | h; · left; omega
+        · right; omega)
+  rw [hlo5 rDb hDb, hlo5 rW hW, hρ5_13] at hloop
+  obtain ⟨ρ6, hlo6, hz6, hρ6_7, hρ6_8, hρ6_9, hρ6_10, hρ6_11, hρ6_12, hρ6_13, hrun6⟩ := hloop
+  have hlo6' : ∀ i : Fin 26, i.val < 7 → ρ6 i = ρ i := fun i hi => by rw [hlo6 i hi, hlo5 i hi]
+  have hpost := emitDivRevPost_spec (m := m) (w := w) rXb rDb rW rW1 rP hDb hW hW1 hP
+    ρ ρ6 pos hz hlo6' hz6 hρ6_7 hρ6_8 hρ6_9 hρ6_10 hρ6_11 hρ6_12 hρ6_13 hW1eq hXm hDbm hPm hXP hDbP
+  have hseq := runs_seq hrun5 (runs_seq hrun6 hpost)
+  simp only [List.nil_append] at hseq
+  have hout :
+      encodeQuantumGates (compile m
+        (divLoopG (ρ rXb) (ρ rDb) (ρ rP + (ρ rW + 1)) (ρ rW) (ρ rW)
+          (ρ rP + (ρ rW + 1) + (ρ rW + 1) + 4 * (ρ rW + 1) + 1)
+          (ρ rP + (ρ rW + 1) + (ρ rW + 1) + divStepSize (ρ rW))).reverse) ++
+      (encodeQuantumGates (compile m
+        [AG.cx (ρ rP + (ρ rW + 1) + (ρ rW + 1) + 3 * (ρ rW + 1)) (ρ rP + (ρ rW + 1) + ρ rW)]) ++
+       encodeQuantumGates (compile m
+        (divStepG (ρ rXb + ρ rW) (ρ rP) (ρ rDb) (ρ rW) (ρ rP + (ρ rW + 1) + (ρ rW + 1))).reverse)) =
+      encodeQuantumGates (compile m (divG (ρ rXb) (ρ rDb) (ρ rW) (ρ rW + 1) (ρ rP)).reverse) := by
+    unfold divG
+    simp only [divLoopG, List.reverse_append, List.reverse_singleton,
+      encodeQuantumGates_compile_append, List.append_assoc]
+  rw [hout] at hseq
+  exact runs_mono (divRevAt_total_cost (ρ rW) m) hseq
+
 end PvsBQP.Stage4.RMEmitGcdFull
