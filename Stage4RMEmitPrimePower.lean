@@ -1,5 +1,5 @@
 -- Verified partial slice: Sections 0-2b (size/palindrome helpers, Or2, CmStep, CappedMulClean, liftStmt/call25On49).
--- Next residual: shorPostProcUnifiedG / PUniformQuantum (primePowerWitnessG stubs landed).
+-- Next residual: wire real child emitters into emitShorPostProcUnifiedAt + PUniformQuantum.
 
 /-
   Stage4RMEmitPrimePower.lean — Stage 4: Tiered RM Emitters and `PUniformQuantum` for
@@ -2533,7 +2533,7 @@ private def ppwTear49 : Stmt 49 :=
         (zeroReg 22))))))))))
 
 /-- Full primePowerWitnessG emitter (Bennett palindrome): setup; fwd sweep; mid; rev sweep; tear. -/
-private def emitPrimePowerWitnessAt (rNb rKb rOut rW rP : Fin 50) : Stmt 49 :=
+def emitPrimePowerWitnessAt (rNb rKb rOut rW rP : Fin 50) : Stmt 49 :=
   .seq (ppwSetup49 rNb rKb rOut rW rP)
   (.seq ppwFwdLoop49
   (.seq ppwMid49
