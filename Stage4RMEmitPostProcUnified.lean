@@ -1,13 +1,13 @@
--- Verified partial slice: unified family + emitPPUHdr + setupPPURegs_spec.
--- Next residual: remaining size-adder specs / emitPPUHdr_spec + PUniformQuantum proof.
+-- Verified full slice: emitShorPostProcUnifiedAt_spec + shorPostProcUnifiedFamily_pUniform.
 
 /-
   Stage4RMEmitPostProcUnified.lean — Stage 4: Tiered RM Emitters for
   `shorPostProcUnifiedG` (`evenOrGcdWitnessG` ⊕ `primePowerWitnessG` ⊕ `cfSweepWitnessG`)
 
-  Defs-only composition: lifts `emitEvenOrGcdWitnessAt`, `emitPrimePowerWitnessAt`,
-  and `emitCfSweepWitnessAt` (via `Stage4RMEmitSweepCore`). Zero `sorry` /
-  `admit` / `native_decide`.
+  Full verified composition: lifts `emitEvenOrGcdWitnessAt` / `RevAt`,
+  `emitPrimePowerWitnessAt85` / `RevAt85`, and `emitCfSweepWitnessAt` / `RevAt`
+  (via `Stage4RMEmitSweepCore`), proving `emitShorPostProcUnifiedAt_spec` and
+  `shorPostProcUnifiedFamily_pUniform`.
 -/
 import Stage4PostProcUnifiedAG
 import Stage4RMEmitGcdWitness
@@ -77,6 +77,10 @@ private def call37On61 (s : Stmt 37) : Stmt 61 :=
 private def call49On61 (s : Stmt 49) : Stmt 61 :=
   liftStmt (by decide : 49 ≤ 61) s
 
+/-- Lift a `Stmt 61` emitter into `Stmt 85`. -/
+private def call61On85 (s : Stmt 61) : Stmt 85 :=
+  liftStmt (by decide : 61 ≤ 85) s
+
 /-! ## 1. Stmt 61 emitters: `shorPostProcUnifiedG`
 
 Clean Tier-0 register layout (`0..9`, `ZeroFrom 10`), matching `setupPPURegs` + `emitPPUHdr`:
@@ -112,16 +116,6 @@ private def ppuEvenOrGcd61 : Stmt 61 :=
   (.seq (zeroReg 13)
         (zeroReg 12)))))))))))))))
 
-/-- Lifted `emitPrimePowerWitnessAt` writing flag `f2 = p + 1` with scratch `work = p + 3`. -/
-private def ppuPrimePower61 : Stmt 61 :=
-  .seq (addCopies 9 10 15 1)
-  (.seq (.inc 10)
-  (.seq (addCopies 9 11 15 1)
-  (.seq (addIncs 11 3)
-  (.seq (call49On61 (emitPrimePowerWitnessAt 0 1 10 6 11))
-  (.seq (zeroReg 11)
-        (zeroReg 10))))))
-
 /-- `emitCfSweepWitnessAt` writing flag `f3 = p + 2` with scratch `work = p + 3`.
     Preserves `0..9` and `ZeroFrom 10`. -/
 private def ppuCfSweep61 : Stmt 61 :=
@@ -133,12 +127,6 @@ private def ppuCfSweep61 : Stmt 61 :=
   (.seq (.dec 9)
         (.dec 9))))))
 
-/-- Forward: `evenOrGcd` → `f1`; `primePower` → `f2`; `cfSweep` → `f3`. -/
-private def ppuFwd61 : Stmt 61 :=
-  .seq ppuEvenOrGcd61
-  (.seq ppuPrimePower61
-        ppuCfSweep61)
-
 /-- Midpiece: `.x out`; `isZeroG p out 3 (p + 3)`. Preserves `0..9` and `ZeroFrom 10`. -/
 private def ppuMid61 : Stmt 61 :=
   .seq (call25On61 (emitXOff 5 0))
@@ -148,19 +136,6 @@ private def ppuMid61 : Stmt 61 :=
   (.seq (call25On61 (emitIsZeroAt 9 5 10 11))
   (.seq (zeroReg 11)
         (zeroReg 10))))))
-
-/-- Reverse forward (placeholder until reverse sub-emitters for `cfSweepWitnessG`,
-    `primePowerWitnessG`, and `evenOrGcdWitnessG` are added). -/
-private def ppuRev61 : Stmt 61 :=
-  .seq ppuCfSweep61
-  (.seq ppuPrimePower61
-        ppuEvenOrGcd61)
-
-/-- Full `shorPostProcUnifiedG` emitter on the `0..9` (`ZeroFrom 10`) frame: fwd; mid; rev. -/
-def emitShorPostProcUnifiedAt : Stmt 61 :=
-  .seq ppuFwd61
-  (.seq ppuMid61
-        ppuRev61)
 
 
 /-! ## 2. Defs-only `shorPostProcUnifiedFamily` (PUniformQuantum scaffolding)
@@ -331,10 +306,6 @@ private def emitPPUHdr : Stmt 61 :=
   (.seq (emitQHeader 19 5 24 25 26 27)
   (.seq (zeroReg 19)
         (zeroReg 0))))))))))))))))))))))))))))
-
-/-- Complete `RM.Stmt 61` emitter for `shorPostProcUnifiedFamily` (header + body). -/
-def emitShorPostProcUnifiedFamily : Stmt 61 :=
-  .seq setupPPURegs (.seq emitPPUHdr emitShorPostProcUnifiedAt)
 
 /-! ## 4. `setupPPURegs_spec` (identical layout to `setupCFSwRegs`) -/
 
@@ -2608,5 +2579,829 @@ theorem ppuCfSweepRev61_spec {m : Nat} {w : List OutSym}
   unfold ppuOffWork at hPm
   omega
 
+
+
+/-! ## 8. Full `Stmt 85` unified emitter & `emitShorPostProcUnifiedAt_spec` -/
+
+private theorem setR86_ne {ρ : Regs 85} {a b : Fin 86} {v : Nat}
+    (h : a.val ≠ b.val) : setR ρ a v b = ρ b :=
+  setR_other _ _ (fun e => h (congrArg Fin.val e.symm))
+
+/-- `emitPrimePowerWitnessAt85` writing flag `f2 = p + 1` with scratch `work = p + 3`.
+    Preserves `0..9` and `ZeroFrom 10` on `Stmt 85`. -/
+private def ppuPrimePower85 : Stmt 85 :=
+  .seq (addCopies 9 10 15 1)
+  (.seq (addIncs 10 1)
+  (.seq (addCopies 9 11 15 1)
+  (.seq (addIncs 11 3)
+  (.seq (emitPrimePowerWitnessAt85 0 1 10 6 11)
+  (.seq (zeroReg 11)
+        (zeroReg 10))))))
+
+/-- Verified state-preserving spec for `ppuPrimePower85` on the `0..9` (`ZeroFrom 10`) frame. -/
+theorem ppuPrimePower85_spec {m : Nat} {w : List OutSym}
+    (ρ : Regs 85) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hW2 : 2 ≤ ρ 6)
+    (hNm : ρ 0 + (ρ 6 + 1) ≤ m) (hKm : ρ 1 + (ρ 6 + 1) ≤ m)
+    (hPm : (ρ 9 + ppuOffWork) + ppSweepSize (ρ 6) ≤ m)
+    (hF2m : ρ 9 + ppuOffF2 < m)
+    (hNP : Out (ρ 0) (ρ 6 + 1) (ρ 9 + ppuOffWork) (ppSweepSize (ρ 6)))
+    (hKP : Out (ρ 1) (ρ 6 + 1) (ρ 9 + ppuOffWork) (ppSweepSize (ρ 6))) :
+    Runs w ppuPrimePower85 ρ pos ρ pos
+      (ppSweepAtCost (ρ 6) m + 100 * m + 100)
+      (encodeQuantumGates (compile m
+        (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + ppuOffF2) (ρ 6) (ρ 9 + ppuOffWork)))) := by
+  have h1 := addCopies_spec (w := w) (9 : Fin 86) 10 15 (by decide) (by decide) (by decide) 1 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 10 (ρ 10 + 1 * ρ 9) := ⟨_, rfl⟩; rw [← hρ1] at h1
+  have h2 := addIncs_spec (w := w) (10 : Fin 86) 1 ρ1 pos
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 10 (ρ1 10 + 1) := ⟨_, rfl⟩; rw [← hρ2] at h2
+  have h3 := addCopies_spec (w := w) (9 : Fin 86) 11 15 (by decide) (by decide) (by decide) 1 ρ2 pos
+    (by rw [hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]; exact hz 15 (by decide))
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 11 (ρ2 11 + 1 * ρ2 9) := ⟨_, rfl⟩; rw [← hρ3] at h3
+  have h4 := addIncs_spec (w := w) (11 : Fin 86) 3 ρ3 pos
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 11 (ρ3 11 + 3) := ⟨_, rfl⟩; rw [← hρ4] at h4
+  have h2_9 : ρ2 9 = ρ 9 := by rw [hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_0 : ρ4 0 = ρ 0 := by rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_1 : ρ4 1 = ρ 1 := by rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_6 : ρ4 6 = ρ 6 := by rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_10 : ρ4 10 = ρ 9 + 1 := by
+    rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR_same, hρ1, setR_same, hz 10 (by decide)]; omega
+  have h4_11 : ρ4 11 = ρ 9 + 3 := by
+    rw [hρ4, setR_same, hρ3, setR_same, h2_9, hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide), hz 11 (by decide)]; omega
+  have h4_z12 : ZeroFrom 12 ρ4 := fun i hi => by
+    rw [hρ4, setR86_ne (by omega), hρ3, setR86_ne (by omega), hρ2, setR86_ne (by omega), hρ1, setR86_ne (by omega)]
+    exact hz i (by omega)
+  have h5 := emitPrimePowerWitnessAt85_spec (m := m) (w := w) 0 1 10 6 11
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    ρ4 pos h4_z12
+    (by rw [h4_6]; exact hW2)
+    (by rw [h4_0, h4_6]; exact hNm)
+    (by rw [h4_1, h4_6]; exact hKm)
+    (by rw [h4_11, h4_6]; exact hPm)
+    (by rw [h4_10]; exact hF2m)
+    (by rw [h4_0, h4_6, h4_11]; exact hNP)
+    (by rw [h4_1, h4_6, h4_11]; exact hKP)
+    (by rw [h4_10, h4_11]; left; omega)
+  rw [h4_0, h4_1, h4_6, h4_10, h4_11] at h5
+  have h6 := zeroReg_spec (w := w) (11 : Fin 86) (ρ 9 + 3) ρ4 pos h4_11
+  obtain ⟨ρ5, hρ5⟩ : ∃ x, x = setR ρ4 11 0 := ⟨_, rfl⟩; rw [← hρ5] at h6
+  have h5_10 : ρ5 10 = ρ 9 + 1 := by rw [hρ5, setR86_ne (by decide), h4_10]
+  have h7 := zeroReg_spec (w := w) (10 : Fin 86) (ρ 9 + 1) ρ5 pos h5_10
+  have hfin : setR ρ5 10 0 = ρ := by
+    funext j
+    by_cases hj10 : j.val = 10
+    · have : j = 10 := Fin.ext hj10; subst this; rw [setR_same, hz 10 (by decide)]
+    · by_cases hj11 : j.val = 11
+      · have : j = 11 := Fin.ext hj11; subst this; rw [setR86_ne (by decide), hρ5, setR_same, hz 11 (by decide)]
+      · rw [setR86_ne (by omega), hρ5, setR86_ne (by omega), hρ4, setR86_ne (by omega),
+            hρ3, setR86_ne (by omega), hρ2, setR86_ne (by omega), hρ1, setR86_ne (by omega)]
+  rw [hfin] at h7
+  have hseq := runs_seq h1 (runs_seq h2 (runs_seq h3 (runs_seq h4 (runs_seq h5 (runs_seq h6 h7)))))
+  simp only [List.nil_append, List.append_nil] at hseq
+  have hout :
+      encodeQuantumGates (compile m (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + 1) (ρ 6) (ρ 9 + 3))) =
+      encodeQuantumGates (compile m (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + ppuOffF2) (ρ 6) (ρ 9 + ppuOffWork))) := rfl
+  rw [hout] at hseq
+  unfold ppuPrimePower85
+  refine runs_mono ?_ hseq
+  rw [h2_9]
+  unfold ppuOffWork at hPm
+  omega
+
+/-- Reverse `emitPrimePowerWitnessRevAt85` writing flag `f2 = p + 1` with scratch `work = p + 3`.
+    Preserves `0..9` and `ZeroFrom 10` on `Stmt 85`. -/
+private def ppuPrimePowerRev85 : Stmt 85 :=
+  .seq (addCopies 9 10 15 1)
+  (.seq (addIncs 10 1)
+  (.seq (addCopies 9 11 15 1)
+  (.seq (addIncs 11 3)
+  (.seq (emitPrimePowerWitnessRevAt85 0 1 10 6 11)
+  (.seq (zeroReg 11)
+        (zeroReg 10))))))
+
+/-- Verified state-preserving spec for `ppuPrimePowerRev85` on the `0..9` (`ZeroFrom 10`) frame. -/
+theorem ppuPrimePowerRev85_spec {m : Nat} {w : List OutSym}
+    (ρ : Regs 85) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hW2 : 2 ≤ ρ 6)
+    (hNm : ρ 0 + (ρ 6 + 1) ≤ m) (hKm : ρ 1 + (ρ 6 + 1) ≤ m)
+    (hPm : (ρ 9 + ppuOffWork) + ppSweepSize (ρ 6) ≤ m)
+    (hF2m : ρ 9 + ppuOffF2 < m)
+    (hNP : Out (ρ 0) (ρ 6 + 1) (ρ 9 + ppuOffWork) (ppSweepSize (ρ 6)))
+    (hKP : Out (ρ 1) (ρ 6 + 1) (ρ 9 + ppuOffWork) (ppSweepSize (ρ 6))) :
+    Runs w ppuPrimePowerRev85 ρ pos ρ pos
+      (ppSweepAtCost (ρ 6) m + 100 * m + 100)
+      (encodeQuantumGates (compile m
+        (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + ppuOffF2) (ρ 6) (ρ 9 + ppuOffWork)).reverse)) := by
+  have h1 := addCopies_spec (w := w) (9 : Fin 86) 10 15 (by decide) (by decide) (by decide) 1 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 10 (ρ 10 + 1 * ρ 9) := ⟨_, rfl⟩; rw [← hρ1] at h1
+  have h2 := addIncs_spec (w := w) (10 : Fin 86) 1 ρ1 pos
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 10 (ρ1 10 + 1) := ⟨_, rfl⟩; rw [← hρ2] at h2
+  have h3 := addCopies_spec (w := w) (9 : Fin 86) 11 15 (by decide) (by decide) (by decide) 1 ρ2 pos
+    (by rw [hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]; exact hz 15 (by decide))
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 11 (ρ2 11 + 1 * ρ2 9) := ⟨_, rfl⟩; rw [← hρ3] at h3
+  have h4 := addIncs_spec (w := w) (11 : Fin 86) 3 ρ3 pos
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 11 (ρ3 11 + 3) := ⟨_, rfl⟩; rw [← hρ4] at h4
+  have h2_9 : ρ2 9 = ρ 9 := by rw [hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_0 : ρ4 0 = ρ 0 := by rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_1 : ρ4 1 = ρ 1 := by rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_6 : ρ4 6 = ρ 6 := by rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide)]
+  have h4_10 : ρ4 10 = ρ 9 + 1 := by
+    rw [hρ4, setR86_ne (by decide), hρ3, setR86_ne (by decide), hρ2, setR_same, hρ1, setR_same, hz 10 (by decide)]; omega
+  have h4_11 : ρ4 11 = ρ 9 + 3 := by
+    rw [hρ4, setR_same, hρ3, setR_same, h2_9, hρ2, setR86_ne (by decide), hρ1, setR86_ne (by decide), hz 11 (by decide)]; omega
+  have h4_z12 : ZeroFrom 12 ρ4 := fun i hi => by
+    rw [hρ4, setR86_ne (by omega), hρ3, setR86_ne (by omega), hρ2, setR86_ne (by omega), hρ1, setR86_ne (by omega)]
+    exact hz i (by omega)
+  have h5 := emitPrimePowerWitnessRevAt85_spec (m := m) (w := w) 0 1 10 6 11
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    ρ4 pos h4_z12
+    (by rw [h4_6]; exact hW2)
+    (by rw [h4_0, h4_6]; exact hNm)
+    (by rw [h4_1, h4_6]; exact hKm)
+    (by rw [h4_11, h4_6]; exact hPm)
+    (by rw [h4_10]; exact hF2m)
+    (by rw [h4_0, h4_6, h4_11]; exact hNP)
+    (by rw [h4_1, h4_6, h4_11]; exact hKP)
+    (by rw [h4_10, h4_11]; left; omega)
+  rw [h4_0, h4_1, h4_6, h4_10, h4_11] at h5
+  have h6 := zeroReg_spec (w := w) (11 : Fin 86) (ρ 9 + 3) ρ4 pos h4_11
+  obtain ⟨ρ5, hρ5⟩ : ∃ x, x = setR ρ4 11 0 := ⟨_, rfl⟩; rw [← hρ5] at h6
+  have h5_10 : ρ5 10 = ρ 9 + 1 := by rw [hρ5, setR86_ne (by decide), h4_10]
+  have h7 := zeroReg_spec (w := w) (10 : Fin 86) (ρ 9 + 1) ρ5 pos h5_10
+  have hfin : setR ρ5 10 0 = ρ := by
+    funext j
+    by_cases hj10 : j.val = 10
+    · have : j = 10 := Fin.ext hj10; subst this; rw [setR_same, hz 10 (by decide)]
+    · by_cases hj11 : j.val = 11
+      · have : j = 11 := Fin.ext hj11; subst this; rw [setR86_ne (by decide), hρ5, setR_same, hz 11 (by decide)]
+      · rw [setR86_ne (by omega), hρ5, setR86_ne (by omega), hρ4, setR86_ne (by omega),
+            hρ3, setR86_ne (by omega), hρ2, setR86_ne (by omega), hρ1, setR86_ne (by omega)]
+  rw [hfin] at h7
+  have hseq := runs_seq h1 (runs_seq h2 (runs_seq h3 (runs_seq h4 (runs_seq h5 (runs_seq h6 h7)))))
+  simp only [List.nil_append, List.append_nil] at hseq
+  have hout :
+      encodeQuantumGates (compile m (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + 1) (ρ 6) (ρ 9 + 3)).reverse) =
+      encodeQuantumGates (compile m (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + ppuOffF2) (ρ 6) (ρ 9 + ppuOffWork)).reverse) := rfl
+  rw [hout] at hseq
+  unfold ppuPrimePowerRev85
+  refine runs_mono ?_ hseq
+  rw [h2_9]
+  unfold ppuOffWork at hPm
+  omega
+
+/-- Forward pass on `Stmt 85`: `evenOrGcd` → `f1`; `primePower` → `f2`; `cfSweep` → `f3`. -/
+private def ppuFwd85 : Stmt 85 :=
+  .seq (call61On85 ppuEvenOrGcd61)
+  (.seq ppuPrimePower85
+        (call61On85 ppuCfSweep61))
+
+/-- Reverse pass on `Stmt 85`: `cfSweep.reverse`; `primePower.reverse`; `evenOrGcd.reverse`. -/
+private def ppuRev85 : Stmt 85 :=
+  .seq (call61On85 ppuCfSweepRev61)
+  (.seq ppuPrimePowerRev85
+        (call61On85 ppuEvenOrGcdRev61))
+
+/-- Full `shorPostProcUnifiedG` emitter on the `0..9` (`ZeroFrom 10`) frame (`Stmt 85`):
+    fwd; mid; rev. -/
+def emitShorPostProcUnifiedAt : Stmt 85 :=
+  .seq ppuFwd85
+  (.seq (call61On85 ppuMid61)
+        ppuRev85)
+
+/-- Complete `RM.Stmt 85` emitter for `shorPostProcUnifiedFamily` (header + body). -/
+def emitShorPostProcUnifiedFamily : Stmt 85 :=
+  .seq (call61On85 setupPPURegs) (.seq (call61On85 emitPPUHdr) emitShorPostProcUnifiedAt)
+
+/-- Closed-form step cost bound for `emitShorPostProcUnifiedAt`. -/
+def ppuAtCost (W T m : Nat) : Nat :=
+  2 * ((W + 1) * ((W + 1) * ((W + 1) * (195072 * m + 33648) + 269120 * m + 132380) +
+    292896 * m + 167200) + 90210 * m + 49230) +
+  2 * (ppSweepAtCost W m + 100 * m + 100) +
+  (T * (2 * cfStepCost W T m + 768 * m + 140) + 2550 * m + 1400) +
+  (T * (2 * cfStepCost W T m + 768 * m + 170) + 2550 * m + 1450) +
+  (4000 * m + 1100)
+
+/-- Verified full `shorPostProcUnifiedG` emitter spec on the `0..9` (`ZeroFrom 10`) frame. -/
+theorem emitShorPostProcUnifiedAt_spec {m : Nat} {w : List OutSym}
+    (ρ : Regs 85) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hW1eq : ρ 7 = ρ 6 + 1) (hW2 : 2 ≤ ρ 6) (hTpos : 1 ≤ ρ 8)
+    (hNm : ρ 0 + (ρ 6 + 1) ≤ m) (hKm : ρ 1 + (ρ 6 + 1) ≤ m)
+    (hAm : ρ 2 + (ρ 6 + 1) ≤ m) (hCm : ρ 3 + (ρ 6 + 1) ≤ m)
+    (hQm : ρ 4 + (ρ 6 + 1) ≤ m) (hOm : ρ 5 < m)
+    (hPm : ρ 9 + postProcUnifiedSize (ρ 6) (ρ 8) ≤ m) (hTm : ρ 8 ≤ m)
+    (hNP : Out (ρ 0) (ρ 6 + 1) (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)))
+    (hKP : Out (ρ 1) (ρ 6 + 1) (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)))
+    (hAP : Out (ρ 2) (ρ 6 + 1) (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)))
+    (hCP : Out (ρ 3) (ρ 6 + 1) (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)))
+    (hQP : Out (ρ 4) (ρ 6 + 1) (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)))
+    (hOP : ρ 5 < ρ 9 ∨ ρ 9 + postProcUnifiedSize (ρ 6) (ρ 8) ≤ ρ 5) :
+    Runs w emitShorPostProcUnifiedAt ρ pos ρ pos
+      (ppuAtCost (ρ 6) (ρ 8) m)
+      (encodeQuantumGates (compile m
+        (shorPostProcUnifiedG (ρ 0) (ρ 1) (ρ 2) (ρ 3) (ρ 4) (ρ 5) (ρ 6) (ρ 8) (ρ 9)))) := by
+  let σ : Regs 61 := fun i => ρ (liftReg (by decide : 61 ≤ 85) i)
+  have hσz : ZeroFrom 10 σ := fun i hi => hz ⟨i.val, by omega⟩ (by show 10 ≤ i.val; omega)
+  have hsz : postProcUnifiedSize (ρ 6) (ρ 8) =
+      3 + (3 + evenOrGcdSize (ρ 6) + ppSweepSize (ρ 6) + cfSweepSize (ρ 6) (ρ 8)) := rfl
+  have hEogPm : (ρ 9 + ppuOffWork) + evenOrGcdSize (ρ 6) ≤ m := by
+    unfold ppuOffWork; omega
+  have hPpPm : (ρ 9 + ppuOffWork) + ppSweepSize (ρ 6) ≤ m := by
+    unfold ppuOffWork; omega
+  have hCfPm : (ρ 9 + ppuOffWork) + cfSweepSize (ρ 6) (ρ 8) ≤ m := by
+    unfold ppuOffWork; omega
+  have hF1m : ρ 9 + ppuOffF1 < m := by unfold ppuOffF1; omega
+  have hF2m : ρ 9 + ppuOffF2 < m := by unfold ppuOffF2; omega
+  have hF3m : ρ 9 + ppuOffF3 < m := by unfold ppuOffF3; omega
+  have hMidPm : ρ 9 + 6 ≤ m := by omega
+  have hMidOP : ρ 5 < ρ 9 ∨ ρ 9 + 6 ≤ ρ 5 := by
+    rcases hOP with h | h
+    · left; omega
+    · right; omega
+  have hOut_eog : ∀ {A l}, Out A l (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)) →
+      Out A l (ρ 9 + ppuOffWork) (evenOrGcdSize (ρ 6)) := by
+    intro A l h; unfold Out ppuOffWork at *; omega
+  have hOut_pp : ∀ {A l}, Out A l (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)) →
+      Out A l (ρ 9 + ppuOffWork) (ppSweepSize (ρ 6)) := by
+    intro A l h; unfold Out ppuOffWork at *; omega
+  have hOut_cf : ∀ {A l}, Out A l (ρ 9) (postProcUnifiedSize (ρ 6) (ρ 8)) →
+      Out A l (ρ 9 + ppuOffWork) (cfSweepSize (ρ 6) (ρ 8)) := by
+    intro A l h; unfold Out ppuOffWork at *; omega
+  have hEog61 := ppuEvenOrGcd61_spec (m := m) (w := w) σ pos hσz
+    hW1eq hW2 hNm hKm hAm hEogPm hF1m
+    (hOut_eog hNP) (hOut_eog hKP) (hOut_eog hAP)
+  have hEog := runs_liftStmt_self (by decide : 61 ≤ 85) hEog61 ρ (fun _ => rfl)
+  have hPp := ppuPrimePower85_spec (m := m) (w := w) ρ pos hz
+    hW2 hNm hKm hPpPm hF2m (hOut_pp hNP) (hOut_pp hKP)
+  have hCf61 := ppuCfSweep61_spec (m := m) (w := w) σ pos hσz
+    hW1eq (by show 1 ≤ ρ 6; omega) hTpos hNm hKm hAm hCm hQm hF3m hCfPm hTm
+    (hOut_cf hNP) (hOut_cf hKP) (hOut_cf hAP) (hOut_cf hCP) (hOut_cf hQP)
+  have hCf := runs_liftStmt_self (by decide : 61 ≤ 85) hCf61 ρ (fun _ => rfl)
+  have hMid61 := ppuMid61_spec (m := m) (w := w) σ pos hσz hOm hMidPm hMidOP
+  have hMid := runs_liftStmt_self (by decide : 61 ≤ 85) hMid61 ρ (fun _ => rfl)
+  have hCfRev61 := ppuCfSweepRev61_spec (m := m) (w := w) σ pos hσz
+    hW1eq (by show 1 ≤ ρ 6; omega) hTpos hNm hKm hAm hCm hQm hF3m hCfPm hTm
+    (hOut_cf hNP) (hOut_cf hKP) (hOut_cf hAP) (hOut_cf hCP) (hOut_cf hQP)
+  have hCfRev := runs_liftStmt_self (by decide : 61 ≤ 85) hCfRev61 ρ (fun _ => rfl)
+  have hPpRev := ppuPrimePowerRev85_spec (m := m) (w := w) ρ pos hz
+    hW2 hNm hKm hPpPm hF2m (hOut_pp hNP) (hOut_pp hKP)
+  have hEogRev61 := ppuEvenOrGcdRev61_spec (m := m) (w := w) σ pos hσz
+    hW1eq hW2 hNm hKm hAm hEogPm hF1m
+    (hOut_eog hNP) (hOut_eog hKP) (hOut_eog hAP)
+  have hEogRev := runs_liftStmt_self (by decide : 61 ≤ 85) hEogRev61 ρ (fun _ => rfl)
+  have hFwd := runs_seq hEog (runs_seq hPp hCf)
+  have hRev := runs_seq hCfRev (runs_seq hPpRev hEogRev)
+  have hAll := runs_seq hFwd (runs_seq hMid hRev)
+  have hout :
+      (encodeQuantumGates (compile m
+        (evenOrGcdWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 9 + ppuOffF1) (ρ 6) (ρ 9 + ppuOffWork))) ++
+      (encodeQuantumGates (compile m
+        (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + ppuOffF2) (ρ 6) (ρ 9 + ppuOffWork))) ++
+      encodeQuantumGates (compile m
+        (cfSweepWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 3) (ρ 4) (ρ 9 + ppuOffF3) (ρ 6) (ρ 8) (ρ 9 + ppuOffWork))))) ++
+      (encodeQuantumGates (compile m ([AG.x (ρ 5)] ++ isZeroG (ρ 9) (ρ 5) 3 (ρ 9 + ppuOffWork))) ++
+      (encodeQuantumGates (compile m
+        (cfSweepWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 3) (ρ 4) (ρ 9 + ppuOffF3) (ρ 6) (ρ 8) (ρ 9 + ppuOffWork)).reverse) ++
+      (encodeQuantumGates (compile m
+        (primePowerWitnessG (ρ 0) (ρ 1) (ρ 9 + ppuOffF2) (ρ 6) (ρ 9 + ppuOffWork)).reverse) ++
+      encodeQuantumGates (compile m
+        (evenOrGcdWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 9 + ppuOffF1) (ρ 6) (ρ 9 + ppuOffWork)).reverse)))) =
+      encodeQuantumGates (compile m
+        (shorPostProcUnifiedG (ρ 0) (ρ 1) (ρ 2) (ρ 3) (ρ 4) (ρ 5) (ρ 6) (ρ 8) (ρ 9))) := by
+    unfold shorPostProcUnifiedG shorPostProcFwd
+    simp only [List.reverse_append, encodeQuantumGates_compile_append, List.append_assoc]
+  have hσ0 : σ 0 = ρ 0 := rfl
+  have hσ1 : σ 1 = ρ 1 := rfl
+  have hσ2 : σ 2 = ρ 2 := rfl
+  have hσ3 : σ 3 = ρ 3 := rfl
+  have hσ4 : σ 4 = ρ 4 := rfl
+  have hσ5 : σ 5 = ρ 5 := rfl
+  have hσ6 : σ 6 = ρ 6 := rfl
+  have hσ8 : σ 8 = ρ 8 := rfl
+  have hσ9 : σ 9 = ρ 9 := rfl
+  rw [hσ0, hσ1, hσ2, hσ3, hσ4, hσ5, hσ6, hσ8, hσ9] at hAll
+  rw [hout] at hAll
+  unfold emitShorPostProcUnifiedAt ppuFwd85 ppuRev85 call61On85
+  refine runs_mono ?_ hAll
+  unfold ppuAtCost
+  omega
+
+
+/-! ## 9. `shorPostProcUnifiedFamily_pUniform : PUniformQuantum shorPostProcUnifiedFamily` -/
+
+private theorem runs_liftStmt {k1 k2 : Nat} (h : k1 ≤ k2) {w : List OutSym} {s : Stmt k1}
+    {σ0 σ1 : Regs k1} {p0 p1 b : Nat} {o : List OutSym}
+    (hr : Runs w s σ0 p0 σ1 p1 b o) (ρ0 : Regs k2)
+    (hρ : ∀ i : Fin (k1 + 1), ρ0 (liftReg h i) = σ0 i) :
+    Runs w (liftStmt h s) ρ0 p0 (patchLo h ρ0 σ1) p1 b o := by
+  obtain ⟨c, hc, ex⟩ := hr
+  exact ⟨c, hc, exec_liftStmt h ex ρ0 hρ⟩
+
+private theorem pow_le_pow_succ_chain (P : Nat) (hP : 1 ≤ P) :
+    P ≤ P ^ 2 ∧ P ^ 2 ≤ P ^ 3 ∧ P ^ 3 ≤ P ^ 4 ∧ P ^ 4 ≤ P ^ 5 ∧ P ^ 5 ≤ P ^ 8 := by
+  have h12 : P ≤ P ^ 2 := by
+    calc P = P * 1 := (Nat.mul_one P).symm
+      _ ≤ P * P := Nat.mul_le_mul_left P hP
+      _ = P ^ 2 := by rw [Nat.pow_two]
+  have h23 : P ^ 2 ≤ P ^ 3 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP
+  have h34 : P ^ 3 ≤ P ^ 4 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP
+  have h45 : P ^ 4 ≤ P ^ 5 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP
+  have h56 : P ^ 5 ≤ P ^ 6 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP
+  have h67 : P ^ 6 ≤ P ^ 7 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP
+  have h78 : P ^ 7 ≤ P ^ 8 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP
+  exact ⟨h12, h23, h34, h45, Nat.le_trans h56 (Nat.le_trans h67 h78)⟩
+
+private theorem lin_m_le (a b c m : Nat) (hm : 1 ≤ m) (h : a + b ≤ c) :
+    a * m + b ≤ c * m := by
+  have h1 : b ≤ b * m := Nat.le_mul_of_pos_right b hm
+  have h2 : a * m + b * m = (a + b) * m := (Nat.add_mul a b m).symm
+  have h3 : (a + b) * m ≤ c * m := Nat.mul_le_mul_right m h
+  omega
+
+private theorem step_m_le (X a b c d m : Nat) (hX : 1 ≤ X) (hm : 1 ≤ m)
+    (h : a + b + c ≤ d) :
+    X * (a * m) + b * m + c ≤ X * (d * m) := by
+  have h1 : b * m + c ≤ (b + c) * m := lin_m_le b c (b + c) m hm (Nat.le_refl _)
+  have h2 : (b + c) * m ≤ X * ((b + c) * m) := Nat.le_mul_of_pos_left _ hX
+  have h3 : X * (a * m) + X * ((b + c) * m) = X * ((a + (b + c)) * m) := by
+    rw [← Nat.mul_add, ← Nat.add_mul]
+  have h4 : X * ((a + (b + c)) * m) ≤ X * (d * m) :=
+    Nat.mul_le_mul_left X (Nat.mul_le_mul_right m (by omega))
+  omega
+
+private theorem ppuTotal_le (n : Nat) : ppuTotal n ≤ 20000 * (n + 1) ^ 3 := by
+  set P := n + 1
+  have hP : 1 ≤ P := Nat.succ_pos n
+  have ⟨hP12, hP23, _, _, _⟩ := pow_le_pow_succ_chain P hP
+  have hP13 : P ≤ P ^ 3 := Nat.le_trans hP12 hP23
+  have h1_P3 : 1 ≤ P ^ 3 := Nat.le_trans hP hP13
+  have hW1 : n + 3 ≤ 3 * P := by omega
+  have hW1_sq : (n + 3) * (n + 3) ≤ 9 * P ^ 2 := by
+    calc (n + 3) * (n + 3) ≤ (3 * P) * (3 * P) := Nat.mul_le_mul hW1 hW1
+      _ = 9 * (P * P) := by rw [Nat.mul_assoc, Nat.mul_left_comm P 3 P, ← Nat.mul_assoc]
+      _ = 9 * P ^ 2 := by rw [Nat.pow_two]
+  have hEu : euSize (n + 2) ≤ 250 * P ^ 2 := by
+    have heu := euSize_closed (n + 2)
+    have h23 : n + 2 + 1 = n + 3 := rfl
+    rw [h23] at heu
+    have h1 : (n + 3) * (18 * (n + 3) + 5) = 18 * ((n + 3) * (n + 3)) + 5 * (n + 3) := by
+      rw [Nat.mul_add, Nat.mul_left_comm, Nat.mul_comm (n + 3) 5]
+    omega
+  have hDiv : divCheckSize (n + 2) ≤ 500 * P ^ 2 := by
+    have hdc := divCheckSize_closed (n + 2)
+    have h23 : n + 2 + 1 = n + 3 := rfl
+    rw [h23] at hdc
+    have h1 : (n + 3) * (5 * (n + 3) + 1) = 5 * ((n + 3) * (n + 3)) + 1 * (n + 3) := by
+      rw [Nat.mul_add, Nat.mul_left_comm, Nat.mul_comm (n + 3) 1]
+    omega
+  have hGcd : gcdSize (n + 2) ≤ 1600 * P ^ 3 := by
+    have hgs : gcdSize (n + 2) = 4 * (n + 3) + 1 + 2 * (n + 3) * euSize (n + 2) := rfl
+    have h1 : 2 * (n + 3) * euSize (n + 2) ≤ 1500 * P ^ 3 := by
+      calc 2 * (n + 3) * euSize (n + 2)
+        _ ≤ (6 * P) * (250 * P ^ 2) := Nat.mul_le_mul (by omega) hEu
+        _ = 1500 * (P ^ 2 * P) := by
+            rw [Nat.mul_assoc, Nat.mul_left_comm P 250 (P ^ 2), ← Nat.mul_assoc, Nat.mul_comm P (P ^ 2)]
+        _ = 1500 * P ^ 3 := by rw [← Nat.pow_succ]
+    omega
+  have hGw : gcdWitnessSize (n + 2) ≤ 2200 * P ^ 3 := by
+    have hgws : gcdWitnessSize (n + 2) = (n + 3) + gcdSize (n + 2) + divCheckSize (n + 2) := rfl
+    omega
+  have hEog : evenOrGcdSize (n + 2) ≤ 2500 * P ^ 3 := by
+    have heog : evenOrGcdSize (n + 2) = eogOffGcd (n + 2) + gcdWitnessSize (n + 2) := rfl
+    have hoff := eogOffGcd_closed (n + 2)
+    omega
+  have hPp : ppSweepSize (n + 2) ≤ 1000 * P ^ 3 := by
+    have hpp : ppSweepSize (n + 2) = (n + 2) + (n + 2) + ((n + 3) + nrSize (n + 3) (n + 2) + divCheckSize (n + 2)) := rfl
+    have hnr := nrSize_closed (n + 3) (n + 2)
+    have h1 : (n + 3) * (4 * (n + 3) + 7) = 4 * ((n + 3) * (n + 3)) + 7 * (n + 3) := by
+      rw [Nat.mul_add, Nat.mul_left_comm, Nat.mul_comm (n + 3) 7]
+    have h2 : (n + 2 + 1) * (n + 3 + 2) = (n + 3) * (n + 3) + 2 * (n + 3) := by
+      have : n + 2 + 1 = n + 3 := rfl
+      rw [this, Nat.mul_add, Nat.mul_comm (n + 3) 2]
+    omega
+  have hMp : mpSize (n + 2) (n + 2) ≤ 1000 * P ^ 3 := by
+    have hmp : mpSize (n + 2) (n + 2) = 2 * (n + 3) + (n + 2) * mpStepSize (n + 2) := rfl
+    have hmps : mpStepSize (n + 2) = (n + 3) * (26 * (n + 3) + 11) := by
+      rw [mpStepSize_closed, Nat.mul_comm 3 (n + 2 + 1), ← Nat.mul_add]
+      have : n + 2 + 1 = n + 3 := rfl; rw [this]
+      exact congrArg ((n + 3) * ·) (by omega)
+    have hmps_le : mpStepSize (n + 2) ≤ 300 * P ^ 2 := by
+      rw [hmps]
+      have h1 : (n + 3) * (26 * (n + 3) + 11) = 26 * ((n + 3) * (n + 3)) + 11 * (n + 3) := by
+        rw [Nat.mul_add, Nat.mul_left_comm, Nat.mul_comm (n + 3) 11]
+      omega
+    have h1 : (n + 2) * mpStepSize (n + 2) ≤ 900 * P ^ 3 := by
+      calc (n + 2) * mpStepSize (n + 2)
+        _ ≤ (3 * P) * (300 * P ^ 2) := Nat.mul_le_mul (by omega) hmps_le
+        _ = 900 * (P ^ 2 * P) := by
+            rw [Nat.mul_assoc, Nat.mul_left_comm P 300 (P ^ 2), ← Nat.mul_assoc, Nat.mul_comm P (P ^ 2)]
+        _ = 900 * P ^ 3 := by rw [← Nat.pow_succ]
+    omega
+  have hSh : shorHalfSize (n + 2) ≤ 3500 * P ^ 3 := by
+    have hshs : shorHalfSize (n + 2) = 2 * (n + 3) + mpSize (n + 2) (n + 2) + dec1Size (n + 2) + gcdWitnessSize (n + 2) := rfl
+    have hd1 := dec1Size_closed (n + 2)
+    omega
+  have hCf : cfSweepSize (n + 2) (2 * n + 4) ≤ 5000 * P ^ 3 := by
+    have hcs : cfSweepSize (n + 2) (2 * n + 4) =
+        2 * (2 * n + 4) + ((n + 3) + (4 * (n + 3) + 1 + (2 * n + 4) * euSize (n + 2)) + shorHalfSize (n + 2)) := by
+      unfold cfSweepSize cfStepSize csOffSH cfSize invLoopOff invStateSize; omega
+    have hTeu : (2 * n + 4) * euSize (n + 2) ≤ 1000 * P ^ 3 := by
+      calc (2 * n + 4) * euSize (n + 2)
+        _ ≤ (4 * P) * (250 * P ^ 2) := Nat.mul_le_mul (by omega) hEu
+        _ = 1000 * (P ^ 2 * P) := by
+            rw [Nat.mul_assoc, Nat.mul_left_comm P 250 (P ^ 2), ← Nat.mul_assoc, Nat.mul_comm P (P ^ 2)]
+        _ = 1000 * P ^ 3 := by rw [← Nat.pow_succ]
+    omega
+  unfold ppuTotal ppuAnc postProcUnifiedSize ppuWorkSize
+  omega
+
+private theorem ppuAtCost_le (n m : Nat) (hm1 : 1 ≤ m) :
+    ppuAtCost (n + 2) (2 * n + 4) m ≤ 1200000000 * (n + 1) ^ 5 * m := by
+  have hP : 1 ≤ n + 1 := Nat.succ_pos n
+  have ⟨hP12, hP23, hP34, hP45, _⟩ := pow_le_pow_succ_chain (n + 1) hP
+  have hP13 : n + 1 ≤ (n + 1) ^ 3 := Nat.le_trans hP12 hP23
+  have hP35 : (n + 1) ^ 3 ≤ (n + 1) ^ 5 := Nat.le_trans hP34 hP45
+  have h1_P3 : 1 ≤ (n + 1) ^ 3 := Nat.le_trans hP hP13
+  have h1_P5 : 1 ≤ (n + 1) ^ 5 := Nat.le_trans h1_P3 hP35
+  have hW1_le : n + 3 ≤ 3 * (n + 1) := by omega
+  have hT_le : 2 * n + 4 ≤ 4 * (n + 1) := by omega
+  have hW1_pos : 1 ≤ n + 3 := by omega
+  have hW1_2 : 1 ≤ (n + 3) ^ 2 := Nat.one_le_pow 2 (n + 3) hW1_pos
+  have hW1_3 : 1 ≤ (n + 3) ^ 3 := Nat.one_le_pow 3 (n + 3) hW1_pos
+  have hW1_4 : 1 ≤ (n + 3) ^ 4 := Nat.one_le_pow 4 (n + 3) hW1_pos
+  have hW1_5 : 1 ≤ (n + 3) ^ 5 := Nat.one_le_pow 5 (n + 3) hW1_pos
+  have hW1_sq : (n + 3) ^ 2 ≤ 9 * (n + 1) ^ 2 := by
+    calc (n + 3) ^ 2 ≤ (3 * (n + 1)) ^ 2 := Nat.pow_le_pow_left hW1_le 2
+      _ = 9 * (n + 1) ^ 2 := by rw [Nat.mul_pow]
+  have hW1_cu : (n + 3) ^ 3 ≤ 27 * (n + 1) ^ 3 := by
+    calc (n + 3) ^ 3 ≤ (3 * (n + 1)) ^ 3 := Nat.pow_le_pow_left hW1_le 3
+      _ = 27 * (n + 1) ^ 3 := by rw [Nat.mul_pow]
+  have hW1_5b : (n + 3) ^ 5 ≤ 243 * (n + 1) ^ 5 := by
+    calc (n + 3) ^ 5 ≤ (3 * (n + 1)) ^ 5 := Nat.pow_le_pow_left hW1_le 5
+      _ = 243 * (n + 1) ^ 5 := by rw [Nat.mul_pow]
+  have hW1_24 : (n + 3) ^ 2 ≤ (n + 3) ^ 4 := by
+    have h1 : (n + 3) ^ 2 ≤ (n + 3) ^ 3 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hW1_pos
+    have h2 : (n + 3) ^ 3 ≤ (n + 3) ^ 4 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hW1_pos
+    exact Nat.le_trans h1 h2
+  -- 1. EvenOrGcd cost
+  have hEog :
+      2 * ((n + 3) * ((n + 3) * ((n + 3) * (195072 * m + 33648) + 269120 * m + 132380) +
+        292896 * m + 167200) + 90210 * m + 49230) ≤ 100000000 * (n + 1) ^ 5 * m := by
+    have h0 := lin_m_le 195072 33648 230000 m hm1 (by decide)
+    have h1 : (n + 3) * (195072 * m + 33648) + 269120 * m + 132380 ≤ (n + 3) * (640000 * m) :=
+      Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left (n + 3) h0) _) _)
+        (step_m_le (n + 3) 230000 269120 132380 640000 m hW1_pos hm1 (by decide))
+    have h2 : (n + 3) * ((n + 3) * (195072 * m + 33648) + 269120 * m + 132380) + 292896 * m + 167200 ≤
+        (n + 3) ^ 2 * (1110000 * m) := by
+      have ha : (n + 3) * ((n + 3) * (195072 * m + 33648) + 269120 * m + 132380) ≤ (n + 3) ^ 2 * (640000 * m) := by
+        calc (n + 3) * ((n + 3) * (195072 * m + 33648) + 269120 * m + 132380)
+          _ ≤ (n + 3) * ((n + 3) * (640000 * m)) := Nat.mul_le_mul_left (n + 3) h1
+          _ = (n + 3) ^ 2 * (640000 * m) := by rw [← Nat.mul_assoc, Nat.pow_two]
+      exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right ha _) _)
+        (step_m_le ((n + 3) ^ 2) 640000 292896 167200 1110000 m hW1_2 hm1 (by decide))
+    have h3 : (n + 3) * ((n + 3) * ((n + 3) * (195072 * m + 33648) + 269120 * m + 132380) +
+        292896 * m + 167200) + 90210 * m + 49230 ≤ (n + 3) ^ 3 * (1250000 * m) := by
+      have ha : (n + 3) * ((n + 3) * ((n + 3) * (195072 * m + 33648) + 269120 * m + 132380) +
+          292896 * m + 167200) ≤ (n + 3) ^ 3 * (1110000 * m) := by
+        calc _ ≤ (n + 3) * ((n + 3) ^ 2 * (1110000 * m)) := Nat.mul_le_mul_left (n + 3) h2
+          _ = (n + 3) ^ 3 * (1110000 * m) := by
+              rw [← Nat.mul_assoc, Nat.mul_comm (n + 3) ((n + 3) ^ 2), ← Nat.pow_succ]
+      exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right ha _) _)
+        (step_m_le ((n + 3) ^ 3) 1110000 90210 49230 1250000 m hW1_3 hm1 (by decide))
+    calc 2 * ((n + 3) * ((n + 3) * ((n + 3) * (195072 * m + 33648) + 269120 * m + 132380) +
+          292896 * m + 167200) + 90210 * m + 49230)
+      _ ≤ 2 * ((n + 3) ^ 3 * (1250000 * m)) := Nat.mul_le_mul_left 2 h3
+      _ = (n + 3) ^ 3 * (2500000 * m) := by
+          rw [Nat.mul_left_comm 2 ((n + 3) ^ 3), ← Nat.mul_assoc 2 1250000 m]
+      _ ≤ (27 * (n + 1) ^ 3) * (2500000 * m) := Nat.mul_le_mul_right _ hW1_cu
+      _ ≤ (27 * (n + 1) ^ 5) * (2500000 * m) := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 27 hP35)
+      _ = 67500000 * (n + 1) ^ 5 * m := by
+          rw [Nat.mul_assoc, Nat.mul_left_comm ((n + 1) ^ 5) 2500000 m, ← Nat.mul_assoc, ← Nat.mul_assoc]
+      _ ≤ 100000000 * (n + 1) ^ 5 * m :=
+          Nat.mul_le_mul_right m (Nat.mul_le_mul_right ((n + 1) ^ 5) (by decide))
+  -- 2. PrimePower cost
+  have hPp : 2 * (ppSweepAtCost (n + 2) m + 100 * m + 100) ≤ 400000000 * (n + 1) ^ 5 * m := by
+    have hCp : cpAtCost (n + 3) (n + 2) m ≤ (n + 3) ^ 3 * (70000 * m) := by
+      unfold cpAtCost
+      have h0 := lin_m_le 10368 3100 14000 m hm1 (by decide)
+      have h1 : (n + 3) * (10368 * m + 3100) + 24700 * m + 13800 ≤ (n + 3) * (53000 * m) :=
+        Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left (n + 3) h0) _) _)
+          (step_m_le (n + 3) 14000 24700 13800 53000 m hW1_pos hm1 (by decide))
+      have h2 : (n + 3) * ((n + 3) * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000 ≤
+          (n + 3) ^ 2 * (60000 * m) := by
+        have ha : (n + 3) * ((n + 3) * (10368 * m + 3100) + 24700 * m + 13800) ≤ (n + 3) ^ 2 * (53000 * m) := by
+          calc _ ≤ (n + 3) * ((n + 3) * (53000 * m)) := Nat.mul_le_mul_left (n + 3) h1
+            _ = (n + 3) ^ 2 * (53000 * m) := by rw [← Nat.mul_assoc, Nat.pow_two]
+        exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right ha _) _)
+          (step_m_le ((n + 3) ^ 2) 53000 4800 2000 60000 m hW1_2 hm1 (by decide))
+      have h3 : (n + 2 + 1) * ((n + 3) * ((n + 3) * (10368 * m + 3100) + 24700 * m + 13800) +
+          4800 * m + 2000) ≤ (n + 3) ^ 3 * (60000 * m) := by
+        calc _ ≤ (n + 3) * ((n + 3) ^ 2 * (60000 * m)) := Nat.mul_le_mul (Nat.le_refl _) h2
+          _ = (n + 3) ^ 3 * (60000 * m) := by
+              rw [← Nat.mul_assoc, Nat.mul_comm (n + 3) ((n + 3) ^ 2), ← Nat.pow_succ]
+      exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h3 _) _)
+        (step_m_le ((n + 3) ^ 3) 60000 3600 2200 70000 m hW1_3 hm1 (by decide))
+    have hStep : ppStepAtCost (n + 2) (n + 2) m ≤ (n + 3) ^ 4 * (370000 * m) := by
+      unfold ppStepAtCost
+      have h1 : 4 * (n + 3) * (cpAtCost (n + 3) (n + 2) m + 1000 * m + 350) ≤ (n + 3) ^ 4 * (290000 * m) := by
+        have hb : cpAtCost (n + 3) (n + 2) m + 1000 * m + 350 ≤ (n + 3) ^ 3 * (72500 * m) :=
+          Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right hCp _) _)
+            (step_m_le ((n + 3) ^ 3) 70000 1000 350 72500 m hW1_3 hm1 (by decide))
+        calc 4 * (n + 3) * (cpAtCost (n + 3) (n + 2) m + 1000 * m + 350)
+          _ ≤ 4 * (n + 3) * ((n + 3) ^ 3 * (72500 * m)) := Nat.mul_le_mul_left _ hb
+          _ = (n + 3) ^ 4 * (290000 * m) := by
+              rw [Nat.mul_assoc 4 (n + 3), ← Nat.mul_assoc (n + 3) ((n + 3) ^ 3),
+                  Nat.mul_comm (n + 3) ((n + 3) ^ 3), ← Nat.pow_succ,
+                  Nat.mul_left_comm 4 ((n + 3) ^ 4), ← Nat.mul_assoc 4 72500 m]
+      have h2 : (n + 3) * ((n + 3) * (5760 * m + 990) + 21900 * m + 7760) ≤ (n + 3) ^ 4 * (40000 * m) := by
+        have h0 := lin_m_le 5760 990 7000 m hm1 (by decide)
+        have ha : (n + 3) * (5760 * m + 990) + 21900 * m + 7760 ≤ (n + 3) * (40000 * m) :=
+          Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left (n + 3) h0) _) _)
+            (step_m_le (n + 3) 7000 21900 7760 40000 m hW1_pos hm1 (by decide))
+        calc _ ≤ (n + 3) * ((n + 3) * (40000 * m)) := Nat.mul_le_mul_left (n + 3) ha
+          _ = (n + 3) ^ 2 * (40000 * m) := by rw [← Nat.mul_assoc, Nat.pow_two]
+          _ ≤ (n + 3) ^ 4 * (40000 * m) := Nat.mul_le_mul_right _ hW1_24
+      have h12 : 4 * (n + 3) * (cpAtCost (n + 3) (n + 2) m + 1000 * m + 350) +
+          (n + 3) * ((n + 3) * (5760 * m + 990) + 21900 * m + 7760) ≤ (n + 3) ^ 4 * (330000 * m) := by
+        have hsum : (n + 3) ^ 4 * (290000 * m) + (n + 3) ^ 4 * (40000 * m) = (n + 3) ^ 4 * (330000 * m) := by
+          rw [← Nat.mul_add, ← Nat.add_mul]
+        exact hsum ▸ Nat.add_le_add h1 h2
+      exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h12 _) _)
+        (step_m_le ((n + 3) ^ 4) 330000 25000 13000 370000 m hW1_4 hm1 (by decide))
+    have hSweep : ppSweepAtCost (n + 2) m + 100 * m + 100 ≤ (n + 3) ^ 5 * (750000 * m) := by
+      unfold ppSweepAtCost
+      have h1 : (n + 2 - 1) * (2 * ppStepAtCost (n + 2) (n + 2) m + 900 * m + 300) ≤
+          (n + 3) ^ 5 * (745000 * m) := by
+        have ha : 2 * ppStepAtCost (n + 2) (n + 2) m ≤ (n + 3) ^ 4 * (740000 * m) := by
+          calc 2 * ppStepAtCost (n + 2) (n + 2) m
+            _ ≤ 2 * ((n + 3) ^ 4 * (370000 * m)) := Nat.mul_le_mul_left 2 hStep
+            _ = (n + 3) ^ 4 * (740000 * m) := by
+                rw [Nat.mul_left_comm 2 ((n + 3) ^ 4), ← Nat.mul_assoc 2 370000 m]
+        have hb : 2 * ppStepAtCost (n + 2) (n + 2) m + 900 * m + 300 ≤ (n + 3) ^ 4 * (745000 * m) :=
+          Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right ha _) _)
+            (step_m_le ((n + 3) ^ 4) 740000 900 300 745000 m hW1_4 hm1 (by decide))
+        calc (n + 2 - 1) * (2 * ppStepAtCost (n + 2) (n + 2) m + 900 * m + 300)
+          _ ≤ (n + 3) * ((n + 3) ^ 4 * (745000 * m)) := Nat.mul_le_mul (Nat.le_of_lt (Nat.lt_succ_of_lt (Nat.lt_succ_self (n + 1)))) hb
+          _ = (n + 3) ^ 5 * (745000 * m) := by
+              rw [← Nat.mul_assoc, Nat.mul_comm (n + 3) ((n + 3) ^ 4), ← Nat.pow_succ]
+      have h2 : (n + 2 - 1) * (2 * ppStepAtCost (n + 2) (n + 2) m + 900 * m + 300) +
+          1900 * m + 950 ≤ (n + 3) ^ 5 * (748000 * m) :=
+        Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h1 _) _)
+          (step_m_le ((n + 3) ^ 5) 745000 1900 950 748000 m hW1_5 hm1 (by decide))
+      exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h2 _) _)
+        (step_m_le ((n + 3) ^ 5) 748000 100 100 750000 m hW1_5 hm1 (by decide))
+    calc 2 * (ppSweepAtCost (n + 2) m + 100 * m + 100)
+      _ ≤ 2 * ((n + 3) ^ 5 * (750000 * m)) := Nat.mul_le_mul_left 2 hSweep
+      _ = (n + 3) ^ 5 * (1500000 * m) := by
+          rw [Nat.mul_left_comm 2 ((n + 3) ^ 5), ← Nat.mul_assoc 2 750000 m]
+      _ ≤ (243 * (n + 1) ^ 5) * (1500000 * m) := Nat.mul_le_mul_right _ hW1_5b
+      _ = 364500000 * (n + 1) ^ 5 * m := by
+          rw [Nat.mul_assoc, Nat.mul_left_comm ((n + 1) ^ 5) 1500000 m, ← Nat.mul_assoc, ← Nat.mul_assoc]
+      _ ≤ 400000000 * (n + 1) ^ 5 * m :=
+          Nat.mul_le_mul_right m (Nat.mul_le_mul_right ((n + 1) ^ 5) (by decide))
+  -- 3. CfSweep + CfSweepRev cost
+  have hCf :
+      ((2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 140) + 2550 * m + 1400) +
+      ((2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 170) + 2550 * m + 1450) ≤
+      650000000 * (n + 1) ^ 5 * m := by
+    have hStep : cfStepCost (n + 2) (2 * n + 4) m ≤ 35000000 * (n + 1) ^ 3 * m := by
+      unfold cfStepCost
+      have hA : (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * m + 8412) + 64400 * m + 32600) +
+          56000 * m + 36320) ≤ 10000000 * (n + 1) ^ 3 * m := by
+        have h0 := lin_m_le 48768 8412 60000 m hm1 (by decide)
+        have h1 : (n + 3) * (48768 * m + 8412) + 64400 * m + 32600 ≤ (n + 3) * (160000 * m) :=
+          Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left (n + 3) h0) _) _)
+            (step_m_le (n + 3) 60000 64400 32600 160000 m hW1_pos hm1 (by decide))
+        have h2 : (n + 3) * ((n + 3) * (48768 * m + 8412) + 64400 * m + 32600) + 56000 * m + 36320 ≤
+            (n + 3) ^ 2 * (260000 * m) := by
+          have ha : (n + 3) * ((n + 3) * (48768 * m + 8412) + 64400 * m + 32600) ≤ (n + 3) ^ 2 * (160000 * m) := by
+            calc _ ≤ (n + 3) * ((n + 3) * (160000 * m)) := Nat.mul_le_mul_left (n + 3) h1
+              _ = (n + 3) ^ 2 * (160000 * m) := by rw [← Nat.mul_assoc, Nat.pow_two]
+          exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right ha _) _)
+            (step_m_le ((n + 3) ^ 2) 160000 56000 36320 260000 m hW1_2 hm1 (by decide))
+        calc _ ≤ (4 * (n + 1)) * ((n + 3) ^ 2 * (260000 * m)) := Nat.mul_le_mul hT_le h2
+          _ ≤ (4 * (n + 1)) * ((9 * (n + 1) ^ 2) * (260000 * m)) :=
+              Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hW1_sq)
+          _ = 9360000 * (n + 1) ^ 3 * m := by
+              rw [Nat.mul_assoc 4 (n + 1), Nat.mul_left_comm (n + 1) (9 * (n + 1) ^ 2),
+                  ← Nat.mul_assoc 4 (9 * (n + 1) ^ 2), ← Nat.mul_assoc 4 9,
+                  Nat.mul_assoc (4 * 9) ((n + 1) ^ 2), ← Nat.mul_assoc ((n + 1) ^ 2) (n + 1),
+                  ← Nat.pow_succ, Nat.mul_left_comm ((n + 1) ^ 3) 260000 m,
+                  ← Nat.mul_assoc, ← Nat.mul_assoc]
+          _ ≤ 10000000 * (n + 1) ^ 3 * m :=
+              Nat.mul_le_mul_right m (Nat.mul_le_mul_right ((n + 1) ^ 3) (by decide))
+      have hB : (n + 3) * ((n + 3) * ((n + 3) * (172032 * m + 29488) + 201264 * m + 104750) +
+          164320 * m + 91742) + 58000 * m + 34000 ≤ 25000000 * (n + 1) ^ 3 * m := by
+        have h0 := lin_m_le 172032 29488 210000 m hm1 (by decide)
+        have h1 : (n + 3) * (172032 * m + 29488) + 201264 * m + 104750 ≤ (n + 3) * (520000 * m) :=
+          Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left (n + 3) h0) _) _)
+            (step_m_le (n + 3) 210000 201264 104750 520000 m hW1_pos hm1 (by decide))
+        have h2 : (n + 3) * ((n + 3) * (172032 * m + 29488) + 201264 * m + 104750) + 164320 * m + 91742 ≤
+            (n + 3) ^ 2 * (780000 * m) := by
+          have ha : (n + 3) * ((n + 3) * (172032 * m + 29488) + 201264 * m + 104750) ≤ (n + 3) ^ 2 * (520000 * m) := by
+            calc _ ≤ (n + 3) * ((n + 3) * (520000 * m)) := Nat.mul_le_mul_left (n + 3) h1
+              _ = (n + 3) ^ 2 * (520000 * m) := by rw [← Nat.mul_assoc, Nat.pow_two]
+          exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right ha _) _)
+            (step_m_le ((n + 3) ^ 2) 520000 164320 91742 780000 m hW1_2 hm1 (by decide))
+        have h3 : (n + 3) * ((n + 3) * ((n + 3) * (172032 * m + 29488) + 201264 * m + 104750) +
+            164320 * m + 91742) + 58000 * m + 34000 ≤ (n + 3) ^ 3 * (880000 * m) := by
+          have ha : (n + 3) * ((n + 3) * ((n + 3) * (172032 * m + 29488) + 201264 * m + 104750) +
+              164320 * m + 91742) ≤ (n + 3) ^ 3 * (780000 * m) := by
+            calc _ ≤ (n + 3) * ((n + 3) ^ 2 * (780000 * m)) := Nat.mul_le_mul_left (n + 3) h2
+              _ = (n + 3) ^ 3 * (780000 * m) := by
+                  rw [← Nat.mul_assoc, Nat.mul_comm (n + 3) ((n + 3) ^ 2), ← Nat.pow_succ]
+          exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right ha _) _)
+            (step_m_le ((n + 3) ^ 3) 780000 58000 34000 880000 m hW1_3 hm1 (by decide))
+        calc _ ≤ (n + 3) ^ 3 * (880000 * m) := h3
+          _ ≤ (27 * (n + 1) ^ 3) * (880000 * m) := Nat.mul_le_mul_right _ hW1_cu
+          _ = 23760000 * (n + 1) ^ 3 * m := by
+              rw [Nat.mul_assoc, Nat.mul_left_comm ((n + 1) ^ 3) 880000 m, ← Nat.mul_assoc, ← Nat.mul_assoc]
+          _ ≤ 25000000 * (n + 1) ^ 3 * m :=
+              Nat.mul_le_mul_right m (Nat.mul_le_mul_right ((n + 1) ^ 3) (by decide))
+      have hAB : 10000000 * (n + 1) ^ 3 * m + 25000000 * (n + 1) ^ 3 * m = 35000000 * (n + 1) ^ 3 * m := by
+        rw [← Nat.add_mul, ← Nat.add_mul]
+      have hre : (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * m + 8412) + 64400 * m + 32600) +
+          56000 * m + 36320) +
+          ((n + 3) * ((n + 3) * ((n + 3) * (172032 * m + 29488) + 201264 * m + 104750) +
+          164320 * m + 91742) + 58000 * m + 34000) =
+          (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * m + 8412) + 64400 * m + 32600) +
+          56000 * m + 36320) +
+          (n + 3) * ((n + 3) * ((n + 3) * (172032 * m + 29488) + 201264 * m + 104750) +
+          164320 * m + 91742) + 58000 * m + 34000 := by
+        simp only [Nat.add_assoc]
+      exact hre ▸ hAB ▸ Nat.add_le_add hA hB
+    have h2S : 2 * cfStepCost (n + 2) (2 * n + 4) m ≤ (n + 1) ^ 3 * (70000000 * m) := by
+      calc 2 * cfStepCost (n + 2) (2 * n + 4) m
+        _ ≤ 2 * (35000000 * (n + 1) ^ 3 * m) := Nat.mul_le_mul_left 2 hStep
+        _ = (n + 1) ^ 3 * (70000000 * m) := by
+            rw [Nat.mul_assoc 35000000, ← Nat.mul_assoc 2 35000000,
+                Nat.mul_left_comm (2 * 35000000) ((n + 1) ^ 3) m]
+    have h1 : (2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 140) + 2550 * m + 1400 ≤
+        325000000 * (n + 1) ^ 5 * m := by
+      have hb : 2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 140 ≤ (n + 1) ^ 3 * (71000000 * m) :=
+        Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h2S _) _)
+          (step_m_le ((n + 1) ^ 3) 70000000 768 140 71000000 m h1_P3 hm1 (by decide))
+      have hc : (2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 140) ≤
+          (n + 1) ^ 5 * (284000000 * m) := by
+        calc _ ≤ (4 * (n + 1)) * ((n + 1) ^ 3 * (71000000 * m)) := Nat.mul_le_mul hT_le hb
+          _ = (n + 1) ^ 4 * (284000000 * m) := by
+              rw [Nat.mul_assoc 4 (n + 1), ← Nat.mul_assoc (n + 1) ((n + 1) ^ 3),
+                  Nat.mul_comm (n + 1) ((n + 1) ^ 3), ← Nat.pow_succ,
+                  Nat.mul_left_comm 4 ((n + 1) ^ 4), ← Nat.mul_assoc 4 71000000 m]
+          _ ≤ (n + 1) ^ 5 * (284000000 * m) := Nat.mul_le_mul_right _ hP45
+      have hd := Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right hc _) _)
+        (step_m_le ((n + 1) ^ 5) 284000000 2550 1400 325000000 m h1_P5 hm1 (by decide))
+      simpa only [Nat.mul_left_comm ((n + 1) ^ 5) 325000000 m, ← Nat.mul_assoc] using hd
+    have h2 : (2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 170) + 2550 * m + 1450 ≤
+        325000000 * (n + 1) ^ 5 * m := by
+      have hb : 2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 170 ≤ (n + 1) ^ 3 * (71000000 * m) :=
+        Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h2S _) _)
+          (step_m_le ((n + 1) ^ 3) 70000000 768 170 71000000 m h1_P3 hm1 (by decide))
+      have hc : (2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) m + 768 * m + 170) ≤
+          (n + 1) ^ 5 * (284000000 * m) := by
+        calc _ ≤ (4 * (n + 1)) * ((n + 1) ^ 3 * (71000000 * m)) := Nat.mul_le_mul hT_le hb
+          _ = (n + 1) ^ 4 * (284000000 * m) := by
+              rw [Nat.mul_assoc 4 (n + 1), ← Nat.mul_assoc (n + 1) ((n + 1) ^ 3),
+                  Nat.mul_comm (n + 1) ((n + 1) ^ 3), ← Nat.pow_succ,
+                  Nat.mul_left_comm 4 ((n + 1) ^ 4), ← Nat.mul_assoc 4 71000000 m]
+          _ ≤ (n + 1) ^ 5 * (284000000 * m) := Nat.mul_le_mul_right _ hP45
+      have hd := Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right hc _) _)
+        (step_m_le ((n + 1) ^ 5) 284000000 2550 1450 325000000 m h1_P5 hm1 (by decide))
+      simpa only [Nat.mul_left_comm ((n + 1) ^ 5) 325000000 m, ← Nat.mul_assoc] using hd
+    have hsum : 325000000 * (n + 1) ^ 5 * m + 325000000 * (n + 1) ^ 5 * m =
+        650000000 * (n + 1) ^ 5 * m := by
+      rw [← Nat.add_mul, ← Nat.add_mul]
+    exact hsum ▸ Nat.add_le_add h1 h2
+  -- 4. Mid cost
+  have hMid : 4000 * m + 1100 ≤ 50000000 * (n + 1) ^ 5 * m := by
+    calc 4000 * m + 1100 ≤ 50000000 * m := lin_m_le 4000 1100 50000000 m hm1 (by decide)
+      _ = 50000000 * 1 * m := by rw [Nat.mul_one]
+      _ ≤ 50000000 * (n + 1) ^ 5 * m := Nat.mul_le_mul_right m (Nat.mul_le_mul_left 50000000 h1_P5)
+  unfold ppuAtCost
+  have h12 : 100000000 * (n + 1) ^ 5 * m + 400000000 * (n + 1) ^ 5 * m = 500000000 * (n + 1) ^ 5 * m := by
+    rw [← Nat.add_mul, ← Nat.add_mul]
+  have h123 : 500000000 * (n + 1) ^ 5 * m + 650000000 * (n + 1) ^ 5 * m = 1150000000 * (n + 1) ^ 5 * m := by
+    rw [← Nat.add_mul, ← Nat.add_mul]
+  have h1234 : 1150000000 * (n + 1) ^ 5 * m + 50000000 * (n + 1) ^ 5 * m = 1200000000 * (n + 1) ^ 5 * m := by
+    rw [← Nat.add_mul, ← Nat.add_mul]
+  have hsum12 := h12 ▸ Nat.add_le_add hEog hPp
+  have hsum123 := h123 ▸ Nat.add_le_add hsum12 hCf
+  have hsum1234 := h1234 ▸ Nat.add_le_add hsum123 hMid
+  simpa only [Nat.add_assoc] using hsum1234
+
+/-- **PROVED (zero `sorry`).** The full clean-ancilla Bennett unified Shor post-processing circuit
+    family `shorPostProcUnifiedFamily` (`Stage4.PostProcUnifiedAG.shorPostProcUnifiedG`) is
+    polynomial-time uniform (`PUniformQuantum shorPostProcUnifiedFamily`) in `O(n ^ 8)`
+    register-machine steps (`≤ 30000000000000 * (n + 1) ^ 8`). -/
+theorem shorPostProcUnifiedFamily_pUniform : PUniformQuantum shorPostProcUnifiedFamily := by
+  unfold PUniformQuantum
+  refine polyTime_of_rm emitShorPostProcUnifiedFamily
+    (fun n => encodeQuantumCircuit (shorPostProcUnifiedFamily n))
+    (fun n => 30000000000000 * (n + 1) ^ 8)
+    (⟨30000000000000, 8, fun _ => Nat.le_refl _⟩)
+    (fun n => by
+      obtain ⟨σ1, h1_0, h1_1, h1_2, h1_3, h1_4, h1_5, h1_6, h1_7, h1_8, h1_9, h1_z10, s1'⟩ :=
+        setupPPURegs_spec n
+      have s1 := runs_liftStmt (by decide : 61 ≤ 85) s1' (regs0 85 n)
+        (fun i => by unfold regs0 liftReg; split <;> rfl)
+      set ρ1 : Regs 85 := patchLo (by decide : 61 ≤ 85) (regs0 85 n) σ1
+      have s2' := emitPPUHdr_spec n σ1 h1_0 h1_5 h1_6 h1_7 h1_8 h1_z10
+      have s2 := runs_liftStmt (by decide : 61 ≤ 85) s2' ρ1
+        (fun i => by simp [ρ1, patchLo, liftReg, i.isLt])
+      set ρ2 : Regs 85 := patchLo (by decide : 61 ≤ 85) ρ1 (setR σ1 0 0)
+      have h2_0 : ρ2 0 = 0 := by show setR σ1 0 0 0 = 0; rw [setR_same]
+      have h2_1 : ρ2 1 = n + 3 := by show setR σ1 0 0 1 = n + 3; rw [setR62_ne (by decide), h1_1]
+      have h2_2 : ρ2 2 = 2 * n + 6 := by show setR σ1 0 0 2 = 2 * n + 6; rw [setR62_ne (by decide), h1_2]
+      have h2_3 : ρ2 3 = 3 * n + 9 := by show setR σ1 0 0 3 = 3 * n + 9; rw [setR62_ne (by decide), h1_3]
+      have h2_4 : ρ2 4 = 4 * n + 12 := by show setR σ1 0 0 4 = 4 * n + 12; rw [setR62_ne (by decide), h1_4]
+      have h2_5 : ρ2 5 = 5 * n + 15 := by show setR σ1 0 0 5 = 5 * n + 15; rw [setR62_ne (by decide), h1_5]
+      have h2_6 : ρ2 6 = n + 2 := by show setR σ1 0 0 6 = n + 2; rw [setR62_ne (by decide), h1_6]
+      have h2_7 : ρ2 7 = n + 3 := by show setR σ1 0 0 7 = n + 3; rw [setR62_ne (by decide), h1_7]
+      have h2_8 : ρ2 8 = 2 * n + 4 := by show setR σ1 0 0 8 = 2 * n + 4; rw [setR62_ne (by decide), h1_8]
+      have h2_9 : ρ2 9 = 5 * n + 16 := by show setR σ1 0 0 9 = 5 * n + 16; rw [setR62_ne (by decide), h1_9]
+      have h2_z10 : ZeroFrom 10 ρ2 := fun j hj => by
+        dsimp only [ρ2, patchLo]; split
+        · next hj62 =>
+          rw [setR62_ne (by show (0 : Nat) ≠ j.val; omega)]
+          exact h1_z10 ⟨j.val, hj62⟩ hj
+        · dsimp only [ρ1, patchLo]; split
+          · next hj62 => exact h1_z10 ⟨j.val, hj62⟩ hj
+          · unfold regs0; split
+            · next hj0 => omega
+            · rfl
+      have s3 := emitShorPostProcUnifiedAt_spec (m := ppuTotal n) (w := []) ρ2 0 h2_z10
+        (by rw [h2_7, h2_6])
+        (by rw [h2_6]; omega)
+        (by rw [h2_8]; omega)
+        (by rw [h2_0, h2_6]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_1, h2_6]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_2, h2_6]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_3, h2_6]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_4, h2_6]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_5]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_9, h2_6, h2_8]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_8]; unfold ppuTotal ppuAnc; omega)
+        (by rw [h2_0, h2_6, h2_8, h2_9]; unfold Out; omega)
+        (by rw [h2_1, h2_6, h2_8, h2_9]; unfold Out; omega)
+        (by rw [h2_2, h2_6, h2_8, h2_9]; unfold Out; omega)
+        (by rw [h2_3, h2_6, h2_8, h2_9]; unfold Out; omega)
+        (by rw [h2_4, h2_6, h2_8, h2_9]; unfold Out; omega)
+        (by rw [h2_5, h2_9]; left; omega)
+      rw [h2_0, h2_1, h2_2, h2_3, h2_4, h2_5, h2_6, h2_8, h2_9] at s3
+      have hseq := runs_seq s1 (runs_seq s2 s3)
+      simp only [List.nil_append] at hseq
+      have hout :
+          encodeHeader (ppuAnc n) (5 * n + 15) ++
+          encodeQuantumGates (compile (ppuTotal n)
+            (shorPostProcUnifiedG 0 (n + 3) (2 * n + 6) (3 * n + 9) (4 * n + 12) (5 * n + 15)
+              (n + 2) (2 * n + 4) (5 * n + 16))) =
+          encodeQuantumCircuit (shorPostProcUnifiedFamily n) := by
+        unfold encodeQuantumCircuit shorPostProcUnifiedFamily ppuTotal ppuOut; rfl
+      rw [hout] at hseq
+      refine ⟨ρ2, 0, runs_mono ?_ hseq⟩
+      have hP : 1 ≤ n + 1 := Nat.succ_pos n
+      have hm1 : 1 ≤ ppuTotal n := by unfold ppuTotal ppuAnc; omega
+      have hm_le : ppuTotal n ≤ 20000 * (n + 1) ^ 3 := ppuTotal_le n
+      have hbody' : ppuAtCost (n + 2) (2 * n + 4) (ppuTotal n) ≤ 24000000000000 * (n + 1) ^ 8 := by
+        calc ppuAtCost (n + 2) (2 * n + 4) (ppuTotal n)
+          _ ≤ 1200000000 * (n + 1) ^ 5 * ppuTotal n := ppuAtCost_le n (ppuTotal n) hm1
+          _ ≤ 1200000000 * (n + 1) ^ 5 * (20000 * (n + 1) ^ 3) := Nat.mul_le_mul_left _ hm_le
+          _ = 24000000000000 * ((n + 1) ^ 5 * (n + 1) ^ 3) := by
+              rw [Nat.mul_assoc, Nat.mul_left_comm ((n + 1) ^ 5) 20000 ((n + 1) ^ 3), ← Nat.mul_assoc]
+          _ = 24000000000000 * (n + 1) ^ 8 := by rw [← Nat.pow_add]
+      have ⟨hP12, hP23, hP34, hP45, hP58⟩ := pow_le_pow_succ_chain (n + 1) hP
+      have hP18 : n + 1 ≤ (n + 1) ^ 8 :=
+        Nat.le_trans hP12 (Nat.le_trans hP23 (Nat.le_trans hP34 (Nat.le_trans hP45 hP58)))
+      have hP48 : (n + 1) ^ 4 ≤ (n + 1) ^ 8 := Nat.le_trans hP45 hP58
+      have hsetup : 400 * n + 450 ≤ 1000000000000 * (n + 1) ^ 8 := by
+        calc 400 * n + 450 ≤ 1000 * (n + 1) := by omega
+          _ ≤ 1000000000000 * (n + 1) ^ 8 := Nat.mul_le_mul (by decide) hP18
+      have hhdr : (n + 3) * (2100 * ppuTotal n + 1700) + 3500 * ppuTotal n + 3500 ≤
+          5000000000000 * (n + 1) ^ 8 := by
+        have h1 : (n + 3) * (2100 * ppuTotal n + 1700) ≤ (3 * (n + 1)) * (4000 * (20000 * (n + 1) ^ 3)) :=
+          Nat.mul_le_mul (by omega) (Nat.le_trans (lin_m_le 2100 1700 4000 (ppuTotal n) hm1 (by decide))
+            (Nat.mul_le_mul_left 4000 hm_le))
+        have h2 : (3 * (n + 1)) * (4000 * (20000 * (n + 1) ^ 3)) = 240000000 * (n + 1) ^ 4 := by
+          rw [Nat.mul_assoc 3 (n + 1), ← Nat.mul_assoc 4000 20000 ((n + 1) ^ 3),
+              Nat.mul_left_comm (n + 1) (4000 * 20000) ((n + 1) ^ 3),
+              ← Nat.mul_assoc 3 (4000 * 20000), Nat.mul_comm (n + 1) ((n + 1) ^ 3), ← Nat.pow_succ]
+        have h3 : 3500 * ppuTotal n + 3500 ≤ 200000000 * (n + 1) ^ 4 := by
+          calc 3500 * ppuTotal n + 3500
+            _ ≤ 7000 * ppuTotal n := lin_m_le 3500 3500 7000 (ppuTotal n) hm1 (by decide)
+            _ ≤ 7000 * (20000 * (n + 1) ^ 3) := Nat.mul_le_mul_left 7000 hm_le
+            _ = 140000000 * (n + 1) ^ 3 := by rw [← Nat.mul_assoc]
+            _ ≤ 200000000 * (n + 1) ^ 4 := Nat.mul_le_mul (by decide) hP34
+        have h4 : (n + 3) * (2100 * ppuTotal n + 1700) + (3500 * ppuTotal n + 3500) ≤
+            440000000 * (n + 1) ^ 4 := by
+          have hsum : 240000000 * (n + 1) ^ 4 + 200000000 * (n + 1) ^ 4 = 440000000 * (n + 1) ^ 4 := by
+            rw [← Nat.add_mul]
+          exact hsum ▸ Nat.add_le_add (h2 ▸ h1) h3
+        have h5 : 440000000 * (n + 1) ^ 4 ≤ 5000000000000 * (n + 1) ^ 8 :=
+          Nat.mul_le_mul (by decide) hP48
+        simpa only [Nat.add_assoc] using Nat.le_trans h4 h5
+      have htot1 : 5000000000000 * (n + 1) ^ 8 + 24000000000000 * (n + 1) ^ 8 =
+          29000000000000 * (n + 1) ^ 8 := by rw [← Nat.add_mul]
+      have htot2 : 1000000000000 * (n + 1) ^ 8 + 29000000000000 * (n + 1) ^ 8 =
+          30000000000000 * (n + 1) ^ 8 := by rw [← Nat.add_mul]
+      exact htot2 ▸ Nat.add_le_add hsetup (htot1 ▸ Nat.add_le_add hhdr hbody'))
 
 end PvsBQP.Stage4.RMEmitPostProcUnified
