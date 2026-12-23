@@ -14,6 +14,8 @@ import Stage4RMEmitGcdWitness
 import Stage4RMEmitGcdWitnessFull
 import Stage4RMEmitPrimePower
 import Stage4RMEmitSweepCore
+import Stage4OrderAG
+import Stage4RMEmitModPow
 
 namespace PvsBQP.Stage4.RMEmitPostProcUnified
 
@@ -42,6 +44,9 @@ open PvsBQP.Stage4.RMEmitGcdWitness
 open PvsBQP.Stage4.RMEmitGcdWitnessFull
 open PvsBQP.Stage4.RMEmitPrimePower
 open PvsBQP.Stage4.RMEmitSweepCore
+open PvsBQP.Stage4.OrderAG
+open PvsBQP.Stage4.RMEmitModPow
+open PvsBQP.Stage4.RMEmitModPowFull
 
 /-! ## 0. Local `liftStmt` (Stmt 61 outer frame) -/
 
