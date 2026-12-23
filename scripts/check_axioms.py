@@ -34,6 +34,7 @@ IMPORTS = [
     "Stage4BaseSelectNA",           # transitively imports Stage4PolySize, Stage4KRun, Stage4BaseSelect
     "Stage4WidthSweep",             # transitively imports Stage4BaseSelectNA
     "Stage4KitaevDecodeAG",         # transitively imports Stage4WidthSweep, Stage4PostProcUnifiedAG
+    "Stage4RecSplitAG",             # transitively imports Stage4KitaevDecodeAG
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -43,6 +44,7 @@ AR = "PvsBQP.Stage4.Arith."
 NA = "PvsBQP.Stage4.BaseSelectNA."
 WS = "PvsBQP.Stage4.WidthSweep."
 KD = "PvsBQP.Stage4.KitaevDecodeAG."
+RS = "PvsBQP.Stage4.RecSplitAG."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -87,6 +89,23 @@ THEOREMS = [
     KD + "kitSuccess_to_cfDenom",
     KD + "factorSuccess_to_unifiedShorWitness_singleSplit",
     KD + "factorSuccess_to_unifiedShorWitness_of_le_k",
+    RS + "composite_split_dichotomy",
+    RS + "findSplitDivisor_sound",
+    RS + "findSplitDivisor_ne_zero_iff_unified",
+    RS + "recSplitAccept_sound",
+    RS + "recSplitAccept_complete",
+    RS + "stage4_krunNA_amplified_factoring_R",
+    RS + "recSplit_yes_ge_two_thirds",
+    RS + "recSplit_no_eq_zero",
+    RS + "findSplitDivisorG_spec",
+    RS + "findSplitDivisorG_spec_unclamped",
+    RS + "recSplitG_spec",
+    RS + "recSplitG_sound",
+    RS + "recSplitG_complete",
+    RS + "findSplitDivisorSize_poly",
+    RS + "length_findSplitDivisorG_poly",
+    RS + "recSplitSize_poly",
+    RS + "length_recSplitG_poly",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
