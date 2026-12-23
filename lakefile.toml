@@ -283,3 +283,6 @@ name = "Stage4RecSplitAG"
 
 [[lean_lib]]
 name = "Stage4FactoringFamily"
+
+[[lean_lib]]
+name = "Stage4RMEmitCtrlU"
