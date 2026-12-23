@@ -1225,4 +1225,82 @@ private theorem addEvenOrGcdSize37_spec {m : Nat} {w : List OutSym}
 
 
 
+
+/-- Add `nrSize W (W - 1)` into `rDst` given `1 ≤ W`, `ρ rW1 = W`, and `ZeroFrom 10 ρ`.
+    Cost is the exact five-subspec sum. -/
+private theorem addNrSizeSelf37_spec {w : List OutSym}
+    (rW1 rDst : Fin 38) (hW1 : rW1.val < 10) (hDst : rDst.val < 10) (hWD : rW1 ≠ rDst)
+    (W : Nat) (hWpos : 1 ≤ W) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hW1eq : ρ rW1 = W) :
+    Runs w (addNrSizeSelf37 rW1 rDst) ρ pos (setR ρ rDst (ρ rDst + nrSize W (W - 1))) pos
+      (5 * (16 * W + 10) + 1 + (W * (16 * (5 * W) + 25) + 4 +
+        (15 * (16 * W + 10) + 1 + (2 * 3 + 1 + (6 * (5 * W) + 2))))) [] := by
+  have hpred : W - 1 + 1 = W := Nat.sub_add_cancel hWpos
+  have hnr : nrSize W (W - 1) = W * (5 * W) + 15 * W + 3 := by
+    have h := nrSize_closed W (W - 1)
+    rw [h, hpred]
+    have e1 : W * (W + 2) = W * W + W * 2 := Nat.mul_add _ _ _
+    have e2 : W * (4 * W + 7) = W * (4 * W) + W * 7 := Nat.mul_add _ _ _
+    have e3 : W * (4 * W) = 4 * (W * W) := by
+      rw [← Nat.mul_assoc, Nat.mul_comm W 4, Nat.mul_assoc]
+    have e4 : W * 2 = 2 * W := Nat.mul_comm _ _
+    have e5 : W * 7 = 7 * W := Nat.mul_comm _ _
+    have e6 : W * (5 * W) = 5 * (W * W) := by
+      rw [← Nat.mul_assoc, Nat.mul_comm W 5, Nat.mul_assoc]
+    rw [e1, e2, e3, e4, e5, e6]
+    omega
+  have s1 := addCopies_spec (w := w) rW1 10 15 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (by decide)
+    5 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 10 (ρ 10 + 5 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  have h1_10 : ρ1 10 = 5 * W := by rw [hρ1, setR_same, hz 10 (by decide), hW1eq]; omega
+  have h1_W1 : ρ1 rW1 = W := by
+    rw [hρ1, setR_ne (by show (10 : Fin 38).val ≠ rW1.val; omega), hW1eq]
+  have h1_D : ρ1 rDst = ρ rDst := by
+    rw [hρ1, setR_ne (by show (10 : Fin 38).val ≠ rDst.val; omega)]
+  have h1_14 : ρ1 14 = 0 := by rw [hρ1, setR_ne (by decide)]; exact hz 14 (by decide)
+  have h1_15 : ρ1 15 = 0 := by rw [hρ1, setR_ne (by decide)]; exact hz 15 (by decide)
+  have s2 := addMul_spec (w := w) rW1 10 rDst 14 15
+    (fin_ne_of_lt (by omega)) hWD (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (fin_ne_of_lt (by show rDst.val < (10 : Fin 38).val; omega)).symm
+    (by decide) (by decide)
+    (fin_ne_of_lt (by show rDst.val < (14 : Fin 38).val; omega))
+    (fin_ne_of_lt (by show rDst.val < (15 : Fin 38).val; omega))
+    (by decide)
+    ρ1 pos h1_14 h1_15
+  rw [h1_W1, h1_10] at s2
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 rDst (ρ1 rDst + W * (5 * W)) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have h2_W1 : ρ2 rW1 = W := by rw [hρ2, setR_other _ _ hWD, h1_W1]
+  have h2_10 : ρ2 10 = 5 * W := by
+    rw [hρ2, setR_ne (by show rDst.val ≠ (10 : Fin 38).val; omega), h1_10]
+  have h2_15 : ρ2 15 = 0 := by
+    rw [hρ2, setR_ne (by show rDst.val ≠ (15 : Fin 38).val; omega), h1_15]
+  have s3 := addCopies_spec (w := w) rW1 rDst 15 hWD (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    15 ρ2 pos h2_15
+  rw [h2_W1] at s3
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 rDst (ρ2 rDst + 15 * W) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have h3_10 : ρ3 10 = 5 * W := by
+    rw [hρ3, setR_ne (by show rDst.val ≠ (10 : Fin 38).val; omega), h2_10]
+  have s4 := addIncs_spec (w := w) rDst 3 ρ3 pos
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 rDst (ρ3 rDst + 3) := ⟨_, rfl⟩; rw [← hρ4] at s4
+  have h4_10 : ρ4 10 = 5 * W := by
+    rw [hρ4, setR_ne (by show rDst.val ≠ (10 : Fin 38).val; omega), h3_10]
+  have s5 := zeroReg_spec (w := w) (10 : Fin 38) (5 * W) ρ4 pos h4_10
+  have hfin : setR ρ4 10 0 = setR ρ rDst (ρ rDst + nrSize W (W - 1)) := by
+    funext i; by_cases hi10 : i = 10
+    · subst hi10
+      rw [setR_same, setR_ne (by show rDst.val ≠ (10 : Fin 38).val; omega), hz 10 (by decide)]
+    · rw [setR_other _ _ hi10]
+      by_cases hiD : i = rDst
+      · subst hiD
+        rw [setR_same, hρ4, setR_same, hρ3, setR_same, hρ2, setR_same, h1_D, hnr]
+        omega
+      · rw [setR_other _ _ hiD, hρ4, setR_other _ _ hiD, hρ3, setR_other _ _ hiD,
+            hρ2, setR_other _ _ hiD, hρ1, setR_other _ _ hi10]
+  rw [hfin] at s5
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 s5)))
+  simp only [List.append_nil] at hseq
+  rw [hW1eq] at hseq
+  exact hseq
+
+
 end PvsBQP.Stage4.RMEmitPostProcUnified
