@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Axiom check for key Stage 4 theorems in HeywoodGeblomi/p-equals-bqp.
+
+Runs `lake env lean --stdin` from the repository root, importing the key
+Stage 4 modules and emitting `#print axioms <fully-qualified name>` for each
+key theorem.  Standard library only (no external dependencies).
+
+Exits nonzero if:
+  * `lake env lean` exits nonzero, or prints an error (e.g. unknown constant);
+  * any expected theorem is missing from the `#print axioms` output;
+  * any theorem depends on an axiom outside {propext, Classical.choice, Quot.sound}
+    (in particular `sorryAx`, or `Lean.ofReduceBool` / `Lean.trustCompiler`
+    introduced by `native_decide`).
+
+Output forms handled:
+  'Foo.bar' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Foo.bar' does not depend on any axioms
+(The axiom list may be wrapped across several lines.)
+
+Usage (from the repo root, after building the modules):
+  python3 scripts/check_axioms.py
+  python3 scripts/check_axioms.py --parse-only OUTPUT.txt   # parse saved output
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+
+IMPORTS = [
+    "Stage4RMEmitPostProcUnified",  # transitively imports Stage4RMEmitPrimePower and Stage4PostProcUnifiedAG
+    "Stage4BaseSelectNA",           # transitively imports Stage4PolySize, Stage4KRun, Stage4BaseSelect
+]
+
+PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
+PP = "PvsBQP.Stage4.RMEmitPrimePower."
+AG = "PvsBQP.Stage4.PostProcUnifiedAG."
+AR = "PvsBQP.Stage4.Arith."
+NA = "PvsBQP.Stage4.BaseSelectNA."
+
+THEOREMS = [
+    PPU + "shorPostProcUnifiedFamily_pUniform",
+    PPU + "emitShorPostProcUnifiedAt_spec",
+    PPU + "ppuPrimePower85_spec",
+    PPU + "ppuPrimePowerRev85_spec",
+    PP + "emitPrimePowerWitnessAt85_spec",
+    PP + "emitPrimePowerWitnessRevAt85_spec",
+    AG + "shorPostProcUnifiedG_sound",
+    AG + "shorPostProcUnifiedG_complete",
+    AR + "stage4_krun_amplified_factoring",
+    AR + "stage4_random_base_single_run",
+    NA + "ctrlUICReg_eq_wrap_NA",
+    NA + "buildK_conj_NA",
+    NA + "baseSelectStateNA_eq",
+    NA + "kRunStateNA_eq_pack",
+    NA + "jointLawANA_eq",
+    NA + "kJointLawNA_eq",
+    NA + "stage4_random_base_single_run_NA",
+    NA + "stage4_krunNA_amplified_factoring",
+    NA + "baseSelectCircuitNA_length_poly",
+    NA + "kRunCircuitNA_length_poly",
+    NA + "baseSelectCircuitNA_countH",
+    NA + "kRunCircuitNA_countH",
+]
+
+DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
+NONE_RE = re.compile(r"^'([^']+)' does not depend on any axioms\s*$")
+ERROR_RE = re.compile(r"(^|\s)error(\(|:)", re.M)
+
+
+def lean_source():
+    lines = ["import " + m for m in IMPORTS]
+    lines += ["#print axioms " + t for t in THEOREMS]
+    return "\n".join(lines) + "\n"
+
+
+def records(output):
+    """Yield logical records, joining wrapped axiom lists."""
+    buf = None
+    for raw in output.splitlines():
+        if buf is None:
+            if DEPENDS_RE.match(raw) and "]" not in raw:
+                buf = raw
+                continue
+            yield raw
+        else:
+            buf += " " + raw.strip()
+            if "]" in raw:
+                yield buf
+                buf = None
+    if buf is not None:
+        yield buf
+
+
+def parse(output):
+    """Return ({name: [axioms]}, [unparsed 'depends on axioms' lines])."""
+    found, bad = {}, []
+    for rec in records(output):
+        rec = rec.strip()
+        m = NONE_RE.match(rec)
+        if m:
+            found[m.group(1)] = []
+            continue
+        m = DEPENDS_RE.match(rec)
+        if m:
+            name, rest = m.group(1), m.group(2)
+            if "]" not in rest:
+                bad.append(rec)
+                continue
+            body = rest[: rest.index("]")]
+            found[name] = [a.strip() for a in body.split(",") if a.strip()]
+    return found, bad
+
+
+def check(output, lean_rc):
+    ok = True
+    if lean_rc != 0:
+        print(f"FAIL: lake env lean exited with code {lean_rc}")
+        ok = False
+    if ERROR_RE.search(output):
+        print("FAIL: Lean reported an error")
+        ok = False
+    found, bad = parse(output)
+    for rec in bad:
+        print(f"FAIL: could not parse axiom record: {rec}")
+        ok = False
+    for t in THEOREMS:
+        if t not in found:
+            print(f"FAIL: no #print axioms output for {t}")
+            ok = False
+            continue
+        axioms = found[t]
+        extra = sorted(set(axioms) - ALLOWED)
+        status = "OK  " if not extra else "FAIL"
+        print(f"{status} {t}: [{', '.join(axioms)}]")
+        if extra:
+            print(f"     disallowed axiom(s): {', '.join(extra)}")
+            ok = False
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--parse-only", metavar="FILE",
+                    help="parse saved #print axioms output instead of running Lean")
+    ap.add_argument("--repo", default=None,
+                    help="repository root (default: parent of this script's directory)")
+    args = ap.parse_args()
+
+    if args.parse_only:
+        with open(args.parse_only, encoding="utf-8") as f:
+            output = f.read()
+        rc = 0
+    else:
+        repo = args.repo or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        try:
+            proc = subprocess.run(["lake", "env", "lean", "--stdin"], input=lean_source(),
+                                  capture_output=True, text=True, cwd=repo)
+        except FileNotFoundError:
+            print("FAIL: 'lake' not found on PATH")
+            return 1
+        output = proc.stdout + proc.stderr
+        rc = proc.returncode
+        print(output.rstrip())
+        print("---")
+
+    ok = check(output, rc)
+    n = len(THEOREMS)
+    if ok:
+        print(f"PASS: all {n} key theorems depend only on axioms within "
+              "{propext, Classical.choice, Quot.sound}")
+        return 0
+    print("FAIL: axiom check failed")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
