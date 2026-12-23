@@ -268,3 +268,6 @@ name = "Stage4RMEmitPrimePower"
 
 [[lean_lib]]
 name = "Stage4RMEmitPostProcUnified"
+
+[[lean_lib]]
+name = "Stage4BaseSelectNA"
