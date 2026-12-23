@@ -1804,4 +1804,437 @@ private theorem runs_call25On49 {w : List OutSym} {s : Stmt 25}
     runs_liftStmt_self (by decide : 25 ≤ 37) hr τ hρ
   exact runs_shiftStmt_self h1 ρ (fun _ => rfl)
 
+
+/-! ## 3. Stmt 49 emitters: `cappedPowLeG` -/
+
+/-- Setup registers 12..23 for `emitCappedPowLeAt`. -/
+private def cpSetup49 (rTb rNb rOut rW rE rP : Fin 50) : Stmt 49 :=
+  .seq
+    (.seq (addCopies rTb 12 26 1)
+    (.seq (addCopies rNb 13 26 1)
+    (.seq (addCopies rOut 14 26 1)
+    (.seq (addCopies rW 15 26 1)
+    (.seq (addCopies rP 16 26 1)
+    (.seq (addCopies rE 24 26 1)
+    (.seq (.inc 24)
+    (.seq (addCopies rW 25 26 1)
+    (.seq (addIncs 25 2)
+    (.seq (addMul 24 25 16 26 27)
+    (.seq (zeroReg 24)
+          (zeroReg 25))))))))))))
+  (.seq
+    (.seq (addCopies rP 17 26 1)
+    (.seq (addCopies rP 18 26 1)
+    (.seq (addCopies rW 18 26 1)
+    (.seq (addIncs 18 2)
+    (.seq (addCopies rP 19 26 1)
+    (.seq (addCopies rW 19 26 2)
+    (.seq (addIncs 19 2)
+    (.seq (addCopies rP 20 26 1)
+    (.seq (addCopies rW 20 26 1)
+    (.seq (.inc 20)
+    (.seq (addCopies rP 21 26 1)
+    (.seq (addCopies rW 21 26 2)
+    (.seq (addIncs 21 3)
+          (addCopies rE 22 26 1))))))))))))))
+    (.seq (addCopies 16 23 26 1)
+    (.seq (addCopies 15 23 26 1)
+    (.seq (.inc 23)
+    (.seq (addCopies 15 24 26 4)
+    (.seq (addIncs 24 7)
+    (.seq (addMul 15 24 23 26 27)
+          (zeroReg 24))))))))
+
+/-- Zero registers 12..23 after `emitCappedPowLeAt`. -/
+private def cpTear49 : Stmt 49 :=
+  .seq (zeroReg 12)
+  (.seq (zeroReg 13)
+  (.seq (zeroReg 14)
+  (.seq (zeroReg 15)
+  (.seq (zeroReg 16)
+  (.seq (zeroReg 17)
+  (.seq (zeroReg 18)
+  (.seq (zeroReg 19)
+  (.seq (zeroReg 20)
+  (.seq (zeroReg 21)
+  (.seq (zeroReg 22)
+        (zeroReg 23)))))))))))
+
+
+private theorem cpSetup49_spec {m : Nat} {w : List OutSym}
+    (rTb rNb rOut rW rE rP : Fin 50)
+    (hTb : rTb.val < 12) (hNb : rNb.val < 12) (hOut : rOut.val < 12)
+    (hW : rW.val < 12) (hE : rE.val < 12) (hP : rP.val < 12)
+    (ρ : Regs 49) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (hTbm : ρ rTb ≤ m) (hNbm : ρ rNb ≤ m) (hOutm : ρ rOut ≤ m)
+    (hWm : ρ rW ≤ m) (hEm : ρ rE ≤ m) (hPm : ρ rP ≤ m)
+    (hPmulm : ρ rP + (ρ rE + 1) * (ρ rW + 2) ≤ m) :
+    ∃ ρS : Regs 49,
+      ZeroFrom 24 ρS ∧
+      (∀ j : Fin 50, j.val < 12 → ρS j = ρ j) ∧
+      ρS 12 = ρ rTb ∧
+      ρS 13 = ρ rNb ∧
+      ρS 14 = ρ rOut ∧
+      ρS 15 = ρ rW ∧
+      ρS 16 = ρ rP + (ρ rE + 1) * (ρ rW + 2) ∧
+      ρS 17 = ρ rP + cpAcc (ρ rW) 0 ∧
+      ρS 18 = ρ rP + cpAcc (ρ rW) 1 ∧
+      ρS 19 = ρ rP + cpOvLoc (ρ rW) 1 ∧
+      ρS 20 = ρ rP + cpOv (ρ rW) 0 ∧
+      ρS 21 = ρ rP + cpOv (ρ rW) 1 ∧
+      ρS 22 = ρ rE ∧
+      ρS 23 = ρ rP + cpLeOffGeq (ρ rW) (ρ rE) ∧
+      Runs w (cpSetup49 rTb rNb rOut rW rE rP) ρ pos ρS pos
+        ((ρ rE + 1) * (16 * ρ rW + 60) + ρ rW * (64 * ρ rW + 140) + 500 * m + 500) [] := by
+  have stepAdd1 : ∀ (rSrc rDst : Fin 50) (σ : Regs 49),
+      rSrc.val < 12 → 12 ≤ rDst.val → rDst.val < 26 → σ 26 = 0 →
+      Runs w (addCopies rSrc rDst 26 1) σ pos (setR σ rDst (σ rDst + σ rSrc)) pos (16 * σ rSrc + 11) [] := by
+    intro rSrc rDst σ hS hD1 hD2 h26
+    have h := addCopies_spec (w := w) rSrc rDst 26 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+      (fin_ne_of_lt (by omega)) 1 σ pos h26
+    simpa [Nat.one_mul] using h
+  -- Part A: regs 12..16 (16 = p + (e + 1) * (W + 2)), 17+ zero
+  have a1 := stepAdd1 rTb 12 ρ hTb (by decide) (by decide) (hz 26 (by decide))
+  set σ1 := setR ρ 12 (ρ 12 + ρ rTb)
+  have h1lo : ∀ j : Fin 50, j.val < 12 → σ1 j = ρ j := fun j hj => setR_ne (by omega : j.val ≠ (12 : Fin 50).val)
+  have h1z : ∀ j : Fin 50, 13 ≤ j.val → σ1 j = 0 := fun j hj => by
+    rw [show σ1 j = ρ j from setR_ne (by omega : j.val ≠ (12 : Fin 50).val)]; exact hz j (by omega)
+  have a2 := stepAdd1 rNb 13 σ1 hNb (by decide) (by decide) (h1z 26 (by decide))
+  set σ2 := setR σ1 13 (σ1 13 + σ1 rNb)
+  have h2lo : ∀ j : Fin 50, j.val < 12 → σ2 j = ρ j := fun j hj => by
+    rw [show σ2 j = σ1 j from setR_ne (by omega : j.val ≠ (13 : Fin 50).val)]; exact h1lo j hj
+  have h2z : ∀ j : Fin 50, 14 ≤ j.val → σ2 j = 0 := fun j hj => by
+    rw [show σ2 j = σ1 j from setR_ne (by omega : j.val ≠ (13 : Fin 50).val)]; exact h1z j (by omega)
+  have a3 := stepAdd1 rOut 14 σ2 hOut (by decide) (by decide) (h2z 26 (by decide))
+  set σ3 := setR σ2 14 (σ2 14 + σ2 rOut)
+  have h3lo : ∀ j : Fin 50, j.val < 12 → σ3 j = ρ j := fun j hj => by
+    rw [show σ3 j = σ2 j from setR_ne (by omega : j.val ≠ (14 : Fin 50).val)]; exact h2lo j hj
+  have h3z : ∀ j : Fin 50, 15 ≤ j.val → σ3 j = 0 := fun j hj => by
+    rw [show σ3 j = σ2 j from setR_ne (by omega : j.val ≠ (14 : Fin 50).val)]; exact h2z j (by omega)
+  have a4 := stepAdd1 rW 15 σ3 hW (by decide) (by decide) (h3z 26 (by decide))
+  set σ4 := setR σ3 15 (σ3 15 + σ3 rW)
+  have h4lo : ∀ j : Fin 50, j.val < 12 → σ4 j = ρ j := fun j hj => by
+    rw [show σ4 j = σ3 j from setR_ne (by omega : j.val ≠ (15 : Fin 50).val)]; exact h3lo j hj
+  have h4z : ∀ j : Fin 50, 16 ≤ j.val → σ4 j = 0 := fun j hj => by
+    rw [show σ4 j = σ3 j from setR_ne (by omega : j.val ≠ (15 : Fin 50).val)]; exact h3z j (by omega)
+  have a5 := stepAdd1 rP 16 σ4 hP (by decide) (by decide) (h4z 26 (by decide))
+  set σ5 := setR σ4 16 (σ4 16 + σ4 rP)
+  have h5lo : ∀ j : Fin 50, j.val < 12 → σ5 j = ρ j := fun j hj => by
+    rw [show σ5 j = σ4 j from setR_ne (by omega : j.val ≠ (16 : Fin 50).val)]; exact h4lo j hj
+  have h5z : ∀ j : Fin 50, 17 ≤ j.val → σ5 j = 0 := fun j hj => by
+    rw [show σ5 j = σ4 j from setR_ne (by omega : j.val ≠ (16 : Fin 50).val)]; exact h4z j (by omega)
+  have a6 := stepAdd1 rE 24 σ5 hE (by decide) (by decide) (h5z 26 (by decide))
+  set σ6 := setR σ5 24 (σ5 24 + σ5 rE)
+  have a7 : Runs w (.inc 24) σ6 pos (setR σ6 24 (σ6 24 + 1)) pos 1 [] := ⟨1, Nat.le_refl _, Exec.inc 24 σ6 pos⟩
+  set σ7 := setR σ6 24 (σ6 24 + 1)
+  have h7lo : ∀ j : Fin 50, j.val < 12 → σ7 j = ρ j := fun j hj => by
+    rw [show σ7 j = σ6 j from setR_ne (by omega : j.val ≠ (24 : Fin 50).val),
+        show σ6 j = σ5 j from setR_ne (by omega : j.val ≠ (24 : Fin 50).val)]; exact h5lo j hj
+  have h7_25 : σ7 25 = 0 := by simp [σ7, σ6, setR_other, h5z 25 (by decide)]
+  have h7_26 : σ7 26 = 0 := by simp [σ7, σ6, setR_other, h5z 26 (by decide)]
+  have h7_27 : σ7 27 = 0 := by simp [σ7, σ6, setR_other, h5z 27 (by decide)]
+  have a8 := stepAdd1 rW 25 σ7 hW (by decide) (by decide) h7_26
+  set σ8 := setR σ7 25 (σ7 25 + σ7 rW)
+  have a9 := addIncs_spec (w := w) (25 : Fin 50) 2 σ8 pos
+  set σ9 := setR σ8 25 (σ8 25 + 2)
+  have h9_24 : σ9 24 = ρ rE + 1 := by
+    simp [σ9, σ8, σ7, σ6, setR_other, setR_same, h5z 24 (by decide), h5lo rE hE]
+  have h9_25 : σ9 25 = ρ rW + 2 := by
+    simp [σ9, σ8, setR_same, h7_25, h7lo rW hW]
+  have h9_16 : σ9 16 = ρ rP := by
+    simp [σ9, σ8, σ7, σ6, σ5, setR_other, setR_same, h4z 16 (by decide), h4lo rP hP]
+  have a10 := addMul_spec (w := w) (24 : Fin 50) 25 16 26 27
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    σ9 pos (by simp [σ9, σ8, setR_other, h7_26]) (by simp [σ9, σ8, setR_other, h7_27])
+  set σ10 := setR σ9 16 (σ9 16 + σ9 24 * σ9 25)
+  have a11 := zeroReg_run (w := w) (24 : Fin 50) σ10 pos
+  set σ11 := setR σ10 24 0
+  have a12 := zeroReg_run (w := w) (25 : Fin 50) σ11 pos
+  set ρA := setR σ11 25 0
+  have hPartA := runs_seq a1 (runs_seq a2 (runs_seq a3 (runs_seq a4 (runs_seq a5
+    (runs_seq a6 (runs_seq a7 (runs_seq a8 (runs_seq a9 (runs_seq a10 (runs_seq a11 a12))))))))))
+  simp only [List.nil_append] at hPartA
+  have h10_24 : σ10 24 = ρ rE + 1 := by simp [σ10, setR_other, h9_24]
+  have h11_25 : σ11 25 = ρ rW + 2 := by simp [σ11, σ10, setR_other, h9_25]
+  rw [h1lo rNb hNb, h2lo rOut hOut, h3lo rW hW, h4lo rP hP, h5lo rE hE, h7lo rW hW,
+      h9_24, h9_25, h10_24, h11_25] at hPartA
+  have hAlo : ∀ j : Fin 50, j.val < 12 → ρA j = ρ j := fun j hj => by
+    simp only [ρA, σ11, σ10, σ9, σ8,
+      setR_ne (by omega : j.val ≠ (25 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (24 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (16 : Fin 50).val)]
+    exact h7lo j hj
+  have hAz : ZeroFrom 17 ρA := fun j hj => by
+    by_cases h25 : j = 25
+    · subst h25; simp [ρA, setR_same]
+    by_cases h24 : j = 24
+    · subst h24; simp [ρA, σ11, setR_other, setR_same]
+    have hj25 : j.val ≠ (25 : Fin 50).val := fun e => h25 (Fin.ext e)
+    have hj24 : j.val ≠ (24 : Fin 50).val := fun e => h24 (Fin.ext e)
+    have hj16 : j.val ≠ (16 : Fin 50).val := by omega
+    simp only [ρA, σ11, σ10, σ9, σ8, σ7, σ6, setR_ne hj25, setR_ne hj24, setR_ne hj16]
+    exact h5z j hj
+  have hA12 : ρA 12 = ρ rTb := by
+    simp [ρA, σ11, σ10, σ9, σ8, σ7, σ6, σ5, σ4, σ3, σ2, σ1, setR_other, setR_same, hz 12 (by decide)]
+  have hA13 : ρA 13 = ρ rNb := by
+    simp [ρA, σ11, σ10, σ9, σ8, σ7, σ6, σ5, σ4, σ3, σ2, setR_other, setR_same, h1z 13 (by decide), h1lo rNb hNb]
+  have hA14 : ρA 14 = ρ rOut := by
+    simp [ρA, σ11, σ10, σ9, σ8, σ7, σ6, σ5, σ4, σ3, setR_other, setR_same, h2z 14 (by decide), h2lo rOut hOut]
+  have hA15 : ρA 15 = ρ rW := by
+    simp [ρA, σ11, σ10, σ9, σ8, σ7, σ6, σ5, σ4, setR_other, setR_same, h3z 15 (by decide), h3lo rW hW]
+  have hA16 : ρA 16 = ρ rP + (ρ rE + 1) * (ρ rW + 2) := by
+    simp [ρA, σ11, σ10, setR_other, setR_same, h9_16, h9_24, h9_25]
+  -- Part B: regs 17..22
+  have b1 := stepAdd1 rP 17 ρA hP (by decide) (by decide) (hAz 26 (by decide))
+  set τ1 := setR ρA 17 (ρA 17 + ρA rP)
+  have hτ1lo : ∀ j : Fin 50, j.val < 12 → τ1 j = ρ j := fun j hj => by
+    rw [show τ1 j = ρA j from setR_ne (by omega : j.val ≠ (17 : Fin 50).val)]; exact hAlo j hj
+  have hτ1z : ZeroFrom 18 τ1 := fun j hj => by
+    rw [show τ1 j = ρA j from setR_ne (by omega : j.val ≠ (17 : Fin 50).val)]; exact hAz j (by omega)
+  have b2 := stepAdd1 rP 18 τ1 hP (by decide) (by decide) (hτ1z 26 (by decide))
+  set τ2 := setR τ1 18 (τ1 18 + τ1 rP)
+  have b3 := stepAdd1 rW 18 τ2 hW (by decide) (by decide) (by simp [τ2, setR_other, hτ1z 26 (by decide)])
+  set τ3 := setR τ2 18 (τ2 18 + τ2 rW)
+  have b4 := addIncs_spec (w := w) (18 : Fin 50) 2 τ3 pos
+  set τ4 := setR τ3 18 (τ3 18 + 2)
+  have hτ4lo : ∀ j : Fin 50, j.val < 12 → τ4 j = ρ j := fun j hj => by
+    simp only [τ4, τ3, τ2, setR_ne (by omega : j.val ≠ (18 : Fin 50).val)]; exact hτ1lo j hj
+  have hτ4z : ZeroFrom 19 τ4 := fun j hj => by
+    simp only [τ4, τ3, τ2, setR_ne (by omega : j.val ≠ (18 : Fin 50).val)]; exact hτ1z j (by omega)
+  have b5 := stepAdd1 rP 19 τ4 hP (by decide) (by decide) (hτ4z 26 (by decide))
+  set τ5 := setR τ4 19 (τ4 19 + τ4 rP)
+  have b6 := addCopies_spec (w := w) rW 19 26 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (fin_ne_of_lt (by decide)) 2 τ5 pos (by simp [τ5, setR_other, hτ4z 26 (by decide)])
+  set τ6 := setR τ5 19 (τ5 19 + 2 * τ5 rW)
+  have b7 := addIncs_spec (w := w) (19 : Fin 50) 2 τ6 pos
+  set τ7 := setR τ6 19 (τ6 19 + 2)
+  have hτ7lo : ∀ j : Fin 50, j.val < 12 → τ7 j = ρ j := fun j hj => by
+    simp only [τ7, τ6, τ5, setR_ne (by omega : j.val ≠ (19 : Fin 50).val)]; exact hτ4lo j hj
+  have hτ7z : ZeroFrom 20 τ7 := fun j hj => by
+    simp only [τ7, τ6, τ5, setR_ne (by omega : j.val ≠ (19 : Fin 50).val)]; exact hτ4z j (by omega)
+  have b8 := stepAdd1 rP 20 τ7 hP (by decide) (by decide) (hτ7z 26 (by decide))
+  set τ8 := setR τ7 20 (τ7 20 + τ7 rP)
+  have b9 := stepAdd1 rW 20 τ8 hW (by decide) (by decide) (by simp [τ8, setR_other, hτ7z 26 (by decide)])
+  set τ9 := setR τ8 20 (τ8 20 + τ8 rW)
+  have b10 : Runs w (.inc 20) τ9 pos (setR τ9 20 (τ9 20 + 1)) pos 1 [] := ⟨1, Nat.le_refl _, Exec.inc 20 τ9 pos⟩
+  set τ10 := setR τ9 20 (τ9 20 + 1)
+  have hτ10lo : ∀ j : Fin 50, j.val < 12 → τ10 j = ρ j := fun j hj => by
+    simp only [τ10, τ9, τ8, setR_ne (by omega : j.val ≠ (20 : Fin 50).val)]; exact hτ7lo j hj
+  have hτ10z : ZeroFrom 21 τ10 := fun j hj => by
+    simp only [τ10, τ9, τ8, setR_ne (by omega : j.val ≠ (20 : Fin 50).val)]; exact hτ7z j (by omega)
+  have b11 := stepAdd1 rP 21 τ10 hP (by decide) (by decide) (hτ10z 26 (by decide))
+  set τ11 := setR τ10 21 (τ10 21 + τ10 rP)
+  have b12 := addCopies_spec (w := w) rW 21 26 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (fin_ne_of_lt (by decide)) 2 τ11 pos (by simp [τ11, setR_other, hτ10z 26 (by decide)])
+  set τ12 := setR τ11 21 (τ11 21 + 2 * τ11 rW)
+  have b13 := addIncs_spec (w := w) (21 : Fin 50) 3 τ12 pos
+  set τ13 := setR τ12 21 (τ12 21 + 3)
+  have hτ13lo : ∀ j : Fin 50, j.val < 12 → τ13 j = ρ j := fun j hj => by
+    simp only [τ13, τ12, τ11, setR_ne (by omega : j.val ≠ (21 : Fin 50).val)]; exact hτ10lo j hj
+  have hτ13z : ZeroFrom 22 τ13 := fun j hj => by
+    simp only [τ13, τ12, τ11, setR_ne (by omega : j.val ≠ (21 : Fin 50).val)]; exact hτ10z j (by omega)
+  have b14 := stepAdd1 rE 22 τ13 hE (by decide) (by decide) (hτ13z 26 (by decide))
+  set ρB := setR τ13 22 (τ13 22 + τ13 rE)
+  have hPartB := runs_seq b1 (runs_seq b2 (runs_seq b3 (runs_seq b4 (runs_seq b5
+    (runs_seq b6 (runs_seq b7 (runs_seq b8 (runs_seq b9 (runs_seq b10
+      (runs_seq b11 (runs_seq b12 (runs_seq b13 b14))))))))))))
+  simp only [List.nil_append] at hPartB
+  have hτ2rW : τ2 rW = ρ rW := by rw [show τ2 rW = τ1 rW from setR_ne (by omega : rW.val ≠ (18 : Fin 50).val)]; exact hτ1lo rW hW
+  have hτ5rW : τ5 rW = ρ rW := by rw [show τ5 rW = τ4 rW from setR_ne (by omega : rW.val ≠ (19 : Fin 50).val)]; exact hτ4lo rW hW
+  have hτ8rW : τ8 rW = ρ rW := by rw [show τ8 rW = τ7 rW from setR_ne (by omega : rW.val ≠ (20 : Fin 50).val)]; exact hτ7lo rW hW
+  have hτ11rW : τ11 rW = ρ rW := by rw [show τ11 rW = τ10 rW from setR_ne (by omega : rW.val ≠ (21 : Fin 50).val)]; exact hτ10lo rW hW
+  rw [hAlo rP hP, hτ1lo rP hP, hτ2rW, hτ4lo rP hP, hτ5rW, hτ7lo rP hP, hτ8rW, hτ10lo rP hP, hτ11rW, hτ13lo rE hE] at hPartB
+  have hBlo : ∀ j : Fin 50, j.val < 12 → ρB j = ρ j := fun j hj => by
+    rw [show ρB j = τ13 j from setR_ne (by omega : j.val ≠ (22 : Fin 50).val)]; exact hτ13lo j hj
+  have hBz : ZeroFrom 23 ρB := fun j hj => by
+    rw [show ρB j = τ13 j from setR_ne (by omega : j.val ≠ (22 : Fin 50).val)]; exact hτ13z j (by omega)
+  have hB_lt17 : ∀ j : Fin 50, j.val < 17 → ρB j = ρA j := fun j hj => by
+    simp only [ρB, τ13, τ12, τ11, τ10, τ9, τ8, τ7, τ6, τ5, τ4, τ3, τ2, τ1,
+      setR_ne (by omega : j.val ≠ (22 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (21 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (20 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (19 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (18 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (17 : Fin 50).val)]
+  have hB17 : ρB 17 = ρ rP + cpAcc (ρ rW) 0 := by
+    have h1 : τ1 17 = ρ rP := by simp [τ1, setR_same, hAz 17 (by decide), hAlo rP hP]
+    have h2 : ρB 17 = τ1 17 := by
+      simp [ρB, τ13, τ12, τ11, τ10, τ9, τ8, τ7, τ6, τ5, τ4, τ3, τ2, setR_other]
+    rw [h2, h1]; simp [cpAcc]
+  have hB18 : ρB 18 = ρ rP + cpAcc (ρ rW) 1 := by
+    have h1 : τ4 18 = ρ rP + ρ rW + 2 := by
+      simp only [τ4, τ3, setR_same, hτ2rW]; simp [τ2, setR_same, hτ1z 18 (by decide), hτ1lo rP hP]
+    have h2 : ρB 18 = τ4 18 := by
+      simp [ρB, τ13, τ12, τ11, τ10, τ9, τ8, τ7, τ6, τ5, setR_other]
+    rw [h2, h1]; simp [cpAcc]; omega
+  have hB19 : ρB 19 = ρ rP + cpOvLoc (ρ rW) 1 := by
+    have h1 : τ7 19 = ρ rP + 2 * ρ rW + 2 := by
+      simp only [τ7, τ6, setR_same, hτ5rW]; simp [τ5, setR_same, hτ4z 19 (by decide), hτ4lo rP hP]
+    have h2 : ρB 19 = τ7 19 := by
+      simp [ρB, τ13, τ12, τ11, τ10, τ9, τ8, setR_other]
+    rw [h2, h1]; simp [cpOvLoc]; omega
+  have hB20 : ρB 20 = ρ rP + cpOv (ρ rW) 0 := by
+    have h1 : τ10 20 = ρ rP + ρ rW + 1 := by
+      simp only [τ10, τ9, setR_same, hτ8rW]; simp [τ8, setR_same, hτ7z 20 (by decide), hτ7lo rP hP]
+    have h2 : ρB 20 = τ10 20 := by
+      simp [ρB, τ13, τ12, τ11, setR_other]
+    rw [h2, h1]; simp [cpOv]; omega
+  have hB21 : ρB 21 = ρ rP + cpOv (ρ rW) 1 := by
+    have h1 : τ13 21 = ρ rP + 2 * ρ rW + 3 := by
+      simp only [τ13, τ12, setR_same, hτ11rW]; simp [τ11, setR_same, hτ10z 21 (by decide), hτ10lo rP hP]
+    have h2 : ρB 21 = τ13 21 := by
+      simp [ρB, setR_other]
+    rw [h2, h1]; simp [cpOv]; omega
+  have hB22 : ρB 22 = ρ rE := by
+    simp [ρB, setR_same, hτ13z 22 (by decide), hτ13lo rE hE]
+  -- Part C: reg 23 = p + cpLeOffGeq W e
+  have hB15 : ρB 15 = ρ rW := by rw [hB_lt17 15 (by decide)]; exact hA15
+  have hB16 : ρB 16 = ρ rP + (ρ rE + 1) * (ρ rW + 2) := by rw [hB_lt17 16 (by decide)]; exact hA16
+  have c1 := addCopies_spec (w := w) (16 : Fin 50) 23 26 (by decide) (by decide) (by decide) 1 ρB pos (hBz 26 (by decide))
+  set γ1 := setR ρB 23 (ρB 23 + 1 * ρB 16)
+  have c2 := addCopies_spec (w := w) (15 : Fin 50) 23 26 (by decide) (by decide) (by decide) 1 γ1 pos
+    (by simp [γ1, setR_other, hBz 26 (by decide)])
+  set γ2 := setR γ1 23 (γ1 23 + 1 * γ1 15)
+  have c3 : Runs w (.inc 23) γ2 pos (setR γ2 23 (γ2 23 + 1)) pos 1 [] := ⟨1, Nat.le_refl _, Exec.inc 23 γ2 pos⟩
+  set γ3 := setR γ2 23 (γ2 23 + 1)
+  have c4 := addCopies_spec (w := w) (15 : Fin 50) 24 26 (by decide) (by decide) (by decide) 4 γ3 pos
+    (by simp [γ3, γ2, γ1, setR_other, hBz 26 (by decide)])
+  set γ4 := setR γ3 24 (γ3 24 + 4 * γ3 15)
+  have c5 := addIncs_spec (w := w) (24 : Fin 50) 7 γ4 pos
+  set γ5 := setR γ4 24 (γ4 24 + 7)
+  have hγ5_15 : γ5 15 = ρ rW := by simp [γ5, γ4, γ3, γ2, γ1, setR_other, hB15]
+  have hγ5_24 : γ5 24 = 4 * ρ rW + 7 := by
+    simp [γ5, γ4, γ3, γ2, γ1, setR_same, setR_other, hBz 24 (by decide), hB15]
+  have hγ5_23 : γ5 23 = ρ rP + (ρ rE + 1) * (ρ rW + 2) + ρ rW + 1 := by
+    simp [γ5, γ4, γ3, γ2, γ1, setR_other, setR_same, hBz 23 (by decide), hB16, hB15]
+  have c6 := addMul_spec (w := w) (15 : Fin 50) 24 23 26 27
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    γ5 pos (by simp [γ5, γ4, γ3, γ2, γ1, setR_other, hBz 26 (by decide)])
+    (by simp [γ5, γ4, γ3, γ2, γ1, setR_other, hBz 27 (by decide)])
+  set γ6 := setR γ5 23 (γ5 23 + γ5 15 * γ5 24)
+  have c7 := zeroReg_run (w := w) (24 : Fin 50) γ6 pos
+  set ρS := setR γ6 24 0
+  have hPartC := runs_seq c1 (runs_seq c2 (runs_seq c3 (runs_seq c4 (runs_seq c5 (runs_seq c6 c7)))))
+  simp only [List.nil_append] at hPartC
+  have hγ1_15 : γ1 15 = ρ rW := by simp [γ1, setR_other, hB15]
+  have hγ3_15 : γ3 15 = ρ rW := by simp [γ3, γ2, γ1, setR_other, hB15]
+  have hγ6_24 : γ6 24 = 4 * ρ rW + 7 := by simp [γ6, setR_other, hγ5_24]
+  rw [hB16, hγ1_15, hγ3_15, hγ5_15, hγ5_24, hγ6_24] at hPartC
+  have hAll := runs_seq hPartA (runs_seq hPartB hPartC)
+  simp only [List.nil_append] at hAll
+  have hS_lt23 : ∀ j : Fin 50, j.val < 23 → ρS j = ρB j := fun j hj => by
+    simp only [ρS, γ6, γ5, γ4, γ3, γ2, γ1,
+      setR_ne (by omega : j.val ≠ (24 : Fin 50).val),
+      setR_ne (by omega : j.val ≠ (23 : Fin 50).val)]
+  have hSlo : ∀ j : Fin 50, j.val < 12 → ρS j = ρ j := fun j hj => by
+    rw [hS_lt23 j (by omega)]; exact hBlo j hj
+  have hSz : ZeroFrom 24 ρS := fun j hj => by
+    by_cases h24 : j = 24
+    · subst h24; simp [ρS, setR_same]
+    have hj24 : j.val ≠ (24 : Fin 50).val := fun e => h24 (Fin.ext e)
+    have hj23 : j.val ≠ (23 : Fin 50).val := by omega
+    simp only [ρS, γ6, γ5, γ4, γ3, γ2, γ1, setR_ne hj24, setR_ne hj23]
+    exact hBz j (by omega)
+  have hS23 : ρS 23 = ρ rP + cpLeOffGeq (ρ rW) (ρ rE) := by
+    have h1 : ρS 23 = ρ rP + (ρ rE + 1) * (ρ rW + 2) + ρ rW + 1 + ρ rW * (4 * ρ rW + 7) := by
+      simp [ρS, γ6, setR_other, setR_same, hγ5_23, hγ5_15, hγ5_24]
+    rw [h1]
+    simp only [cpLeOffGeq, cpChainSize, cappedMulSize, cmStepSize]
+    omega
+  refine ⟨ρS, hSz, hSlo,
+    by rw [hS_lt23 12 (by decide), hB_lt17 12 (by decide)]; exact hA12,
+    by rw [hS_lt23 13 (by decide), hB_lt17 13 (by decide)]; exact hA13,
+    by rw [hS_lt23 14 (by decide), hB_lt17 14 (by decide)]; exact hA14,
+    by rw [hS_lt23 15 (by decide)]; exact hB15,
+    by rw [hS_lt23 16 (by decide)]; exact hB16,
+    by rw [hS_lt23 17 (by decide)]; exact hB17,
+    by rw [hS_lt23 18 (by decide)]; exact hB18,
+    by rw [hS_lt23 19 (by decide)]; exact hB19,
+    by rw [hS_lt23 20 (by decide)]; exact hB20,
+    by rw [hS_lt23 21 (by decide)]; exact hB21,
+    by rw [hS_lt23 22 (by decide)]; exact hB22,
+    hS23, runs_mono ?_ hAll⟩
+  have hmul1 : (ρ rE + 1) * (16 * (ρ rW + 2) + 25) ≤ (ρ rE + 1) * (16 * ρ rW + 60) :=
+    Nat.mul_le_mul_left _ (by omega)
+  have hmul2 : ρ rW * (16 * (4 * ρ rW + 7) + 25) ≤ ρ rW * (64 * ρ rW + 140) :=
+    Nat.mul_le_mul_left _ (by omega)
+  omega
+
+private theorem cpTear49_spec {m : Nat} {w : List OutSym} (ρ ρ0 : Regs 49) (pos : Nat)
+    (hz0 : ZeroFrom 12 ρ0) (hz : ZeroFrom 24 ρ)
+    (hlo : ∀ j : Fin 50, j.val < 12 → ρ j = ρ0 j)
+    (h12 : ρ 12 ≤ m) (h13 : ρ 13 ≤ m) (h14 : ρ 14 ≤ m) (h15 : ρ 15 ≤ m)
+    (h16 : ρ 16 ≤ m) (h17 : ρ 17 ≤ m) (h18 : ρ 18 ≤ m) (h19 : ρ 19 ≤ m)
+    (h20 : ρ 20 ≤ m) (h21 : ρ 21 ≤ m) (h22 : ρ 22 ≤ m) (h23 : ρ 23 ≤ m) :
+    Runs w cpTear49 ρ pos ρ0 pos (72 * m + 30) [] := by
+  have t12 := zeroReg_run (w := w) (12 : Fin 50) ρ pos; set σ12 := setR ρ 12 0
+  have t13 := zeroReg_run (w := w) (13 : Fin 50) σ12 pos; set σ13 := setR σ12 13 0
+  have t14 := zeroReg_run (w := w) (14 : Fin 50) σ13 pos; set σ14 := setR σ13 14 0
+  have t15 := zeroReg_run (w := w) (15 : Fin 50) σ14 pos; set σ15 := setR σ14 15 0
+  have t16 := zeroReg_run (w := w) (16 : Fin 50) σ15 pos; set σ16 := setR σ15 16 0
+  have t17 := zeroReg_run (w := w) (17 : Fin 50) σ16 pos; set σ17 := setR σ16 17 0
+  have t18 := zeroReg_run (w := w) (18 : Fin 50) σ17 pos; set σ18 := setR σ17 18 0
+  have t19 := zeroReg_run (w := w) (19 : Fin 50) σ18 pos; set σ19 := setR σ18 19 0
+  have t20 := zeroReg_run (w := w) (20 : Fin 50) σ19 pos; set σ20 := setR σ19 20 0
+  have t21 := zeroReg_run (w := w) (21 : Fin 50) σ20 pos; set σ21 := setR σ20 21 0
+  have t22 := zeroReg_run (w := w) (22 : Fin 50) σ21 pos; set σ22 := setR σ21 22 0
+  have t23 := zeroReg_run (w := w) (23 : Fin 50) σ22 pos; set σ23 := setR σ22 23 0
+  have hSeq := runs_seq t12 (runs_seq t13 (runs_seq t14 (runs_seq t15 (runs_seq t16
+    (runs_seq t17 (runs_seq t18 (runs_seq t19 (runs_seq t20 (runs_seq t21 (runs_seq t22 t23))))))))))
+  simp only [List.nil_append] at hSeq
+  have hEq : σ23 = ρ0 := by
+    funext j
+    by_cases hj : j.val < 12
+    · simp only [σ23, σ22, σ21, σ20, σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12,
+        setR_ne (by omega : j.val ≠ (23 : Fin 50).val), setR_ne (by omega : j.val ≠ (22 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (21 : Fin 50).val), setR_ne (by omega : j.val ≠ (20 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (19 : Fin 50).val), setR_ne (by omega : j.val ≠ (18 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (17 : Fin 50).val), setR_ne (by omega : j.val ≠ (16 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (15 : Fin 50).val), setR_ne (by omega : j.val ≠ (14 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (13 : Fin 50).val), setR_ne (by omega : j.val ≠ (12 : Fin 50).val)]
+      exact hlo j hj
+    · rw [hz0 j (by omega)]
+      by_cases j23 : j = 23; · subst j23; simp [σ23, setR_same]
+      by_cases j22 : j = 22; · subst j22; simp [σ23, σ22, setR_other, setR_same]
+      by_cases j21 : j = 21; · subst j21; simp [σ23, σ22, σ21, setR_other, setR_same]
+      by_cases j20 : j = 20; · subst j20; simp [σ23, σ22, σ21, σ20, setR_other, setR_same]
+      by_cases j19 : j = 19; · subst j19; simp [σ23, σ22, σ21, σ20, σ19, setR_other, setR_same]
+      by_cases j18 : j = 18; · subst j18; simp [σ23, σ22, σ21, σ20, σ19, σ18, setR_other, setR_same]
+      by_cases j17 : j = 17; · subst j17; simp [σ23, σ22, σ21, σ20, σ19, σ18, σ17, setR_other, setR_same]
+      by_cases j16 : j = 16; · subst j16; simp [σ23, σ22, σ21, σ20, σ19, σ18, σ17, σ16, setR_other, setR_same]
+      by_cases j15 : j = 15; · subst j15; simp [σ23, σ22, σ21, σ20, σ19, σ18, σ17, σ16, σ15, setR_other, setR_same]
+      by_cases j14 : j = 14; · subst j14; simp [σ23, σ22, σ21, σ20, σ19, σ18, σ17, σ16, σ15, σ14, setR_other, setR_same]
+      by_cases j13 : j = 13; · subst j13; simp [σ23, σ22, σ21, σ20, σ19, σ18, σ17, σ16, σ15, σ14, σ13, setR_other, setR_same]
+      by_cases j12 : j = 12; · subst j12; simp [σ23, σ22, σ21, σ20, σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other, setR_same]
+      have hj24 : 24 ≤ j.val := by
+        have hne : ∀ (a : Fin 50), j ≠ a → j.val ≠ a.val := fun a h e => h (Fin.ext e)
+        have := hne 23 j23; have := hne 22 j22; have := hne 21 j21; have := hne 20 j20
+        have := hne 19 j19; have := hne 18 j18; have := hne 17 j17; have := hne 16 j16
+        have := hne 15 j15; have := hne 14 j14; have := hne 13 j13; have := hne 12 j12
+        omega
+      simp only [σ23, σ22, σ21, σ20, σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12,
+        setR_ne (by omega : j.val ≠ (23 : Fin 50).val), setR_ne (by omega : j.val ≠ (22 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (21 : Fin 50).val), setR_ne (by omega : j.val ≠ (20 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (19 : Fin 50).val), setR_ne (by omega : j.val ≠ (18 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (17 : Fin 50).val), setR_ne (by omega : j.val ≠ (16 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (15 : Fin 50).val), setR_ne (by omega : j.val ≠ (14 : Fin 50).val),
+        setR_ne (by omega : j.val ≠ (13 : Fin 50).val), setR_ne (by omega : j.val ≠ (12 : Fin 50).val)]
+      exact hz j hj24
+  rw [hEq] at hSeq
+  have hr13 : σ12 13 = ρ 13 := by simp [σ12, setR_other]
+  have hr14 : σ13 14 = ρ 14 := by simp [σ13, σ12, setR_other]
+  have hr15 : σ14 15 = ρ 15 := by simp [σ14, σ13, σ12, setR_other]
+  have hr16 : σ15 16 = ρ 16 := by simp [σ15, σ14, σ13, σ12, setR_other]
+  have hr17 : σ16 17 = ρ 17 := by simp [σ16, σ15, σ14, σ13, σ12, setR_other]
+  have hr18 : σ17 18 = ρ 18 := by simp [σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  have hr19 : σ18 19 = ρ 19 := by simp [σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  have hr20 : σ19 20 = ρ 20 := by simp [σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  have hr21 : σ20 21 = ρ 21 := by simp [σ20, σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  have hr22 : σ21 22 = ρ 22 := by simp [σ21, σ20, σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  have hr23 : σ22 23 = ρ 23 := by simp [σ22, σ21, σ20, σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  rw [hr13, hr14, hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23] at hSeq
+  exact runs_mono (by omega) hSeq
+
 end PvsBQP.Stage4.RMEmitPrimePower
