@@ -1,5 +1,5 @@
 -- Verified partial slice: Sections 0-2b (size/palindrome helpers, Or2, CmStep, CappedMulClean, liftStmt/call25On49).
--- Next residual: cappedPowLeG, nthRootCleanG, ppStepWitnessG, and primePowerWitnessG emitters.
+-- Next residual: ppStepWitnessG and primePowerWitnessG emitters.
 
 /-
   Stage4RMEmitPrimePower.lean — Stage 4: Tiered RM Emitters and `PUniformQuantum` for
@@ -2294,5 +2294,97 @@ private def emitCappedPowLeAt (rTb rNb rOut rW rE rP : Fin 50) : Stmt 49 :=
   (.seq (addCopies rE 22 26 1)
   (.seq cpRevLoop49
         cpTear49))))))
+
+/-! ## 4. Stmt 49 emitters: `nthRootCleanG` -/
+
+/- Register bank for `nthRootCleanG` (stub layout; nested `emitCappedPowLeAt` uses 12..37
+   internally, so a later correctness pass may lift to a wider machine):
+   38 = Nb, 39 = Rb, 40 = W, 41 = e, 42 = p (cur base), 43 = flag base p+W,
+   44 = cappedPowLe scratch base p+2W, 45 = loop counter k, 46 = cur bit p+k,
+   47 = flag wire fl = p+W+k, 48 = tmp, 49 = tmp. -/
+
+/-- Copy Nb, Rb, W, e, p into working regs 38..42 and compute flag base, cp scratch, k := W. -/
+private def nrSetup49 (rNb rRb rW rE rP : Fin 50) : Stmt 49 :=
+  .seq (addCopies rNb 38 48 1)
+  (.seq (addCopies rRb 39 48 1)
+  (.seq (addCopies rW 40 48 1)
+  (.seq (addCopies rE 41 48 1)
+  (.seq (addCopies rP 42 48 1)
+  (.seq (addCopies 42 43 48 1)
+  (.seq (addCopies 40 43 48 1)
+  (.seq (addCopies 42 44 48 1)
+  (.seq (addCopies 40 44 48 2)
+        (addCopies 40 45 48 1)))))))))
+
+/-- Compute live wires for step k+1: cur bit 46 := p + k = 42 + (45 - 1),
+    flag 47 := fl = p + W + k = 43 + (45 - 1). -/
+private def nrLivePtrs49 : Stmt 49 :=
+  .seq (addCopies 42 46 48 1)
+  (.seq (addCopies 45 46 48 1)
+  (.seq (.dec 46)
+  (.seq (addCopies 43 47 48 1)
+  (.seq (addCopies 45 47 48 1)
+        (.dec 47)))))
+
+/-- One forward binary-search step: `.x (p+k)`; `cappedPowLeG` with Tb = cur base,
+    out = fl; then `.x fl`, `.cx fl (p+k)`, `.x fl`; dec k. -/
+private def nrFwdStep49 : Stmt 49 :=
+  .seq nrLivePtrs49
+  (.seq (call25On49 (emitXOff 46 0))
+  (.seq (emitCappedPowLeAt 42 38 47 40 41 44)
+  (.seq (call25On49 (emitXOff 47 0))
+  (.seq (call25On49 (emitCXOff 47 46 0 0))
+  (.seq (call25On49 (emitXOff 47 0))
+  (.seq (.dec 45)
+        (.seq (zeroReg 46) (zeroReg 47))))))))
+
+/-- Forward `nrFwdG` emitter: while k ≠ 0 do fwd step. -/
+private def nrFwdLoop49 : Stmt 49 :=
+  .whileNZ 45 (.seq nrFwdStep49 .skip)
+
+/-- Midpiece: `copyG p Rb W`; counter 45 := W. -/
+private def nrMid49 : Stmt 49 :=
+  .seq (addCopies 40 45 48 1)
+  (.seq (emitCopyG 45 42 39 46 47 48 49)
+        (addCopies 40 45 48 1))
+
+/-- One reverse binary-search step (Bennett reverse of `nrFwdStep49`): inc k to k+1,
+    then `.x fl`, `.cx fl (p+k)`, `.x fl`; `(cappedPowLeG).reverse`; `.x (p+k)`. -/
+private def nrRevStep49 : Stmt 49 :=
+  .seq (.inc 45)
+  (.seq nrLivePtrs49
+  (.seq (call25On49 (emitXOff 47 0))
+  (.seq (call25On49 (emitCXOff 47 46 0 0))
+  (.seq (call25On49 (emitXOff 47 0))
+  (.seq (emitCappedPowLeAt 42 38 47 40 41 44)
+  (.seq (call25On49 (emitXOff 46 0))
+        (.seq (zeroReg 46) (zeroReg 47))))))))
+
+/-- Reverse `nrFwdG` emitter: while k ≠ W do reverse step. -/
+private def nrRevLoop49 : Stmt 49 :=
+  .whileNZ 45 (.seq nrRevStep49 .skip)
+
+/-- Zero working registers 38..49 after `emitNthRootCleanAt`. -/
+private def nrTear49 : Stmt 49 :=
+  .seq (zeroReg 38)
+  (.seq (zeroReg 39)
+  (.seq (zeroReg 40)
+  (.seq (zeroReg 41)
+  (.seq (zeroReg 42)
+  (.seq (zeroReg 43)
+  (.seq (zeroReg 44)
+  (.seq (zeroReg 45)
+  (.seq (zeroReg 46)
+  (.seq (zeroReg 47)
+  (.seq (zeroReg 48)
+        (zeroReg 49))))))))))))
+
+/-- Full `nthRootCleanG` emitter (Bennett palindrome): setup; fwd; copy; rev; tear. -/
+private def emitNthRootCleanAt (rNb rRb rW rE rP : Fin 50) : Stmt 49 :=
+  .seq (nrSetup49 rNb rRb rW rE rP)
+  (.seq nrFwdLoop49
+  (.seq nrMid49
+  (.seq nrRevLoop49
+        nrTear49)))
 
 end PvsBQP.Stage4.RMEmitPrimePower
