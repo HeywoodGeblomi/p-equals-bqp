@@ -1131,6 +1131,210 @@ theorem emitEvenOrGcdWitnessAt_spec {m : Nat} {w : List OutSym}
   omega
 
 
+/-- State-preserving reverse `(orAccumG (ρ rF1) (ρ rF2) (ρ rOut)).reverse` emitter (`Stmt 25`, `ZeroFrom 14`). -/
+def emitOrAccumRevAt (rF1 rF2 rOut : Fin 26) : Stmt 25 :=
+  .seq (emitXOff rF2 0)
+  (.seq (emitXOff rF1 0)
+  (.seq (emitCCXOff rF1 rF2 rOut 0 0 0)
+  (.seq (emitXOff rOut 0)
+  (.seq (emitXOff rF2 0)
+        (emitXOff rF1 0)))))
+
+theorem emitOrAccumRevAt_spec {m : Nat} {w : List OutSym}
+    (rF1 rF2 rOut : Fin 26) (h1 : rF1.val < 14) (h2 : rF2.val < 14) (hO : rOut.val < 14)
+    (ρ : Regs 25) (pos : Nat) (hz : ZeroFrom 14 ρ)
+    (h1m : ρ rF1 < m) (h2m : ρ rF2 < m) (hOm : ρ rOut < m)
+    (h1O : ρ rF1 ≠ ρ rOut) (h2O : ρ rF2 ≠ ρ rOut) :
+    Runs w (emitOrAccumRevAt rF1 rF2 rOut) ρ pos ρ pos (1300 * m + 600)
+      (encodeQuantumGates (compile m (orAccumG (ρ rF1) (ρ rF2) (ρ rOut)).reverse)) := by
+  have s1 := emitXOff_spec (m := m) (w := w) rF2 h2 0 ρ pos hz (by omega)
+  have s2 := emitXOff_spec (m := m) (w := w) rF1 h1 0 ρ pos hz (by omega)
+  have s3 := emitCCXOff_spec (m := m) (w := w) rF1 rF2 rOut h1 h2 hO 0 0 0 ρ pos hz
+    (by omega) (by omega) (by omega) (by omega) (by omega)
+  have s4 := emitXOff_spec (m := m) (w := w) rOut hO 0 ρ pos hz (by omega)
+  have s5 := emitXOff_spec (m := m) (w := w) rF2 h2 0 ρ pos hz (by omega)
+  have s6 := emitXOff_spec (m := m) (w := w) rF1 h1 0 ρ pos hz (by omega)
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5 s6))))
+  have hout :
+      encodeQuantumGates (compile m [AG.x (ρ rF2 + 0)]) ++
+      (encodeQuantumGates (compile m [AG.x (ρ rF1 + 0)]) ++
+      (encodeQuantumGates (compile m [AG.ccx (ρ rF1 + 0) (ρ rF2 + 0) (ρ rOut + 0)]) ++
+      (encodeQuantumGates (compile m [AG.x (ρ rOut + 0)]) ++
+      (encodeQuantumGates (compile m [AG.x (ρ rF2 + 0)]) ++
+       encodeQuantumGates (compile m [AG.x (ρ rF1 + 0)]))))) =
+      encodeQuantumGates (compile m (orAccumG (ρ rF1) (ρ rF2) (ρ rOut)).reverse) := by
+    unfold orAccumG
+    simp only [List.reverse_cons, List.reverse_nil, Nat.add_zero, ← encodeQuantumGates_compile_append,
+      List.cons_append, List.nil_append]
+  rw [hout] at hseq
+  exact runs_mono (by omega) hseq
+
+/-- Emit `(orAccumG (ρ rP) (ρ rF2) (ρ rOut)).reverse` using `12, 13, 14` via `shiftStmt 12`. -/
+private def emitEogOrRevPart (rP rF2 rOut : Fin 38) : Stmt 37 :=
+  .seq (addCopies rP 12 26 1)
+  (.seq (addCopies rF2 13 26 1)
+  (.seq (addCopies rOut 14 26 1)
+  (.seq (shiftStmt 12 (emitOrAccumRevAt 0 1 2))
+  (.seq (zeroReg 14)
+  (.seq (zeroReg 13)
+        (zeroReg 12))))))
+
+private theorem emitEogOrRevPart_spec {m : Nat} {w : List OutSym}
+    (rP rF2 rOut : Fin 38) (hP : rP.val < 10) (hF2 : rF2.val < 10) (hOut : rOut.val < 10)
+    (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hPm : ρ rP < m) (hF2m : ρ rF2 < m) (hOm : ρ rOut < m)
+    (hPO : ρ rP ≠ ρ rOut) (hF2O : ρ rF2 ≠ ρ rOut) :
+    Runs w (emitEogOrRevPart rP rF2 rOut) ρ pos ρ pos (1400 * m + 700)
+      (encodeQuantumGates (compile m (orAccumG (ρ rP) (ρ rF2) (ρ rOut)).reverse)) := by
+  have s1 := addCopies_spec (w := w) rP 12 26 (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (by decide) 1 ρ pos (hz 26 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 12 (ρ 12 + 1 * ρ rP) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  have s2 := addCopies_spec (w := w) rF2 13 26 (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (by decide) 1 ρ1 pos
+    (by rw [hρ1, setR38_ne (by decide)]; exact hz 26 (by decide))
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 13 (ρ1 13 + 1 * ρ1 rF2) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have s3 := addCopies_spec (w := w) rOut 14 26 (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (by decide) 1 ρ2 pos
+    (by rw [hρ2, setR38_ne (by decide), hρ1, setR38_ne (by decide)]; exact hz 26 (by decide))
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 14 (ρ2 14 + 1 * ρ2 rOut) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have h1_F2 : ρ1 rF2 = ρ rF2 := by rw [hρ1, setR38_ne (by omega)]
+  have h2_Out : ρ2 rOut = ρ rOut := by rw [hρ2, setR38_ne (by omega), hρ1, setR38_ne (by omega)]
+  have h3_12 : ρ3 12 = ρ rP := by
+    rw [hρ3, setR38_ne (by decide), hρ2, setR38_ne (by decide), hρ1, setR_same, hz 12 (by decide)]; omega
+  have h3_13 : ρ3 13 = ρ rF2 := by
+    rw [hρ3, setR38_ne (by decide), hρ2, setR_same, h1_F2, hρ1, setR38_ne (by decide), hz 13 (by decide)]; omega
+  have h3_14 : ρ3 14 = ρ rOut := by
+    rw [hρ3, setR_same, h2_Out, hρ2, setR38_ne (by decide), hρ1, setR38_ne (by decide), hz 14 (by decide)]; omega
+  let σ3 : Regs 25 := fun i => ρ3 (shiftReg 12 25 i)
+  have hσ3_z : ZeroFrom 14 σ3 := fun i hi => by
+    simp only [σ3, shiftReg]
+    rw [hρ3, setR38_ne (by dsimp; omega), hρ2, setR38_ne (by dsimp; omega), hρ1, setR38_ne (by dsimp; omega)]
+    exact hz ⟨12 + i.val, by omega⟩ (by dsimp; omega)
+  have s4' := emitOrAccumRevAt_spec (m := m) (w := w) 0 1 2 (by decide) (by decide) (by decide) σ3 pos hσ3_z
+    (by show ρ3 12 < m; rw [h3_12]; exact hPm)
+    (by show ρ3 13 < m; rw [h3_13]; exact hF2m)
+    (by show ρ3 14 < m; rw [h3_14]; exact hOm)
+    (by show ρ3 12 ≠ ρ3 14; rw [h3_12, h3_14]; exact hPO)
+    (by show ρ3 13 ≠ ρ3 14; rw [h3_13, h3_14]; exact hF2O)
+  have s4 := runs_shiftStmt_self (d := 12) s4' ρ3 (fun _ => rfl)
+  have h3_eq : (orAccumG (σ3 0) (σ3 1) (σ3 2)).reverse = (orAccumG (ρ rP) (ρ rF2) (ρ rOut)).reverse := by
+    show (orAccumG (ρ3 12) (ρ3 13) (ρ3 14)).reverse = _; rw [h3_12, h3_13, h3_14]
+  rw [h3_eq] at s4
+  have s5 := zeroReg_spec (w := w) (14 : Fin 38) (ρ rOut) ρ3 pos h3_14
+  set ρ4 := setR ρ3 14 0
+  have s6 := zeroReg_spec (w := w) (13 : Fin 38) (ρ rF2) ρ4 pos (by dsimp only [ρ4]; rw [setR38_ne (by decide), h3_13])
+  set ρ5 := setR ρ4 13 0
+  have s7 := zeroReg_spec (w := w) (12 : Fin 38) (ρ rP) ρ5 pos (by dsimp only [ρ5, ρ4]; rw [setR38_ne (by decide), setR38_ne (by decide), h3_12])
+  have hfin : setR ρ5 12 0 = ρ := by
+    funext i
+    by_cases h12 : i = 12
+    · subst h12; rw [setR_same, hz 12 (by decide)]
+    · rw [setR_other _ _ h12]
+      by_cases h13 : i = 13
+      · subst h13; simp [ρ5, setR_same, hz 13 (by decide)]
+      · simp only [ρ5, setR_other _ _ h13]
+        by_cases h14 : i = 14
+        · subst h14; simp [ρ4, setR_same, hz 14 (by decide)]
+        · simp only [ρ4, setR_other _ _ h14, hρ3, hρ2, hρ1, setR_other _ _ h13, setR_other _ _ h12]
+  rw [hfin] at s7
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5 (runs_seq s6 s7)))))
+  simp only [List.nil_append, List.append_nil] at hseq
+  refine runs_mono ?_ hseq
+  rw [h1_F2, h2_Out]
+  omega
+
+/-- State-preserving reverse `(evenOrGcdWitnessG ...).reverse` emitter (`Stmt 37`, Tier 0 = `0..7`, `ZeroFrom 8`). -/
+def emitEvenOrGcdWitnessRevAt (rNb rKb rAb rOut rW rW1 rP : Fin 38) : Stmt 37 :=
+  .seq (emitEogEvenPart rNb rKb rW1 rP)
+  (.seq (eogGcdSetup rW1 rP)
+  (.seq (emitGcdWitnessAt rNb rKb rAb 8 rW rW1 9)
+  (.seq (emitEogOrRevPart rP 8 rOut)
+  (.seq (emitGcdWitnessAt rNb rKb rAb 8 rW rW1 9)
+  (.seq (zeroReg 9)
+  (.seq (zeroReg 8)
+        (emitEogEvenPart rNb rKb rW1 rP)))))))
+
+theorem emitEvenOrGcdWitnessRevAt_spec {m : Nat} {w : List OutSym}
+    (rNb rKb rAb rOut rW rW1 rP : Fin 38)
+    (hNb : rNb.val < 8) (hKb : rKb.val < 8) (hAb : rAb.val < 8) (hOut : rOut.val < 8)
+    (hW : rW.val < 8) (hW1 : rW1.val < 8) (hP : rP.val < 8)
+    (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 8 ρ)
+    (hW1eq : ρ rW1 = ρ rW + 1) (hW2 : 2 ≤ ρ rW)
+    (hNm : ρ rNb + (ρ rW + 1) ≤ m) (hKm : ρ rKb + (ρ rW + 1) ≤ m)
+    (hAm : ρ rAb + (ρ rW + 1) ≤ m) (hPm : ρ rP + evenOrGcdSize (ρ rW) ≤ m) (hOm : ρ rOut < m)
+    (hNP : Out (ρ rNb) (ρ rW + 1) (ρ rP) (evenOrGcdSize (ρ rW)))
+    (hKP : Out (ρ rKb) (ρ rW + 1) (ρ rP) (evenOrGcdSize (ρ rW)))
+    (hAP : Out (ρ rAb) (ρ rW + 1) (ρ rP) (evenOrGcdSize (ρ rW)))
+    (hOP : ρ rOut < ρ rP ∨ ρ rP + evenOrGcdSize (ρ rW) ≤ ρ rOut) :
+    Runs w (emitEvenOrGcdWitnessRevAt rNb rKb rAb rOut rW rW1 rP) ρ pos ρ pos
+      ((ρ rW + 1) * ((ρ rW + 1) * ((ρ rW + 1) * (195072 * m + 33648) + 269120 * m + 132380) +
+        292896 * m + 167200) + 90000 * m + 49000)
+      (encodeQuantumGates (compile m (evenOrGcdWitnessG (ρ rNb) (ρ rKb) (ρ rAb) (ρ rOut) (ρ rW) (ρ rP)).reverse)) := by
+  have heog : evenOrGcdSize (ρ rW) = eogOffGcd (ρ rW) + gcdWitnessSize (ρ rW) := rfl
+  have hoff := eogOffGcd_closed (ρ rW)
+  have s1 := emitEogEvenPart_spec (m := m) (w := w) rNb rKb rW1 rP hNb hKb hW1 hP (ρ rW) ρ pos hz
+    hW1eq hW2 hNm hKm hPm hNP hKP
+  obtain ⟨ρ5, h5_lo, h5_z10, h5_8, h5_9, s2⟩ :=
+    eogGcdSetup_spec (m := m) (w := w) rW1 rP hW1 hP (ρ rW) ρ pos hz hW1eq hPm
+  have s3 := emitGcdWitnessAt_spec (m := m) (w := w) rNb rKb rAb 8 rW rW1 9
+    (by omega) (by omega) (by omega) (by decide) (by omega) (by omega) (by decide) ρ5 pos h5_z10
+    (by rw [h5_lo rW1 hW1, h5_lo rW hW, hW1eq]) (by rw [h5_lo rW hW]; omega)
+    (by rw [h5_lo rNb hNb, h5_lo rW hW]; exact hNm)
+    (by rw [h5_lo rKb hKb, h5_lo rW hW]; exact hKm)
+    (by rw [h5_lo rAb hAb, h5_lo rW hW]; exact hAm)
+    (by rw [h5_9, h5_lo rW hW]; omega)
+    (by rw [h5_8]; omega)
+    (by rw [h5_lo rNb hNb, h5_lo rW hW, h5_9]; unfold Out at hNP ⊢; omega)
+    (by rw [h5_lo rKb hKb, h5_lo rW hW, h5_9]; unfold Out at hKP ⊢; omega)
+    (by rw [h5_lo rAb hAb, h5_lo rW hW, h5_9]; unfold Out at hAP ⊢; omega)
+    (by rw [h5_8, h5_9, h5_lo rW hW]; omega)
+  rw [h5_lo rNb hNb, h5_lo rKb hKb, h5_lo rAb hAb, h5_lo rW hW, h5_8, h5_9] at s3
+  have s4 := emitEogOrRevPart_spec (m := m) (w := w) rP 8 rOut (by omega) (by decide) (by omega) ρ5 pos h5_z10
+    (by rw [h5_lo rP hP]; omega) (by rw [h5_8]; omega) (by rw [h5_lo rOut hOut]; exact hOm)
+    (by rw [h5_lo rP hP, h5_lo rOut hOut]; omega)
+    (by rw [h5_8, h5_lo rOut hOut]; omega)
+  rw [h5_lo rP hP, h5_8, h5_lo rOut hOut] at s4
+  have s5 := s3
+  have s6 := zeroReg_spec (w := w) (9 : Fin 38) (ρ rP + eogOffGcd (ρ rW)) ρ5 pos h5_9
+  set ρ6 := setR ρ5 9 0
+  have s7 := zeroReg_spec (w := w) (8 : Fin 38) (ρ rP + 1) ρ6 pos (by dsimp only [ρ6]; rw [setR38_ne (by decide), h5_8])
+  have hfin : setR ρ6 8 0 = ρ := by
+    funext i
+    by_cases h8 : i = 8
+    · subst h8; rw [setR_same, hz 8 (by decide)]
+    · rw [setR_other _ _ h8]
+      by_cases h9 : i = 9
+      · subst h9; simp [ρ6, setR_same, hz 9 (by decide)]
+      · dsimp only [ρ6]; rw [setR_other _ _ h9]
+        by_cases hlt : i.val < 8
+        · exact h5_lo i hlt
+        · have hi8 : i.val ≠ 8 := fun h => h8 (Fin.ext h)
+          have hi9 : i.val ≠ 9 := fun h => h9 (Fin.ext h)
+          rw [h5_z10 i (by omega), hz i (by omega)]
+  rw [hfin] at s7
+  have s8 := s1
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5 (runs_seq s6 (runs_seq s7 s8))))))
+  simp only [List.nil_append] at hseq
+  have hout :
+      encodeQuantumGates (compile m (evenFactorCheckG (ρ rNb) (ρ rKb) (ρ rP + eogOffF1 (ρ rW)) (ρ rW) (ρ rP + eogOffEven (ρ rW)))) ++
+      (encodeQuantumGates (compile m (gcdWitnessCheckG (ρ rNb) (ρ rKb) (ρ rAb) (ρ rP + 1) (ρ rW) (ρ rP + eogOffGcd (ρ rW)))) ++
+      (encodeQuantumGates (compile m (orAccumG (ρ rP) (ρ rP + 1) (ρ rOut)).reverse) ++
+      (encodeQuantumGates (compile m (gcdWitnessCheckG (ρ rNb) (ρ rKb) (ρ rAb) (ρ rP + 1) (ρ rW) (ρ rP + eogOffGcd (ρ rW)))) ++
+       encodeQuantumGates (compile m (evenFactorCheckG (ρ rNb) (ρ rKb) (ρ rP + eogOffF1 (ρ rW)) (ρ rW) (ρ rP + eogOffEven (ρ rW))))))) =
+      encodeQuantumGates (compile m (evenOrGcdWitnessG (ρ rNb) (ρ rKb) (ρ rAb) (ρ rOut) (ρ rW) (ρ rP)).reverse) := by
+    have hrev1 := gcdWitnessCheckG_reverse (ρ rNb) (ρ rKb) (ρ rAb) (ρ rP + eogOffF2 (ρ rW)) (ρ rW) (ρ rP + eogOffGcd (ρ rW))
+    have hrev2 := evenFactorCheckG_reverse (ρ rNb) (ρ rKb) (ρ rP + eogOffF1 (ρ rW)) (ρ rW) (ρ rP + eogOffEven (ρ rW))
+    have hf1 : ρ rP + eogOffF1 (ρ rW) = ρ rP := by unfold eogOffF1; omega
+    have hf2 : ρ rP + eogOffF2 (ρ rW) = ρ rP + 1 := rfl
+    unfold evenOrGcdWitnessG evenOrGcdFwd
+    simp only [List.reverse_append, List.reverse_reverse, encodeQuantumGates_compile_append,
+      List.append_assoc]
+    rw [hrev1, hrev2, hf1, hf2]
+  rw [hout] at hseq
+  refine runs_mono ?_ hseq
+  have hmain := eog_cost_le (ρ rW + 1) m
+  have hle3 : ρ rP + eogOffGcd (ρ rW) ≤ m := by omega
+  have hle4 : ρ rP + 1 ≤ m := by omega
+  omega
+
+
 /-! ## 5. End-to-end `PUniformQuantum` for `gcdWitnessCheckFamily` and `evenOrGcdWitnessFamily` -/
 
 /-- Generic degree-6 polynomial step bound helper: if `k ≤ K * P` and `m ≤ M * P ^ 3` (`1 ≤ P`),

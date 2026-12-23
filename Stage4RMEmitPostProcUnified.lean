@@ -2317,4 +2317,296 @@ theorem ppuCfSweep61_spec {m : Nat} {w : List OutSym}
   unfold ppuOffWork at hPm
   omega
 
+/-! ## 7. Reverse lifted components: `ppuEvenOrGcdRev61_spec`, `ppuCfSweepRev61_spec` -/
+
+/-- Lifted reverse `emitEvenOrGcdWitnessRevAt` for `(evenOrGcdWitnessG ...).reverse`, flag `f1 = p + 0`, scratch `work = p + 3`.
+    Preserves `0..9` and `ZeroFrom 10`. -/
+private def ppuEvenOrGcdRev61 : Stmt 61 :=
+  .seq (addCopies 0 12 25 1)
+  (.seq (addCopies 1 13 25 1)
+  (.seq (addCopies 2 14 25 1)
+  (.seq (addCopies 9 15 25 1)
+  (.seq (addCopies 6 16 25 1)
+  (.seq (addCopies 7 17 25 1)
+  (.seq (addCopies 9 18 25 1)
+  (.seq (addIncs 18 3)
+  (.seq (call49On61 (shiftStmt 12 (emitEvenOrGcdWitnessRevAt 0 1 2 3 4 5 6)))
+  (.seq (zeroReg 18)
+  (.seq (zeroReg 17)
+  (.seq (zeroReg 16)
+  (.seq (zeroReg 15)
+  (.seq (zeroReg 14)
+  (.seq (zeroReg 13)
+        (zeroReg 12)))))))))))))))
+
+/-- Verified state-preserving spec for `ppuEvenOrGcdRev61` on the `0..9` (`ZeroFrom 10`) frame. -/
+theorem ppuEvenOrGcdRev61_spec {m : Nat} {w : List OutSym}
+    (ρ : Regs 61) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hW1eq : ρ 7 = ρ 6 + 1) (hW2 : 2 ≤ ρ 6)
+    (hNm : ρ 0 + (ρ 6 + 1) ≤ m) (hKm : ρ 1 + (ρ 6 + 1) ≤ m)
+    (hAm : ρ 2 + (ρ 6 + 1) ≤ m)
+    (hPm : (ρ 9 + ppuOffWork) + evenOrGcdSize (ρ 6) ≤ m)
+    (hF1m : ρ 9 + ppuOffF1 < m)
+    (hNP : Out (ρ 0) (ρ 6 + 1) (ρ 9 + ppuOffWork) (evenOrGcdSize (ρ 6)))
+    (hKP : Out (ρ 1) (ρ 6 + 1) (ρ 9 + ppuOffWork) (evenOrGcdSize (ρ 6)))
+    (hAP : Out (ρ 2) (ρ 6 + 1) (ρ 9 + ppuOffWork) (evenOrGcdSize (ρ 6))) :
+    Runs w ppuEvenOrGcdRev61 ρ pos ρ pos
+      ((ρ 6 + 1) * ((ρ 6 + 1) * ((ρ 6 + 1) * (195072 * m + 33648) + 269120 * m + 132380) +
+        292896 * m + 167200) + 90210 * m + 49230)
+      (encodeQuantumGates (compile m
+        (evenOrGcdWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 9 + ppuOffF1) (ρ 6) (ρ 9 + ppuOffWork)).reverse)) := by
+  have h1 := addCopies_spec (w := w) (0 : Fin 62) 12 25 (by decide) (by decide) (by decide) 1 ρ pos (hz 25 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 12 (ρ 12 + 1 * ρ 0) := ⟨_, rfl⟩; rw [← hρ1] at h1
+  have h2 := addCopies_spec (w := w) (1 : Fin 62) 13 25 (by decide) (by decide) (by decide) 1 ρ1 pos
+    (by rw [hρ1, setR62_ne (by decide)]; exact hz 25 (by decide))
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 13 (ρ1 13 + 1 * ρ1 1) := ⟨_, rfl⟩; rw [← hρ2] at h2
+  have h3 := addCopies_spec (w := w) (2 : Fin 62) 14 25 (by decide) (by decide) (by decide) 1 ρ2 pos
+    (by rw [hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]; exact hz 25 (by decide))
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 14 (ρ2 14 + 1 * ρ2 2) := ⟨_, rfl⟩; rw [← hρ3] at h3
+  have h4 := addCopies_spec (w := w) (9 : Fin 62) 15 25 (by decide) (by decide) (by decide) 1 ρ3 pos
+    (by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]; exact hz 25 (by decide))
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 15 (ρ3 15 + 1 * ρ3 9) := ⟨_, rfl⟩; rw [← hρ4] at h4
+  have h5 := addCopies_spec (w := w) (6 : Fin 62) 16 25 (by decide) (by decide) (by decide) 1 ρ4 pos
+    (by rw [hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]; exact hz 25 (by decide))
+  obtain ⟨ρ5, hρ5⟩ : ∃ x, x = setR ρ4 16 (ρ4 16 + 1 * ρ4 6) := ⟨_, rfl⟩; rw [← hρ5] at h5
+  have h6 := addCopies_spec (w := w) (7 : Fin 62) 17 25 (by decide) (by decide) (by decide) 1 ρ5 pos
+    (by rw [hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]; exact hz 25 (by decide))
+  obtain ⟨ρ6, hρ6⟩ : ∃ x, x = setR ρ5 17 (ρ5 17 + 1 * ρ5 7) := ⟨_, rfl⟩; rw [← hρ6] at h6
+  have h7 := addCopies_spec (w := w) (9 : Fin 62) 18 25 (by decide) (by decide) (by decide) 1 ρ6 pos
+    (by rw [hρ6, setR62_ne (by decide), hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]; exact hz 25 (by decide))
+  obtain ⟨ρ7, hρ7⟩ : ∃ x, x = setR ρ6 18 (ρ6 18 + 1 * ρ6 9) := ⟨_, rfl⟩; rw [← hρ7] at h7
+  have h8 := addIncs_spec (w := w) (18 : Fin 62) 3 ρ7 pos
+  obtain ⟨ρ8, hρ8⟩ : ∃ x, x = setR ρ7 18 (ρ7 18 + 3) := ⟨_, rfl⟩; rw [← hρ8] at h8
+  have h1_1 : ρ1 1 = ρ 1 := by rw [hρ1, setR62_ne (by decide)]
+  have h2_2 : ρ2 2 = ρ 2 := by rw [hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_9 : ρ3 9 = ρ 9 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h4_6 : ρ4 6 = ρ 6 := by rw [hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h5_7 : ρ5 7 = ρ 7 := by rw [hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h6_9 : ρ6 9 = ρ 9 := by rw [hρ6, setR62_ne (by decide), hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h8_12 : ρ8 12 = ρ 0 := by
+    rw [hρ8, setR62_ne (by decide), hρ7, setR62_ne (by decide), hρ6, setR62_ne (by decide),
+        hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide),
+        hρ2, setR62_ne (by decide), hρ1, setR_same, hz 12 (by decide)]; omega
+  have h8_13 : ρ8 13 = ρ 1 := by
+    rw [hρ8, setR62_ne (by decide), hρ7, setR62_ne (by decide), hρ6, setR62_ne (by decide),
+        hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide),
+        hρ2, setR_same, h1_1, hρ1, setR62_ne (by decide), hz 13 (by decide)]; omega
+  have h8_14 : ρ8 14 = ρ 2 := by
+    rw [hρ8, setR62_ne (by decide), hρ7, setR62_ne (by decide), hρ6, setR62_ne (by decide),
+        hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR_same, h2_2,
+        hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide), hz 14 (by decide)]; omega
+  have h8_15 : ρ8 15 = ρ 9 := by
+    rw [hρ8, setR62_ne (by decide), hρ7, setR62_ne (by decide), hρ6, setR62_ne (by decide),
+        hρ5, setR62_ne (by decide), hρ4, setR_same, h3_9,
+        hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide), hz 15 (by decide)]; omega
+  have h8_16 : ρ8 16 = ρ 6 := by
+    rw [hρ8, setR62_ne (by decide), hρ7, setR62_ne (by decide), hρ6, setR62_ne (by decide),
+        hρ5, setR_same, h4_6, hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide),
+        hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide), hz 16 (by decide)]; omega
+  have h8_17 : ρ8 17 = ρ 7 := by
+    rw [hρ8, setR62_ne (by decide), hρ7, setR62_ne (by decide), hρ6, setR_same, h5_7,
+        hρ5, setR62_ne (by decide), hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide),
+        hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide), hz 17 (by decide)]; omega
+  have h8_18 : ρ8 18 = ρ 9 + 3 := by
+    rw [hρ8, setR_same, hρ7, setR_same, h6_9, hρ6, setR62_ne (by decide), hρ5, setR62_ne (by decide),
+        hρ4, setR62_ne (by decide), hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide),
+        hρ1, setR62_ne (by decide), hz 18 (by decide)]; omega
+  have h8_z19 : ZeroFrom 19 ρ8 := fun i hi => by
+    rw [hρ8, setR62_ne (by omega), hρ7, setR62_ne (by omega), hρ6, setR62_ne (by omega),
+        hρ5, setR62_ne (by omega), hρ4, setR62_ne (by omega), hρ3, setR62_ne (by omega),
+        hρ2, setR62_ne (by omega), hρ1, setR62_ne (by omega)]
+    exact hz i (by omega)
+  let σ8 : Regs 49 := fun i => ρ8 (liftReg (by decide : 49 ≤ 61) i)
+  let τ8 : Regs 37 := fun i => σ8 (shiftReg 12 37 i)
+  have hτ_0 : τ8 0 = ρ 0 := h8_12
+  have hτ_1 : τ8 1 = ρ 1 := h8_13
+  have hτ_2 : τ8 2 = ρ 2 := h8_14
+  have hτ_3 : τ8 3 = ρ 9 := h8_15
+  have hτ_4 : τ8 4 = ρ 6 := h8_16
+  have hτ_5 : τ8 5 = ρ 7 := h8_17
+  have hτ_6 : τ8 6 = ρ 9 + 3 := h8_18
+  have hτ_z8 : ZeroFrom 8 τ8 := fun i hi => h8_z19 ⟨12 + i.val, by omega⟩ (by show 19 ≤ 12 + i.val; omega)
+  have h9'' := emitEvenOrGcdWitnessRevAt_spec (m := m) (w := w) 0 1 2 3 4 5 6
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    τ8 pos hτ_z8
+    (by rw [hτ_5, hτ_4, hW1eq])
+    (by rw [hτ_4]; exact hW2)
+    (by rw [hτ_0, hτ_4]; exact hNm)
+    (by rw [hτ_1, hτ_4]; exact hKm)
+    (by rw [hτ_2, hτ_4]; exact hAm)
+    (by rw [hτ_6, hτ_4]; exact hPm)
+    (by rw [hτ_3]; unfold ppuOffF1 at hF1m; omega)
+    (by rw [hτ_0, hτ_4, hτ_6]; exact hNP)
+    (by rw [hτ_1, hτ_4, hτ_6]; exact hKP)
+    (by rw [hτ_2, hτ_4, hτ_6]; exact hAP)
+    (by rw [hτ_3, hτ_6]; left; omega)
+  rw [hτ_0, hτ_1, hτ_2, hτ_3, hτ_4, hτ_6] at h9''
+  have h9' := runs_shiftStmt12_self h9''
+  have h9 := runs_liftStmt_self (by decide : 49 ≤ 61) h9' ρ8 (fun _ => rfl)
+  have h10 := zeroReg_spec (w := w) (18 : Fin 62) (ρ 9 + 3) ρ8 pos h8_18
+  obtain ⟨ρ9, hρ9⟩ : ∃ x, x = setR ρ8 18 0 := ⟨_, rfl⟩; rw [← hρ9] at h10
+  have h9_17 : ρ9 17 = ρ 7 := by rw [hρ9, setR62_ne (by decide), h8_17]
+  have h11 := zeroReg_spec (w := w) (17 : Fin 62) (ρ 7) ρ9 pos h9_17
+  obtain ⟨ρ10, hρ10⟩ : ∃ x, x = setR ρ9 17 0 := ⟨_, rfl⟩; rw [← hρ10] at h11
+  have h10_16 : ρ10 16 = ρ 6 := by rw [hρ10, setR62_ne (by decide), hρ9, setR62_ne (by decide), h8_16]
+  have h12 := zeroReg_spec (w := w) (16 : Fin 62) (ρ 6) ρ10 pos h10_16
+  obtain ⟨ρ11, hρ11⟩ : ∃ x, x = setR ρ10 16 0 := ⟨_, rfl⟩; rw [← hρ11] at h12
+  have h11_15 : ρ11 15 = ρ 9 := by rw [hρ11, setR62_ne (by decide), hρ10, setR62_ne (by decide), hρ9, setR62_ne (by decide), h8_15]
+  have h13 := zeroReg_spec (w := w) (15 : Fin 62) (ρ 9) ρ11 pos h11_15
+  obtain ⟨ρ12, hρ12⟩ : ∃ x, x = setR ρ11 15 0 := ⟨_, rfl⟩; rw [← hρ12] at h13
+  have h12_14 : ρ12 14 = ρ 2 := by rw [hρ12, setR62_ne (by decide), hρ11, setR62_ne (by decide), hρ10, setR62_ne (by decide), hρ9, setR62_ne (by decide), h8_14]
+  have h14 := zeroReg_spec (w := w) (14 : Fin 62) (ρ 2) ρ12 pos h12_14
+  obtain ⟨ρ13, hρ13⟩ : ∃ x, x = setR ρ12 14 0 := ⟨_, rfl⟩; rw [← hρ13] at h14
+  have h13_13 : ρ13 13 = ρ 1 := by rw [hρ13, setR62_ne (by decide), hρ12, setR62_ne (by decide), hρ11, setR62_ne (by decide), hρ10, setR62_ne (by decide), hρ9, setR62_ne (by decide), h8_13]
+  have h15 := zeroReg_spec (w := w) (13 : Fin 62) (ρ 1) ρ13 pos h13_13
+  obtain ⟨ρ14, hρ14⟩ : ∃ x, x = setR ρ13 13 0 := ⟨_, rfl⟩; rw [← hρ14] at h15
+  have h14_12 : ρ14 12 = ρ 0 := by rw [hρ14, setR62_ne (by decide), hρ13, setR62_ne (by decide), hρ12, setR62_ne (by decide), hρ11, setR62_ne (by decide), hρ10, setR62_ne (by decide), hρ9, setR62_ne (by decide), h8_12]
+  have h16 := zeroReg_spec (w := w) (12 : Fin 62) (ρ 0) ρ14 pos h14_12
+  have hfin : setR ρ14 12 0 = ρ := by
+    funext j
+    by_cases hj : 12 ≤ j.val ∧ j.val ≤ 18
+    · rcases hj with ⟨hj1, hj2⟩
+      by_cases h12 : j.val = 12
+      · have : j = 12 := Fin.ext h12; subst this; rw [setR_same, hz 12 (by decide)]
+      · by_cases h13 : j.val = 13
+        · have : j = 13 := Fin.ext h13; subst this; rw [setR62_ne (by decide), hρ14, setR_same, hz 13 (by decide)]
+        · by_cases h14 : j.val = 14
+          · have : j = 14 := Fin.ext h14; subst this; rw [setR62_ne (by decide), hρ14, setR62_ne (by decide), hρ13, setR_same, hz 14 (by decide)]
+          · by_cases h15 : j.val = 15
+            · have : j = 15 := Fin.ext h15; subst this; rw [setR62_ne (by decide), hρ14, setR62_ne (by decide), hρ13, setR62_ne (by decide), hρ12, setR_same, hz 15 (by decide)]
+            · by_cases h16 : j.val = 16
+              · have : j = 16 := Fin.ext h16; subst this; rw [setR62_ne (by decide), hρ14, setR62_ne (by decide), hρ13, setR62_ne (by decide), hρ12, setR62_ne (by decide), hρ11, setR_same, hz 16 (by decide)]
+              · by_cases h17 : j.val = 17
+                · have : j = 17 := Fin.ext h17; subst this; rw [setR62_ne (by decide), hρ14, setR62_ne (by decide), hρ13, setR62_ne (by decide), hρ12, setR62_ne (by decide), hρ11, setR62_ne (by decide), hρ10, setR_same, hz 17 (by decide)]
+                · have h18 : j.val = 18 := by omega
+                  have : j = 18 := Fin.ext h18; subst this; rw [setR62_ne (by decide), hρ14, setR62_ne (by decide), hρ13, setR62_ne (by decide), hρ12, setR62_ne (by decide), hρ11, setR62_ne (by decide), hρ10, setR62_ne (by decide), hρ9, setR_same, hz 18 (by decide)]
+    · have hne : ∀ k : Nat, 12 ≤ k → k ≤ 18 → k ≠ j.val := fun k hk1 hk2 heq => hj ⟨heq ▸ hk1, heq ▸ hk2⟩
+      rw [setR62_ne (hne 12 (by decide) (by decide)), hρ14,
+          setR62_ne (hne 13 (by decide) (by decide)), hρ13,
+          setR62_ne (hne 14 (by decide) (by decide)), hρ12,
+          setR62_ne (hne 15 (by decide) (by decide)), hρ11,
+          setR62_ne (hne 16 (by decide) (by decide)), hρ10,
+          setR62_ne (hne 17 (by decide) (by decide)), hρ9,
+          setR62_ne (hne 18 (by decide) (by decide)), hρ8,
+          setR62_ne (hne 18 (by decide) (by decide)), hρ7,
+          setR62_ne (hne 18 (by decide) (by decide)), hρ6,
+          setR62_ne (hne 17 (by decide) (by decide)), hρ5,
+          setR62_ne (hne 16 (by decide) (by decide)), hρ4,
+          setR62_ne (hne 15 (by decide) (by decide)), hρ3,
+          setR62_ne (hne 14 (by decide) (by decide)), hρ2,
+          setR62_ne (hne 13 (by decide) (by decide)), hρ1,
+          setR62_ne (hne 12 (by decide) (by decide))]
+  rw [hfin] at h16
+  have hseq := runs_seq h1 (runs_seq h2 (runs_seq h3 (runs_seq h4 (runs_seq h5 (runs_seq h6
+    (runs_seq h7 (runs_seq h8 (runs_seq h9 (runs_seq h10 (runs_seq h11 (runs_seq h12
+    (runs_seq h13 (runs_seq h14 (runs_seq h15 h16))))))))))))))
+  simp only [List.nil_append, List.append_nil] at hseq
+  have hout :
+      encodeQuantumGates (compile m (evenOrGcdWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 9) (ρ 6) (ρ 9 + 3)).reverse) =
+      encodeQuantumGates (compile m (evenOrGcdWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 9 + ppuOffF1) (ρ 6) (ρ 9 + ppuOffWork)).reverse) := by
+    unfold ppuOffF1 ppuOffWork; simp only [Nat.add_zero]
+  rw [hout] at hseq
+  unfold ppuEvenOrGcdRev61 call49On61
+  refine runs_mono ?_ hseq
+  rw [h1_1, h2_2, h3_9, h4_6, h5_7, h6_9]
+  have hPm' : ρ 9 + 3 ≤ m := by unfold ppuOffWork at hPm; omega
+  exact ppuEog_cost_le _ m _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+
+/-- Reverse `emitCfSweepWitnessRevAt` for `(cfSweepWitnessG ...).reverse`, flag `f3 = p + 2`, scratch `work = p + 3`.
+    Preserves `0..9` and `ZeroFrom 10`. -/
+private def ppuCfSweepRev61 : Stmt 61 :=
+  .seq (addCopies 9 10 15 1)
+  (.seq (addIncs 10 3)
+  (.seq (addIncs 9 2)
+  (.seq (emitCfSweepWitnessRevAt 0 1 2 3 4 9 6 7 8 10)
+  (.seq (zeroReg 10)
+  (.seq (.dec 9)
+        (.dec 9))))))
+
+/-- Verified state-preserving spec for `ppuCfSweepRev61` on the `0..9` (`ZeroFrom 10`) frame. -/
+theorem ppuCfSweepRev61_spec {m : Nat} {w : List OutSym}
+    (ρ : Regs 61) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hW1eq : ρ 7 = ρ 6 + 1) (hWpos : 1 ≤ ρ 6) (hTpos : 1 ≤ ρ 8)
+    (hNm : ρ 0 + (ρ 6 + 1) ≤ m) (hKm : ρ 1 + (ρ 6 + 1) ≤ m) (hAm : ρ 2 + (ρ 6 + 1) ≤ m)
+    (hCm : ρ 3 + (ρ 6 + 1) ≤ m) (hQm : ρ 4 + (ρ 6 + 1) ≤ m)
+    (hF3m : ρ 9 + ppuOffF3 < m)
+    (hPm : (ρ 9 + ppuOffWork) + cfSweepSize (ρ 6) (ρ 8) ≤ m) (hTm : ρ 8 ≤ m)
+    (hNP : Out (ρ 0) (ρ 6 + 1) (ρ 9 + ppuOffWork) (cfSweepSize (ρ 6) (ρ 8)))
+    (hKP : Out (ρ 1) (ρ 6 + 1) (ρ 9 + ppuOffWork) (cfSweepSize (ρ 6) (ρ 8)))
+    (hAP : Out (ρ 2) (ρ 6 + 1) (ρ 9 + ppuOffWork) (cfSweepSize (ρ 6) (ρ 8)))
+    (hCP : Out (ρ 3) (ρ 6 + 1) (ρ 9 + ppuOffWork) (cfSweepSize (ρ 6) (ρ 8)))
+    (hQP : Out (ρ 4) (ρ 6 + 1) (ρ 9 + ppuOffWork) (cfSweepSize (ρ 6) (ρ 8))) :
+    Runs w ppuCfSweepRev61 ρ pos ρ pos
+      (ρ 8 * (2 * cfStepCost (ρ 6) (ρ 8) m + 768 * m + 170) + 2550 * m + 1450)
+      (encodeQuantumGates (compile m
+        (cfSweepWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 3) (ρ 4) (ρ 9 + ppuOffF3) (ρ 6) (ρ 8) (ρ 9 + ppuOffWork)).reverse)) := by
+  have h1 := addCopies_spec (w := w) (9 : Fin 62) 10 15 (by decide) (by decide) (by decide) 1 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 10 (ρ 10 + 1 * ρ 9) := ⟨_, rfl⟩; rw [← hρ1] at h1
+  have h2 := addIncs_spec (w := w) (10 : Fin 62) 3 ρ1 pos
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 10 (ρ1 10 + 3) := ⟨_, rfl⟩; rw [← hρ2] at h2
+  have h3 := addIncs_spec (w := w) (9 : Fin 62) 2 ρ2 pos
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 9 (ρ2 9 + 2) := ⟨_, rfl⟩; rw [← hρ3] at h3
+  have h3_0 : ρ3 0 = ρ 0 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_1 : ρ3 1 = ρ 1 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_2 : ρ3 2 = ρ 2 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_3 : ρ3 3 = ρ 3 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_4 : ρ3 4 = ρ 4 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_6 : ρ3 6 = ρ 6 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_7 : ρ3 7 = ρ 7 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_8 : ρ3 8 = ρ 8 := by rw [hρ3, setR62_ne (by decide), hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_9 : ρ3 9 = ρ 9 + 2 := by
+    rw [hρ3, setR_same, hρ2, setR62_ne (by decide), hρ1, setR62_ne (by decide)]
+  have h3_10 : ρ3 10 = ρ 9 + 3 := by
+    rw [hρ3, setR62_ne (by decide), hρ2, setR_same, hρ1, setR_same, hz 10 (by decide)]; omega
+  have h3_z11 : ZeroFrom 11 ρ3 := fun i hi => by
+    rw [hρ3, setR62_ne (by omega), hρ2, setR62_ne (by omega), hρ1, setR62_ne (by omega)]
+    exact hz i (by omega)
+  have h4 := emitCfSweepWitnessRevAt_spec (m := m) (w := w) 0 1 2 3 4 9 6 7 8 10
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    ρ3 pos h3_z11
+    (by rw [h3_7, h3_6, hW1eq]) (by rw [h3_6]; exact hWpos) (by rw [h3_8]; exact hTpos)
+    (by rw [h3_0, h3_6]; exact hNm) (by rw [h3_1, h3_6]; exact hKm) (by rw [h3_2, h3_6]; exact hAm)
+    (by rw [h3_3, h3_6]; exact hCm) (by rw [h3_4, h3_6]; exact hQm)
+    (by rw [h3_9]; exact hF3m)
+    (by rw [h3_10, h3_6, h3_8]; exact hPm) (by rw [h3_8]; exact hTm)
+    (by rw [h3_0, h3_6, h3_8, h3_10]; exact hNP)
+    (by rw [h3_1, h3_6, h3_8, h3_10]; exact hKP)
+    (by rw [h3_2, h3_6, h3_8, h3_10]; exact hAP)
+    (by rw [h3_3, h3_6, h3_8, h3_10]; exact hCP)
+    (by rw [h3_4, h3_6, h3_8, h3_10]; exact hQP)
+    (by rw [h3_9, h3_10]; left; omega)
+  rw [h3_0, h3_1, h3_2, h3_3, h3_4, h3_6, h3_8, h3_9, h3_10] at h4
+  have h5 := zeroReg_spec (w := w) (10 : Fin 62) (ρ 9 + 3) ρ3 pos h3_10
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 10 0 := ⟨_, rfl⟩; rw [← hρ4] at h5
+  have h6 : Runs w (.dec (9 : Fin 62)) ρ4 pos (setR ρ4 9 (ρ4 9 - 1)) pos 2 [] :=
+    ⟨2, Nat.le_refl _, Exec.dec 9 ρ4 pos⟩
+  obtain ⟨ρ5, hρ5⟩ : ∃ x, x = setR ρ4 9 (ρ4 9 - 1) := ⟨_, rfl⟩; rw [← hρ5] at h6
+  have h7 : Runs w (.dec (9 : Fin 62)) ρ5 pos (setR ρ5 9 (ρ5 9 - 1)) pos 2 [] :=
+    ⟨2, Nat.le_refl _, Exec.dec 9 ρ5 pos⟩
+  have hfin : setR ρ5 9 (ρ5 9 - 1) = ρ := by
+    funext j
+    by_cases hj9 : j.val = 9
+    · have : j = 9 := Fin.ext hj9; subst this
+      rw [setR_same, hρ5, setR_same, hρ4, setR62_ne (by decide), h3_9]; omega
+    · by_cases hj10 : j.val = 10
+      · have : j = 10 := Fin.ext hj10; subst this
+        rw [setR62_ne (by decide), hρ5, setR62_ne (by decide), hρ4, setR_same, hz 10 (by decide)]
+      · rw [setR62_ne (by omega), hρ5, setR62_ne (by omega), hρ4, setR62_ne (by omega),
+            hρ3, setR62_ne (by omega), hρ2, setR62_ne (by omega), hρ1, setR62_ne (by omega)]
+  rw [hfin] at h7
+  have hseq := runs_seq h1 (runs_seq h2 (runs_seq h3 (runs_seq h4 (runs_seq h5 (runs_seq h6 h7)))))
+  simp only [List.nil_append, List.append_nil] at hseq
+  have hout :
+      encodeQuantumGates (compile m (cfSweepWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 3) (ρ 4) (ρ 9 + 2) (ρ 6) (ρ 8) (ρ 9 + 3)).reverse) =
+      encodeQuantumGates (compile m (cfSweepWitnessG (ρ 0) (ρ 1) (ρ 2) (ρ 3) (ρ 4) (ρ 9 + ppuOffF3) (ρ 6) (ρ 8) (ρ 9 + ppuOffWork)).reverse) := rfl
+  rw [hout] at hseq
+  unfold ppuCfSweepRev61
+  refine runs_mono ?_ hseq
+  unfold ppuOffWork at hPm
+  omega
+
+
 end PvsBQP.Stage4.RMEmitPostProcUnified
