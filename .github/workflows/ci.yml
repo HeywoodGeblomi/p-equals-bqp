@@ -1,14 +1,15 @@
 # Lightweight CI for HeywoodGeblomi/p-equals-bqp, branch stage4-modexp.
 #
 # 1. Builds the key Stage 4 targets (NOT bare `lake build`).
-#    `defaultTargets` in lakefile.toml lists 55 of the 90 [[lean_lib]] entries and
-#    omits 35 newer Stage 4 libraries, including Stage4KRun, Stage4PolySize,
-#    Stage4PostProcUnifiedAG, Stage4RMEmitPrimePower, Stage4RMEmitPostProcUnified
-#    and Stage4BaseSelectNA.  A bare `lake build` would therefore NOT build or
-#    check the Stage 4 headline results, so the targets are named explicitly.
-#    Building these two targets pulls in their whole import closure (the RM
-#    emitter chain, the AG post-processing modules, and the Kitaev / base-select
-#    chain), which covers every theorem checked in step 2.
+#    `defaultTargets` in lakefile.toml lists 55 of the 90+ [[lean_lib]] entries and
+#    omits newer Stage 4 libraries, including Stage4KRun, Stage4PolySize,
+#    Stage4PostProcUnifiedAG, Stage4RMEmitPrimePower, Stage4RMEmitPostProcUnified,
+#    Stage4BaseSelectNA, and Stage4WidthSweep.  A bare `lake build` would therefore
+#    NOT build or check the Stage 4 headline results, so the targets are named
+#    explicitly.  Building these targets pulls in their whole import closure
+#    (the RM emitter chain, the AG post-processing modules, the Kitaev /
+#    base-select chain, and the n-indexed width-sweep wrapper), which covers
+#    every theorem checked in step 2.
 # 2. Axiom check: every key Stage 4 theorem depends only on axioms within
 #    {propext, Classical.choice, Quot.sound}  (scripts/check_axioms.py).
 # 3. Zero sorry / admit / native_decide in code across all root *.lean files
@@ -17,8 +18,9 @@
 # Dependencies: lakefile.toml has no `require` entries (no external packages),
 # and lake-manifest.json is not committed (it is untracked locally and is never
 # added).  On CI runners the manifest is therefore absent; Lake regenerates an
-# empty-package manifest from lakefile.toml.  The cache key hashes
-# lake-manifest.json only if it is present.
+# empty-package manifest from lakefile.toml.  The cache key puts lean-toolchain
+# first so adding a new [[lean_lib]] entry to lakefile.toml still restores the
+# warm .lake cache from the same Lean toolchain via the second restore-key.
 
 name: CI
 
@@ -49,9 +51,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .lake
-          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}
           restore-keys: |
-            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lakefile.toml', 'lake-manifest.json') }}-
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-
 
       - name: Install elan (toolchain from lean-toolchain)
         run: |
@@ -66,7 +69,7 @@ jobs:
           lake --version
 
       - name: Build key Stage 4 targets
-        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep
 
       - name: Axiom check
         run: python3 scripts/check_axioms.py

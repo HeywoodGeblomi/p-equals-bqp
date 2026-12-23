@@ -32,6 +32,7 @@ ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 IMPORTS = [
     "Stage4RMEmitPostProcUnified",  # transitively imports Stage4RMEmitPrimePower and Stage4PostProcUnifiedAG
     "Stage4BaseSelectNA",           # transitively imports Stage4PolySize, Stage4KRun, Stage4BaseSelect
+    "Stage4WidthSweep",             # transitively imports Stage4BaseSelectNA
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -39,6 +40,7 @@ PP = "PvsBQP.Stage4.RMEmitPrimePower."
 AG = "PvsBQP.Stage4.PostProcUnifiedAG."
 AR = "PvsBQP.Stage4.Arith."
 NA = "PvsBQP.Stage4.BaseSelectNA."
+WS = "PvsBQP.Stage4.WidthSweep."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -63,6 +65,18 @@ THEOREMS = [
     NA + "kRunCircuitNA_length_poly",
     NA + "baseSelectCircuitNA_countH",
     NA + "kRunCircuitNA_countH",
+    WS + "ne_two_pow_of_coprime_factors",
+    WS + "tight_params",
+    WS + "tight_width_mem_candWidths",
+    WS + "sweepS_spec",
+    WS + "sweepStateFrom_eq_tensor",
+    WS + "margWeightFrom_sweepState",
+    WS + "widthSweepLaw_eq_kJointLawNA",
+    WS + "widthSweepCircuit_factoring_ge_two_thirds",
+    WS + "widthSweepCircuit_factoring_ge_two_thirds_pairBits",
+    WS + "widthSweepWires_poly",
+    WS + "widthSweepCircuit_length_poly",
+    WS + "widthSweepCircuit_countH",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
