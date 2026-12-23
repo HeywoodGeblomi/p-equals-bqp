@@ -274,3 +274,6 @@ name = "Stage4BaseSelectNA"
 
 [[lean_lib]]
 name = "Stage4WidthSweep"
+
+[[lean_lib]]
+name = "Stage4KitaevDecodeAG"
