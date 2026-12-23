@@ -2256,4 +2256,43 @@ private def cpFwdLoop49 : Stmt 49 :=
   .seq (call25On49 (emitXOff 5 0))
   (.whileNZ 22 (.seq cpFwdStep49 (.dec 22)))
 
+/-- Retreat live cpAcc/cpOv pointers by `W+2` (scratch 24 must be 0). -/
+private def cpRetreatPtrs49 : Stmt 49 :=
+  .seq (subIncs 21 2) (.seq (subCopies 15 21 24 1)
+  (.seq (subIncs 20 2) (.seq (subCopies 15 20 24 1)
+  (.seq (subIncs 19 2) (.seq (subCopies 15 19 24 1)
+  (.seq (subIncs 18 2) (.seq (subCopies 15 18 24 1)
+  (.seq (subIncs 17 2) (subCopies 15 17 24 1)))))))))
+
+/-- One reverse power-chain step: retreat pointers + ov-OR rev + mul rev. -/
+private def cpRevStep49 : Stmt 49 :=
+  .seq cpRetreatPtrs49
+  (.seq (call25On49 (emitOr2RevAt 8 7 9))
+        (shiftStmt 12 (emitCappedMulCleanAt true 5 0 6 7 3 4)))
+
+/-- Reverse `cpLoopG` emitter: while e≠0 do rev-step and dec e, then unseed `.x p`. -/
+private def cpRevLoop49 : Stmt 49 :=
+  .seq (.whileNZ 22 (.seq cpRevStep49 (.dec 22)))
+       (call25On49 (emitXOff 5 0))
+
+/-- Midpiece after fwd loop: geq + cx + x + ccx (cappedPowLeG middle).
+    Mapping (Stmt25 via call25On49 = shift 12): Nb=1, AccE=5, W=3, geqP=11, ovE=9, notOv=10, out=2. -/
+private def cpMid49 : Stmt 49 :=
+  .seq (call25On49 (emitGeqAt 1 5 3 11))
+  (.seq (call25On49 (emitCXOff 9 10 0 0))
+  (.seq (call25On49 (emitXOff 10 0))
+        (call25On49 (emitCCXOff 10 11 2 0 0 0))))
+
+/-- Full `cappedPowLeG` emitter (palindrome): setup; fwd; restore e; mid; restore e; rev; tear.
+    After cpFwdLoop49, reg 22 is 0; restore e from rE before mid/rev. -/
+private def emitCappedPowLeAt (rTb rNb rOut rW rE rP : Fin 50) : Stmt 49 :=
+  .seq (cpSetup49 rTb rNb rOut rW rE rP)
+  (.seq cpFwdLoop49
+  (.seq (addCopies rE 22 26 1)
+  (.seq cpMid49
+  (.seq (zeroReg 22)
+  (.seq (addCopies rE 22 26 1)
+  (.seq cpRevLoop49
+        cpTear49))))))
+
 end PvsBQP.Stage4.RMEmitPrimePower
