@@ -2245,16 +2245,327 @@ private def cpAdvancePtrs49 : Stmt 49 :=
   (.seq (addCopies 15 20 24 1) (.seq (addIncs 20 2)
   (.seq (addCopies 15 21 24 1) (addIncs 21 2)))))))))
 
+private theorem cpAdvancePtrs49_spec {w : List OutSym} (W : Nat) (ρ : Regs 49) (pos : Nat)
+    (h15 : ρ 15 = W) (h24 : ρ 24 = 0) :
+    Runs w cpAdvancePtrs49 ρ pos
+      (setR (setR (setR (setR (setR ρ 17 (ρ 17 + (W + 2)))
+        18 (ρ 18 + (W + 2))) 19 (ρ 19 + (W + 2))) 20 (ρ 20 + (W + 2))) 21 (ρ 21 + (W + 2)))
+      pos (80 * W + 80) [] := by
+  have a1 := addCopies_spec (w := w) (15 : Fin 50) 17 24 (by decide) (by decide) (by decide) 1 ρ pos h24
+  set σ1 := setR ρ 17 (ρ 17 + 1 * ρ 15)
+  have b1 := addIncs_spec (w := w) (17 : Fin 50) 2 σ1 pos
+  set τ1 := setR σ1 17 (σ1 17 + 2)
+  have hτ1 : τ1 = setR ρ 17 (ρ 17 + (W + 2)) := by
+    funext j; by_cases hj : j = 17
+    · subst hj; simp [τ1, σ1, setR_same, h15]; omega
+    · simp [τ1, σ1, setR_other _ _ hj]
+  rw [hτ1] at b1
+  set ρ1 := setR ρ 17 (ρ 17 + (W + 2))
+  have a2 := addCopies_spec (w := w) (15 : Fin 50) 18 24 (by decide) (by decide) (by decide) 1 ρ1 pos (by simp [ρ1, setR_other, h24])
+  set σ2 := setR ρ1 18 (ρ1 18 + 1 * ρ1 15)
+  have b2 := addIncs_spec (w := w) (18 : Fin 50) 2 σ2 pos
+  set τ2 := setR σ2 18 (σ2 18 + 2)
+  have hτ2 : τ2 = setR ρ1 18 (ρ 18 + (W + 2)) := by
+    funext j; by_cases hj : j = 18
+    · subst hj; simp [τ2, σ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ2, σ2, setR_other _ _ hj]
+  rw [hτ2] at b2
+  set ρ2 := setR ρ1 18 (ρ 18 + (W + 2))
+  have a3 := addCopies_spec (w := w) (15 : Fin 50) 19 24 (by decide) (by decide) (by decide) 1 ρ2 pos (by simp [ρ2, ρ1, setR_other, h24])
+  set σ3 := setR ρ2 19 (ρ2 19 + 1 * ρ2 15)
+  have b3 := addIncs_spec (w := w) (19 : Fin 50) 2 σ3 pos
+  set τ3 := setR σ3 19 (σ3 19 + 2)
+  have hτ3 : τ3 = setR ρ2 19 (ρ 19 + (W + 2)) := by
+    funext j; by_cases hj : j = 19
+    · subst hj; simp [τ3, σ3, ρ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ3, σ3, setR_other _ _ hj]
+  rw [hτ3] at b3
+  set ρ3 := setR ρ2 19 (ρ 19 + (W + 2))
+  have a4 := addCopies_spec (w := w) (15 : Fin 50) 20 24 (by decide) (by decide) (by decide) 1 ρ3 pos (by simp [ρ3, ρ2, ρ1, setR_other, h24])
+  set σ4 := setR ρ3 20 (ρ3 20 + 1 * ρ3 15)
+  have b4 := addIncs_spec (w := w) (20 : Fin 50) 2 σ4 pos
+  set τ4 := setR σ4 20 (σ4 20 + 2)
+  have hτ4 : τ4 = setR ρ3 20 (ρ 20 + (W + 2)) := by
+    funext j; by_cases hj : j = 20
+    · subst hj; simp [τ4, σ4, ρ3, ρ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ4, σ4, setR_other _ _ hj]
+  rw [hτ4] at b4
+  set ρ4 := setR ρ3 20 (ρ 20 + (W + 2))
+  have a5 := addCopies_spec (w := w) (15 : Fin 50) 21 24 (by decide) (by decide) (by decide) 1 ρ4 pos (by simp [ρ4, ρ3, ρ2, ρ1, setR_other, h24])
+  set σ5 := setR ρ4 21 (ρ4 21 + 1 * ρ4 15)
+  have b5 := addIncs_spec (w := w) (21 : Fin 50) 2 σ5 pos
+  set τ5 := setR σ5 21 (σ5 21 + 2)
+  have hτ5 : τ5 = setR ρ4 21 (ρ 21 + (W + 2)) := by
+    funext j; by_cases hj : j = 21
+    · subst hj; simp [τ5, σ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ5, σ5, setR_other _ _ hj]
+  rw [hτ5] at b5
+  have hseq := runs_seq a1 (runs_seq b1 (runs_seq a2 (runs_seq b2 (runs_seq a3 (runs_seq b3
+    (runs_seq a4 (runs_seq b4 (runs_seq a5 b5))))))))
+  simp only [List.nil_append] at hseq
+  have h15_1 : ρ1 15 = W := by simp [ρ1, setR_other, h15]
+  have h15_2 : ρ2 15 = W := by simp [ρ2, ρ1, setR_other, h15]
+  have h15_3 : ρ3 15 = W := by simp [ρ3, ρ2, ρ1, setR_other, h15]
+  have h15_4 : ρ4 15 = W := by simp [ρ4, ρ3, ρ2, ρ1, setR_other, h15]
+  rw [h15, h15_1, h15_2, h15_3, h15_4] at hseq
+  exact runs_mono (by omega) hseq
+
 /-- One forward power-chain step: mul + ov-OR + advance pointers. -/
 private def cpFwdStep49 : Stmt 49 :=
   .seq (shiftStmt 12 (emitCappedMulCleanAt false 5 0 6 7 3 4))
   (.seq (call25On49 (emitOr2At 8 7 9))
         cpAdvancePtrs49)
 
+private theorem cpFwdStep49_spec {m : Nat} {w : List OutSym}
+    (Tb W p e j : Nat) (ρ : Regs 49) (pos : Nat)
+    (hz : ZeroFrom 24 ρ)
+    (h12 : ρ 12 = Tb) (h15 : ρ 15 = W) (h16 : ρ 16 = p + (e + 1) * (W + 2))
+    (h17 : ρ 17 = p + cpAcc W j) (h18 : ρ 18 = p + cpAcc W (j + 1))
+    (h19 : ρ 19 = p + cpOvLoc W (j + 1)) (h20 : ρ 20 = p + cpOv W j)
+    (h21 : ρ 21 = p + cpOv W (j + 1))
+    (hje : j < e) (hWpos : 1 ≤ W) (hTbm : Tb + W ≤ m)
+    (hPm : p + cpLeSize W e ≤ m) (hTbP : Out Tb W p (cpLeSize W e)) :
+    Runs w cpFwdStep49 ρ pos
+      (setR (setR (setR (setR (setR ρ 17 (p + cpAcc W (j + 1)))
+        18 (p + cpAcc W (j + 2))) 19 (p + cpOvLoc W (j + 2)))
+        20 (p + cpOv W (j + 1))) 21 (p + cpOv W (j + 2)))
+      pos (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 920)
+      (encodeQuantumGates (compile m
+        (cappedMulCleanG (p + cpAcc W j) Tb (p + cpAcc W (j + 1)) (p + cpOvLoc W (j + 1)) W
+          (p + (e + 1) * (W + 2)) ++
+         or2G (p + cpOv W j) (p + cpOvLoc W (j + 1)) (p + cpOv W (j + 1))))) := by
+  have hleSz : cpLeSize W e = (e + 1) * (W + 2) + cappedMulSize W + geqSize W + 1 := rfl
+  have hmul1 : (j + 1) * (W + 2) ≤ e * (W + 2) := Nat.mul_le_mul_right _ (by omega)
+  have hmul2 : (e + 1) * (W + 2) = e * (W + 2) + (W + 2) := Nat.succ_mul e (W + 2)
+  have hmul0 : j * (W + 2) ≤ (j + 1) * (W + 2) := Nat.mul_le_mul_right _ (by omega)
+  let τ37 : Regs 37 := fun i => ρ (shiftReg 12 37 i)
+  have hτ37z : ZeroFrom 12 τ37 := fun i hi => hz (shiftReg 12 37 i) (by simp [shiftReg]; omega)
+  have hτ37_5 : τ37 5 = p + cpAcc W j := h17
+  have hτ37_0 : τ37 0 = Tb := h12
+  have hτ37_6 : τ37 6 = p + cpAcc W (j + 1) := h18
+  have hτ37_7 : τ37 7 = p + cpOvLoc W (j + 1) := h19
+  have hτ37_3 : τ37 3 = W := h15
+  have hτ37_4 : τ37 4 = p + (e + 1) * (W + 2) := h16
+  have s1_37 := emitCappedMulCleanAt_spec (m := m) (w := w) false 5 0 6 7 3 4
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    τ37 pos hτ37z
+    (by rw [hτ37_3]; exact hWpos)
+    (by rw [hτ37_5, hτ37_3]; unfold cpAcc; omega)
+    (by rw [hτ37_0, hτ37_3]; exact hTbm)
+    (by rw [hτ37_6, hτ37_3]; unfold cpAcc; omega)
+    (by rw [hτ37_7]; unfold cpOvLoc; omega)
+    (by rw [hτ37_4, hτ37_3]; omega)
+    (by rw [hτ37_5, hτ37_3, hτ37_4]; left; unfold cpAcc; omega)
+    (by rw [hτ37_0, hτ37_3, hτ37_4]; unfold Out at hTbP ⊢
+        rcases hTbP with h | h
+        · left; omega
+        · right; omega)
+    (by rw [hτ37_6, hτ37_3, hτ37_4]; left; unfold cpAcc; omega)
+    (by rw [hτ37_7, hτ37_4]; left; unfold cpOvLoc; omega)
+  simp only [hτ37_5, hτ37_0, hτ37_6, hτ37_7, hτ37_3, hτ37_4, Bool.false_eq_true, ↓reduceIte] at s1_37
+  have s1 := runs_shiftStmt_self s1_37 ρ (fun _ => rfl)
+  let σ25 : Regs 25 := fun i => ρ (shiftReg 12 37 (liftReg (by decide : 25 ≤ 37) i))
+  have hσ25z : ZeroFrom 14 σ25 := fun i hi => hz _ (by simp [shiftReg, liftReg]; omega)
+  have hσ25_8 : σ25 8 = p + cpOv W j := h20
+  have hσ25_7 : σ25 7 = p + cpOvLoc W (j + 1) := h19
+  have hσ25_9 : σ25 9 = p + cpOv W (j + 1) := h21
+  have s2_25 := emitOr2At_spec (m := m) (w := w) 8 7 9
+    (by decide) (by decide) (by decide) σ25 pos hσ25z
+    (by rw [hσ25_8]; unfold cpOv; omega)
+    (by rw [hσ25_7]; unfold cpOvLoc; omega)
+    (by rw [hσ25_9]; unfold cpOv; omega)
+    (by rw [hσ25_8, hσ25_9]; unfold cpOv; rw [Nat.succ_mul]; omega)
+    (by rw [hσ25_7, hσ25_9]; unfold cpOvLoc cpOv; omega)
+  simp only [hσ25_8, hσ25_7, hσ25_9] at s2_25
+  have s2 := runs_call25On49 s2_25 ρ (fun _ => rfl)
+  have s3 := cpAdvancePtrs49_spec (w := w) W ρ pos h15 (hz 24 (by decide))
+  have hEq : setR (setR (setR (setR (setR ρ 17 (ρ 17 + (W + 2)))
+        18 (ρ 18 + (W + 2))) 19 (ρ 19 + (W + 2))) 20 (ρ 20 + (W + 2))) 21 (ρ 21 + (W + 2)) =
+      setR (setR (setR (setR (setR ρ 17 (p + cpAcc W (j + 1)))
+        18 (p + cpAcc W (j + 2))) 19 (p + cpOvLoc W (j + 2)))
+        20 (p + cpOv W (j + 1))) 21 (p + cpOv W (j + 2)) := by
+    rw [h17, h18, h19, h20, h21]
+    have hsm1 : (j + 1) * (W + 2) = j * (W + 2) + (W + 2) := Nat.succ_mul j (W + 2)
+    have hsm2 : (j + 2) * (W + 2) = (j + 1) * (W + 2) + (W + 2) := Nat.succ_mul (j + 1) (W + 2)
+    have c1 : p + cpAcc W j + (W + 2) = p + cpAcc W (j + 1) := by unfold cpAcc; omega
+    have c2 : p + cpAcc W (j + 1) + (W + 2) = p + cpAcc W (j + 2) := by unfold cpAcc; omega
+    have c3 : p + cpOvLoc W (j + 1) + (W + 2) = p + cpOvLoc W (j + 2) := by unfold cpOvLoc; omega
+    have c4 : p + cpOv W j + (W + 2) = p + cpOv W (j + 1) := by unfold cpOv; omega
+    have c5 : p + cpOv W (j + 1) + (W + 2) = p + cpOv W (j + 2) := by unfold cpOv; omega
+    rw [c1, c2, c3, c4, c5]
+  rw [hEq] at s3
+  have hseq := runs_seq s1 (runs_seq s2 s3)
+  simp only [List.append_nil, ← encodeQuantumGates_compile_append] at hseq
+  have hcost : (W * (W * (5184 * m + 1500) + 12350 * m + 6300) + 1200 * m + 500) +
+      ((1200 * m + 340) + (80 * W + 80)) ≤
+      W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 920 := by
+    have hW : W * (W * (5184 * m + 1500) + 12350 * m + 6300) + 80 * W =
+        W * (W * (5184 * m + 1500) + 12350 * m + 6380) := by
+      rw [Nat.mul_comm 80 W, ← Nat.mul_add]
+    omega
+  exact runs_mono hcost hseq
+
+private def cpStepsG (Tb W p pMul : Nat) (j : Nat) : Nat → List AG
+  | 0 => []
+  | k + 1 =>
+      (cappedMulCleanG (p + cpAcc W j) Tb (p + cpAcc W (j + 1)) (p + cpOvLoc W (j + 1)) W pMul ++
+       or2G (p + cpOv W j) (p + cpOvLoc W (j + 1)) (p + cpOv W (j + 1))) ++
+      cpStepsG Tb W p pMul (j + 1) k
+
+private theorem cpLoopG_append_cpStepsG (Tb W p pMul : Nat) :
+    ∀ k j, cpLoopG Tb W p pMul j ++ cpStepsG Tb W p pMul j k = cpLoopG Tb W p pMul (j + k)
+  | 0, j => by simp [cpStepsG]
+  | k + 1, j => by
+    unfold cpStepsG
+    rw [← List.append_assoc, ← List.append_assoc]
+    have h1 : cpLoopG Tb W p pMul j ++
+        cappedMulCleanG (p + cpAcc W j) Tb (p + cpAcc W (j + 1)) (p + cpOvLoc W (j + 1)) W pMul ++
+        or2G (p + cpOv W j) (p + cpOvLoc W (j + 1)) (p + cpOv W (j + 1)) =
+        cpLoopG Tb W p pMul (j + 1) := rfl
+    rw [h1, cpLoopG_append_cpStepsG Tb W p pMul k (j + 1)]
+    congr 1; omega
+
+private theorem cpFwdWhile49_spec {m : Nat} {w : List OutSym}
+    (Tb W p e : Nat) : ∀ (k j : Nat) (ρ : Regs 49) (pos : Nat),
+    j + k = e →
+    ZeroFrom 24 ρ →
+    ρ 12 = Tb → ρ 15 = W → ρ 16 = p + (e + 1) * (W + 2) →
+    ρ 17 = p + cpAcc W j → ρ 18 = p + cpAcc W (j + 1) →
+    ρ 19 = p + cpOvLoc W (j + 1) → ρ 20 = p + cpOv W j →
+    ρ 21 = p + cpOv W (j + 1) → ρ 22 = k →
+    1 ≤ W → Tb + W ≤ m → p + cpLeSize W e ≤ m → Out Tb W p (cpLeSize W e) →
+    Runs w (.whileNZ 22 (.seq cpFwdStep49 (.dec 22))) ρ pos
+      (setR (setR (setR (setR (setR (setR ρ 17 (p + cpAcc W e))
+        18 (p + cpAcc W (e + 1))) 19 (p + cpOvLoc W (e + 1)))
+        20 (p + cpOv W e)) 21 (p + cpOv W (e + 1))) 22 0)
+      pos (k * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 930) + 2)
+      (encodeQuantumGates (compile m (cpStepsG Tb W p (p + (e + 1) * (W + 2)) j k)))
+  | 0, j, ρ, pos, hjke, _, _, _, _, h17, h18, h19, h20, h21, h22, _, _, _, _ => by
+    have hje : j = e := by omega
+    subst hje
+    have hEq : setR (setR (setR (setR (setR (setR ρ 17 (p + cpAcc W j))
+        18 (p + cpAcc W (j + 1))) 19 (p + cpOvLoc W (j + 1)))
+        20 (p + cpOv W j)) 21 (p + cpOv W (j + 1))) 22 0 = ρ := by
+      funext r
+      by_cases h : r = 22; · subst h; simp [setR_same, h22]
+      rw [setR_other _ _ h]
+      by_cases h : r = 21; · subst h; simp [setR_same, h21]
+      rw [setR_other _ _ h]
+      by_cases h : r = 20; · subst h; simp [setR_same, h20]
+      rw [setR_other _ _ h]
+      by_cases h : r = 19; · subst h; simp [setR_same, h19]
+      rw [setR_other _ _ h]
+      by_cases h : r = 18; · subst h; simp [setR_same, h18]
+      rw [setR_other _ _ h]
+      by_cases h : r = 17; · subst h; simp [setR_same, h17]
+      rw [setR_other _ _ h]
+    rw [hEq]
+    have hnil : encodeQuantumGates (compile m (cpStepsG Tb W p (p + (j + 1) * (W + 2)) j 0)) = [] := rfl
+    rw [hnil, Nat.zero_mul, Nat.zero_add]
+    exact ⟨2, Nat.le_refl _, Exec.whileZ h22⟩
+  | k + 1, j, ρ, pos, hjke, hz, h12, h15, h16, h17, h18, h19, h20, h21, h22, hWpos, hTbm, hPm, hTbP => by
+    have s1 := cpFwdStep49_spec (m := m) (w := w) Tb W p e j ρ pos hz h12 h15 h16 h17 h18 h19 h20 h21
+      (by omega) hWpos hTbm hPm hTbP
+    set ρ1 := setR (setR (setR (setR (setR ρ 17 (p + cpAcc W (j + 1)))
+      18 (p + cpAcc W (j + 2))) 19 (p + cpOvLoc W (j + 2)))
+      20 (p + cpOv W (j + 1))) 21 (p + cpOv W (j + 2))
+    have s2 : Runs w (.dec 22) ρ1 pos (setR ρ1 22 (ρ1 22 - 1)) pos 2 [] :=
+      ⟨2, Nat.le_refl _, Exec.dec 22 ρ1 pos⟩
+    have hbody := runs_seq s1 s2
+    simp only [List.append_nil] at hbody
+    set ρ2 := setR ρ1 22 (ρ1 22 - 1)
+    have h2z : ZeroFrom 24 ρ2 := fun r hr => by
+      simp only [ρ2, ρ1,
+        setR_ne (by omega : r.val ≠ (22 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (21 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (17 : Fin 50).val)]
+      exact hz r hr
+    have hrec := cpFwdWhile49_spec (m := m) (w := w) Tb W p e k (j + 1) ρ2 pos (by omega) h2z
+      (by simp [ρ2, ρ1, setR_other, h12])
+      (by simp [ρ2, ρ1, setR_other, h15])
+      (by simp [ρ2, ρ1, setR_other, h16])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same, h22])
+      hWpos hTbm hPm hTbP
+    have hfin : setR (setR (setR (setR (setR (setR ρ2 17 (p + cpAcc W e))
+        18 (p + cpAcc W (e + 1))) 19 (p + cpOvLoc W (e + 1)))
+        20 (p + cpOv W e)) 21 (p + cpOv W (e + 1))) 22 0 =
+      setR (setR (setR (setR (setR (setR ρ 17 (p + cpAcc W e))
+        18 (p + cpAcc W (e + 1))) 19 (p + cpOvLoc W (e + 1)))
+        20 (p + cpOv W e)) 21 (p + cpOv W (e + 1))) 22 0 := by
+      funext r
+      by_cases h : r = 22; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 21; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 20; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 19; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 18; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 17; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      simp [ρ2, ρ1, setR_other, *]
+    rw [hfin] at hrec
+    rcases hbody with ⟨c1, hc1, e1⟩
+    rcases hrec with ⟨c2, hc2, e2⟩
+    have hout : encodeQuantumGates (compile m
+        (cappedMulCleanG (p + cpAcc W j) Tb (p + cpAcc W (j + 1)) (p + cpOvLoc W (j + 1)) W
+          (p + (e + 1) * (W + 2)) ++
+         or2G (p + cpOv W j) (p + cpOvLoc W (j + 1)) (p + cpOv W (j + 1)))) ++
+      encodeQuantumGates (compile m (cpStepsG Tb W p (p + (e + 1) * (W + 2)) (j + 1) k)) =
+      encodeQuantumGates (compile m (cpStepsG Tb W p (p + (e + 1) * (W + 2)) j (k + 1))) := by
+      rw [← encodeQuantumGates_compile_append]; rfl
+    rw [← hout]
+    refine ⟨c1 + c2 + 4, ?_, Exec.whileS (by omega) e1 e2⟩
+    rw [Nat.add_mul, Nat.one_mul]; omega
+
 /-- Forward `cpLoopG` emitter: seed `.x p`, then while e≠0 do step and dec e. -/
 private def cpFwdLoop49 : Stmt 49 :=
   .seq (call25On49 (emitXOff 5 0))
   (.whileNZ 22 (.seq cpFwdStep49 (.dec 22)))
+
+private theorem cpFwdLoop49_spec {m : Nat} {w : List OutSym}
+    (Tb W p e : Nat) (ρ : Regs 49) (pos : Nat)
+    (hz : ZeroFrom 24 ρ)
+    (h12 : ρ 12 = Tb) (h15 : ρ 15 = W) (h16 : ρ 16 = p + (e + 1) * (W + 2))
+    (h17 : ρ 17 = p + cpAcc W 0) (h18 : ρ 18 = p + cpAcc W 1)
+    (h19 : ρ 19 = p + cpOvLoc W 1) (h20 : ρ 20 = p + cpOv W 0)
+    (h21 : ρ 21 = p + cpOv W 1) (h22 : ρ 22 = e)
+    (hWpos : 1 ≤ W) (hTbm : Tb + W ≤ m) (hPm : p + cpLeSize W e ≤ m)
+    (hTbP : Out Tb W p (cpLeSize W e)) :
+    Runs w cpFwdLoop49 ρ pos
+      (setR (setR (setR (setR (setR (setR ρ 17 (p + cpAcc W e))
+        18 (p + cpAcc W (e + 1))) 19 (p + cpOvLoc W (e + 1)))
+        20 (p + cpOv W e)) 21 (p + cpOv W (e + 1))) 22 0)
+      pos (e * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 930) + 162 * m + 52)
+      (encodeQuantumGates (compile m (cpLoopG Tb W p (p + (e + 1) * (W + 2)) e))) := by
+  have hleSz : cpLeSize W e = (e + 1) * (W + 2) + cappedMulSize W + geqSize W + 1 := rfl
+  let σ25 : Regs 25 := fun i => ρ (shiftReg 12 37 (liftReg (by decide : 25 ≤ 37) i))
+  have hσ25z : ZeroFrom 14 σ25 := fun i hi => hz _ (by simp [shiftReg, liftReg]; omega)
+  have hσ25_5 : σ25 5 = p := by
+    change ρ 17 = p; rw [h17]; simp [cpAcc]
+  have s1_25 := emitXOff_spec (m := m) (w := w) 5 (by decide) 0 σ25 pos hσ25z (by rw [hσ25_5]; omega)
+  simp only [hσ25_5, Nat.add_zero] at s1_25
+  have s1 := runs_call25On49 s1_25 ρ (fun _ => rfl)
+  have s2 := cpFwdWhile49_spec (m := m) (w := w) Tb W p e e 0 ρ pos (by omega) hz
+    h12 h15 h16 h17 h18 h19 h20 h21 h22 hWpos hTbm hPm hTbP
+  have hseq := runs_seq s1 s2
+  rw [← encodeQuantumGates_compile_append] at hseq
+  have hout : [AG.x p] ++ cpStepsG Tb W p (p + (e + 1) * (W + 2)) 0 e =
+      cpLoopG Tb W p (p + (e + 1) * (W + 2)) e := by
+    have h := cpLoopG_append_cpStepsG Tb W p (p + (e + 1) * (W + 2)) e 0
+    simpa [cpLoopG] using h
+  rw [hout] at hseq
+  exact runs_mono (by omega) hseq
 
 /-- Retreat live cpAcc/cpOv pointers by `W+2` (scratch 24 must be 0). -/
 private def cpRetreatPtrs49 : Stmt 49 :=
@@ -2264,36 +2575,1486 @@ private def cpRetreatPtrs49 : Stmt 49 :=
   (.seq (subIncs 18 2) (.seq (subCopies 15 18 24 1)
   (.seq (subIncs 17 2) (subCopies 15 17 24 1)))))))))
 
+private theorem cpRetreatPtrs49_spec {w : List OutSym} (W : Nat) (ρ : Regs 49) (pos : Nat)
+    (h15 : ρ 15 = W) (h24 : ρ 24 = 0) :
+    Runs w cpRetreatPtrs49 ρ pos
+      (setR (setR (setR (setR (setR ρ 21 (ρ 21 - (W + 2)))
+        20 (ρ 20 - (W + 2))) 19 (ρ 19 - (W + 2))) 18 (ρ 18 - (W + 2))) 17 (ρ 17 - (W + 2)))
+      pos (80 * W + 40) [] := by
+  have a1 := subIncs_spec (w := w) (21 : Fin 50) 2 ρ pos
+  set σ1 := setR ρ 21 (ρ 21 - 2)
+  have b1 := subCopies_spec (w := w) (15 : Fin 50) 21 24 (by decide) (by decide) (by decide) 1 σ1 pos (by simp [σ1, setR_other, h24])
+  set τ1 := setR σ1 21 (σ1 21 - 1 * σ1 15)
+  have hτ1 : τ1 = setR ρ 21 (ρ 21 - (W + 2)) := by
+    funext j; by_cases hj : j = 21
+    · subst hj; simp [τ1, σ1, setR_same, setR_other, h15]; omega
+    · simp [τ1, σ1, setR_other _ _ hj]
+  rw [hτ1] at b1
+  set ρ1 := setR ρ 21 (ρ 21 - (W + 2))
+  have a2 := subIncs_spec (w := w) (20 : Fin 50) 2 ρ1 pos
+  set σ2 := setR ρ1 20 (ρ1 20 - 2)
+  have b2 := subCopies_spec (w := w) (15 : Fin 50) 20 24 (by decide) (by decide) (by decide) 1 σ2 pos (by simp [σ2, ρ1, setR_other, h24])
+  set τ2 := setR σ2 20 (σ2 20 - 1 * σ2 15)
+  have hτ2 : τ2 = setR ρ1 20 (ρ 20 - (W + 2)) := by
+    funext j; by_cases hj : j = 20
+    · subst hj; simp [τ2, σ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ2, σ2, setR_other _ _ hj]
+  rw [hτ2] at b2
+  set ρ2 := setR ρ1 20 (ρ 20 - (W + 2))
+  have a3 := subIncs_spec (w := w) (19 : Fin 50) 2 ρ2 pos
+  set σ3 := setR ρ2 19 (ρ2 19 - 2)
+  have b3 := subCopies_spec (w := w) (15 : Fin 50) 19 24 (by decide) (by decide) (by decide) 1 σ3 pos (by simp [σ3, ρ2, ρ1, setR_other, h24])
+  set τ3 := setR σ3 19 (σ3 19 - 1 * σ3 15)
+  have hτ3 : τ3 = setR ρ2 19 (ρ 19 - (W + 2)) := by
+    funext j; by_cases hj : j = 19
+    · subst hj; simp [τ3, σ3, ρ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ3, σ3, setR_other _ _ hj]
+  rw [hτ3] at b3
+  set ρ3 := setR ρ2 19 (ρ 19 - (W + 2))
+  have a4 := subIncs_spec (w := w) (18 : Fin 50) 2 ρ3 pos
+  set σ4 := setR ρ3 18 (ρ3 18 - 2)
+  have b4 := subCopies_spec (w := w) (15 : Fin 50) 18 24 (by decide) (by decide) (by decide) 1 σ4 pos (by simp [σ4, ρ3, ρ2, ρ1, setR_other, h24])
+  set τ4 := setR σ4 18 (σ4 18 - 1 * σ4 15)
+  have hτ4 : τ4 = setR ρ3 18 (ρ 18 - (W + 2)) := by
+    funext j; by_cases hj : j = 18
+    · subst hj; simp [τ4, σ4, ρ3, ρ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ4, σ4, setR_other _ _ hj]
+  rw [hτ4] at b4
+  set ρ4 := setR ρ3 18 (ρ 18 - (W + 2))
+  have a5 := subIncs_spec (w := w) (17 : Fin 50) 2 ρ4 pos
+  set σ5 := setR ρ4 17 (ρ4 17 - 2)
+  have b5 := subCopies_spec (w := w) (15 : Fin 50) 17 24 (by decide) (by decide) (by decide) 1 σ5 pos (by simp [σ5, ρ4, ρ3, ρ2, ρ1, setR_other, h24])
+  set τ5 := setR σ5 17 (σ5 17 - 1 * σ5 15)
+  have hτ5 : τ5 = setR ρ4 17 (ρ 17 - (W + 2)) := by
+    funext j; by_cases hj : j = 17
+    · subst hj; simp [τ5, σ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h15]; omega
+    · simp [τ5, σ5, setR_other _ _ hj]
+  rw [hτ5] at b5
+  have hseq := runs_seq a1 (runs_seq b1 (runs_seq a2 (runs_seq b2 (runs_seq a3 (runs_seq b3
+    (runs_seq a4 (runs_seq b4 (runs_seq a5 b5))))))))
+  simp only [List.nil_append] at hseq
+  have h15_1 : σ1 15 = W := by simp [σ1, setR_other, h15]
+  have h15_2 : σ2 15 = W := by simp [σ2, ρ1, setR_other, h15]
+  have h15_3 : σ3 15 = W := by simp [σ3, ρ2, ρ1, setR_other, h15]
+  have h15_4 : σ4 15 = W := by simp [σ4, ρ3, ρ2, ρ1, setR_other, h15]
+  have h15_5 : σ5 15 = W := by simp [σ5, ρ4, ρ3, ρ2, ρ1, setR_other, h15]
+  rw [h15_1, h15_2, h15_3, h15_4, h15_5] at hseq
+  exact runs_mono (by omega) hseq
+
 /-- One reverse power-chain step: retreat pointers + ov-OR rev + mul rev. -/
 private def cpRevStep49 : Stmt 49 :=
   .seq cpRetreatPtrs49
   (.seq (call25On49 (emitOr2RevAt 8 7 9))
         (shiftStmt 12 (emitCappedMulCleanAt true 5 0 6 7 3 4)))
 
+private theorem cpRevStep49_spec {m : Nat} {w : List OutSym}
+    (Tb W p e k : Nat) (ρ : Regs 49) (pos : Nat)
+    (hz : ZeroFrom 24 ρ)
+    (h12 : ρ 12 = Tb) (h15 : ρ 15 = W) (h16 : ρ 16 = p + (e + 1) * (W + 2))
+    (h17 : ρ 17 = p + cpAcc W (k + 1)) (h18 : ρ 18 = p + cpAcc W (k + 2))
+    (h19 : ρ 19 = p + cpOvLoc W (k + 2)) (h20 : ρ 20 = p + cpOv W (k + 1))
+    (h21 : ρ 21 = p + cpOv W (k + 2))
+    (hke : k < e) (hWpos : 1 ≤ W) (hTbm : Tb + W ≤ m)
+    (hPm : p + cpLeSize W e ≤ m) (hTbP : Out Tb W p (cpLeSize W e)) :
+    Runs w cpRevStep49 ρ pos
+      (setR (setR (setR (setR (setR ρ 21 (p + cpOv W (k + 1)))
+        20 (p + cpOv W k)) 19 (p + cpOvLoc W (k + 1)))
+        18 (p + cpAcc W (k + 1))) 17 (p + cpAcc W k))
+      pos (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 880)
+      (encodeQuantumGates (compile m
+        ((or2G (p + cpOv W k) (p + cpOvLoc W (k + 1)) (p + cpOv W (k + 1))).reverse ++
+         (cappedMulCleanG (p + cpAcc W k) Tb (p + cpAcc W (k + 1)) (p + cpOvLoc W (k + 1)) W
+          (p + (e + 1) * (W + 2))).reverse))) := by
+  have hleSz : cpLeSize W e = (e + 1) * (W + 2) + cappedMulSize W + geqSize W + 1 := rfl
+  have hmul1 : (k + 1) * (W + 2) ≤ e * (W + 2) := Nat.mul_le_mul_right _ (by omega)
+  have hmul2 : (e + 1) * (W + 2) = e * (W + 2) + (W + 2) := Nat.succ_mul e (W + 2)
+  have hmul0 : k * (W + 2) ≤ (k + 1) * (W + 2) := Nat.mul_le_mul_right _ (by omega)
+  have s1 := cpRetreatPtrs49_spec (w := w) W ρ pos h15 (hz 24 (by decide))
+  have hEq : setR (setR (setR (setR (setR ρ 21 (ρ 21 - (W + 2)))
+        20 (ρ 20 - (W + 2))) 19 (ρ 19 - (W + 2))) 18 (ρ 18 - (W + 2))) 17 (ρ 17 - (W + 2)) =
+      setR (setR (setR (setR (setR ρ 21 (p + cpOv W (k + 1)))
+        20 (p + cpOv W k)) 19 (p + cpOvLoc W (k + 1)))
+        18 (p + cpAcc W (k + 1))) 17 (p + cpAcc W k) := by
+    rw [h17, h18, h19, h20, h21]
+    have hsm1 : (k + 1) * (W + 2) = k * (W + 2) + (W + 2) := Nat.succ_mul k (W + 2)
+    have hsm2 : (k + 2) * (W + 2) = (k + 1) * (W + 2) + (W + 2) := Nat.succ_mul (k + 1) (W + 2)
+    have c1 : p + cpAcc W (k + 1) - (W + 2) = p + cpAcc W k := by unfold cpAcc; omega
+    have c2 : p + cpAcc W (k + 2) - (W + 2) = p + cpAcc W (k + 1) := by unfold cpAcc; omega
+    have c3 : p + cpOvLoc W (k + 2) - (W + 2) = p + cpOvLoc W (k + 1) := by unfold cpOvLoc; omega
+    have c4 : p + cpOv W (k + 1) - (W + 2) = p + cpOv W k := by unfold cpOv; omega
+    have c5 : p + cpOv W (k + 2) - (W + 2) = p + cpOv W (k + 1) := by unfold cpOv; omega
+    rw [c1, c2, c3, c4, c5]
+  rw [hEq] at s1
+  set ρ1 := setR (setR (setR (setR (setR ρ 21 (p + cpOv W (k + 1)))
+    20 (p + cpOv W k)) 19 (p + cpOvLoc W (k + 1)))
+    18 (p + cpAcc W (k + 1))) 17 (p + cpAcc W k)
+  have h1z : ZeroFrom 24 ρ1 := fun r hr => by
+    simp only [ρ1,
+      setR_ne (by omega : r.val ≠ (17 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (21 : Fin 50).val)]
+    exact hz r hr
+  let σ25 : Regs 25 := fun i => ρ1 (shiftReg 12 37 (liftReg (by decide : 25 ≤ 37) i))
+  have hσ25z : ZeroFrom 14 σ25 := fun i hi => h1z _ (by simp [shiftReg, liftReg]; omega)
+  have hσ25_8 : σ25 8 = p + cpOv W k := by change ρ1 20 = _; simp [ρ1, setR_other, setR_same]
+  have hσ25_7 : σ25 7 = p + cpOvLoc W (k + 1) := by change ρ1 19 = _; simp [ρ1, setR_other, setR_same]
+  have hσ25_9 : σ25 9 = p + cpOv W (k + 1) := by change ρ1 21 = _; simp [ρ1, setR_other, setR_same]
+  have s2_25 := emitOr2RevAt_spec (m := m) (w := w) 8 7 9
+    (by decide) (by decide) (by decide) σ25 pos hσ25z
+    (by rw [hσ25_8]; unfold cpOv; omega)
+    (by rw [hσ25_7]; unfold cpOvLoc; omega)
+    (by rw [hσ25_9]; unfold cpOv; omega)
+    (by rw [hσ25_8, hσ25_9]; unfold cpOv; rw [Nat.succ_mul]; omega)
+    (by rw [hσ25_7, hσ25_9]; unfold cpOvLoc cpOv; omega)
+  simp only [hσ25_8, hσ25_7, hσ25_9] at s2_25
+  have s2 := runs_call25On49 s2_25 ρ1 (fun _ => rfl)
+  let τ37 : Regs 37 := fun i => ρ1 (shiftReg 12 37 i)
+  have hτ37z : ZeroFrom 12 τ37 := fun i hi => h1z (shiftReg 12 37 i) (by simp [shiftReg]; omega)
+  have hτ37_5 : τ37 5 = p + cpAcc W k := by change ρ1 17 = _; simp [ρ1, setR_same]
+  have hτ37_0 : τ37 0 = Tb := by change ρ1 12 = _; simp [ρ1, setR_other, h12]
+  have hτ37_6 : τ37 6 = p + cpAcc W (k + 1) := by change ρ1 18 = _; simp [ρ1, setR_other, setR_same]
+  have hτ37_7 : τ37 7 = p + cpOvLoc W (k + 1) := by change ρ1 19 = _; simp [ρ1, setR_other, setR_same]
+  have hτ37_3 : τ37 3 = W := by change ρ1 15 = _; simp [ρ1, setR_other, h15]
+  have hτ37_4 : τ37 4 = p + (e + 1) * (W + 2) := by change ρ1 16 = _; simp [ρ1, setR_other, h16]
+  have s3_37 := emitCappedMulCleanAt_spec (m := m) (w := w) true 5 0 6 7 3 4
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    τ37 pos hτ37z
+    (by rw [hτ37_3]; exact hWpos)
+    (by rw [hτ37_5, hτ37_3]; unfold cpAcc; omega)
+    (by rw [hτ37_0, hτ37_3]; exact hTbm)
+    (by rw [hτ37_6, hτ37_3]; unfold cpAcc; omega)
+    (by rw [hτ37_7]; unfold cpOvLoc; omega)
+    (by rw [hτ37_4, hτ37_3]; omega)
+    (by rw [hτ37_5, hτ37_3, hτ37_4]; left; unfold cpAcc; omega)
+    (by rw [hτ37_0, hτ37_3, hτ37_4]; unfold Out at hTbP ⊢
+        rcases hTbP with h | h
+        · left; omega
+        · right; omega)
+    (by rw [hτ37_6, hτ37_3, hτ37_4]; left; unfold cpAcc; omega)
+    (by rw [hτ37_7, hτ37_4]; left; unfold cpOvLoc; omega)
+  simp only [hτ37_5, hτ37_0, hτ37_6, hτ37_7, hτ37_3, hτ37_4, ↓reduceIte] at s3_37
+  have s3 := runs_shiftStmt_self s3_37 ρ1 (fun _ => rfl)
+  have hseq := runs_seq s1 (runs_seq s2 s3)
+  simp only [List.nil_append, ← encodeQuantumGates_compile_append] at hseq
+  have hcost : (80 * W + 40) + ((1200 * m + 340) +
+      (W * (W * (5184 * m + 1500) + 12350 * m + 6300) + 1200 * m + 500)) ≤
+      W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 880 := by
+    have hW : W * (W * (5184 * m + 1500) + 12350 * m + 6300) + 80 * W =
+        W * (W * (5184 * m + 1500) + 12350 * m + 6380) := by
+      rw [Nat.mul_comm 80 W, ← Nat.mul_add]
+    omega
+  exact runs_mono hcost hseq
+
+private def cpStepsRevG (Tb W p pMul : Nat) : Nat → List AG
+  | 0 => []
+  | k + 1 =>
+      ((or2G (p + cpOv W k) (p + cpOvLoc W (k + 1)) (p + cpOv W (k + 1))).reverse ++
+       (cappedMulCleanG (p + cpAcc W k) Tb (p + cpAcc W (k + 1)) (p + cpOvLoc W (k + 1)) W pMul).reverse) ++
+      cpStepsRevG Tb W p pMul k
+
+private theorem cpStepsRevG_append_x (Tb W p pMul : Nat) :
+    ∀ k, cpStepsRevG Tb W p pMul k ++ [.x p] = (cpLoopG Tb W p pMul k).reverse
+  | 0 => by simp [cpStepsRevG, cpLoopG]
+  | k + 1 => by
+    unfold cpStepsRevG cpLoopG
+    rw [List.append_assoc, cpStepsRevG_append_x Tb W p pMul k]
+    simp only [List.reverse_append, List.append_assoc]
+
+private theorem cpRevWhile49_spec {m : Nat} {w : List OutSym}
+    (Tb W p e : Nat) : ∀ (k : Nat) (ρ : Regs 49) (pos : Nat),
+    k ≤ e →
+    ZeroFrom 24 ρ →
+    ρ 12 = Tb → ρ 15 = W → ρ 16 = p + (e + 1) * (W + 2) →
+    ρ 17 = p + cpAcc W k → ρ 18 = p + cpAcc W (k + 1) →
+    ρ 19 = p + cpOvLoc W (k + 1) → ρ 20 = p + cpOv W k →
+    ρ 21 = p + cpOv W (k + 1) → ρ 22 = k →
+    1 ≤ W → Tb + W ≤ m → p + cpLeSize W e ≤ m → Out Tb W p (cpLeSize W e) →
+    Runs w (.whileNZ 22 (.seq cpRevStep49 (.dec 22))) ρ pos
+      (setR (setR (setR (setR (setR (setR ρ 21 (p + cpOv W 1))
+        20 (p + cpOv W 0)) 19 (p + cpOvLoc W 1))
+        18 (p + cpAcc W 1)) 17 (p + cpAcc W 0)) 22 0)
+      pos (k * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 890) + 2)
+      (encodeQuantumGates (compile m (cpStepsRevG Tb W p (p + (e + 1) * (W + 2)) k)))
+  | 0, ρ, pos, _, _, _, _, _, h17, h18, h19, h20, h21, h22, _, _, _, _ => by
+    have hEq : setR (setR (setR (setR (setR (setR ρ 21 (p + cpOv W 1))
+        20 (p + cpOv W 0)) 19 (p + cpOvLoc W 1))
+        18 (p + cpAcc W 1)) 17 (p + cpAcc W 0)) 22 0 = ρ := by
+      funext r
+      by_cases h : r = 22; · subst h; simp [setR_same, h22]
+      rw [setR_other _ _ h]
+      by_cases h : r = 17; · subst h; simp [setR_same, h17]
+      rw [setR_other _ _ h]
+      by_cases h : r = 18; · subst h; simp [setR_same, h18]
+      rw [setR_other _ _ h]
+      by_cases h : r = 19; · subst h; simp [setR_same, h19]
+      rw [setR_other _ _ h]
+      by_cases h : r = 20; · subst h; simp [setR_same, h20]
+      rw [setR_other _ _ h]
+      by_cases h : r = 21; · subst h; simp [setR_same, h21]
+      rw [setR_other _ _ h]
+    rw [hEq]
+    have hnil : encodeQuantumGates (compile m (cpStepsRevG Tb W p (p + (e + 1) * (W + 2)) 0)) = [] := rfl
+    rw [hnil, Nat.zero_mul, Nat.zero_add]
+    exact ⟨2, Nat.le_refl _, Exec.whileZ h22⟩
+  | k + 1, ρ, pos, hke, hz, h12, h15, h16, h17, h18, h19, h20, h21, h22, hWpos, hTbm, hPm, hTbP => by
+    have s1 := cpRevStep49_spec (m := m) (w := w) Tb W p e k ρ pos hz h12 h15 h16 h17 h18 h19 h20 h21
+      (by omega) hWpos hTbm hPm hTbP
+    set ρ1 := setR (setR (setR (setR (setR ρ 21 (p + cpOv W (k + 1)))
+      20 (p + cpOv W k)) 19 (p + cpOvLoc W (k + 1)))
+      18 (p + cpAcc W (k + 1))) 17 (p + cpAcc W k)
+    have s2 : Runs w (.dec 22) ρ1 pos (setR ρ1 22 (ρ1 22 - 1)) pos 2 [] :=
+      ⟨2, Nat.le_refl _, Exec.dec 22 ρ1 pos⟩
+    have hbody := runs_seq s1 s2
+    simp only [List.append_nil] at hbody
+    set ρ2 := setR ρ1 22 (ρ1 22 - 1)
+    have h2z : ZeroFrom 24 ρ2 := fun r hr => by
+      simp only [ρ2, ρ1,
+        setR_ne (by omega : r.val ≠ (22 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (17 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+        setR_ne (by omega : r.val ≠ (21 : Fin 50).val)]
+      exact hz r hr
+    have hrec := cpRevWhile49_spec (m := m) (w := w) Tb W p e k ρ2 pos (by omega) h2z
+      (by simp [ρ2, ρ1, setR_other, h12])
+      (by simp [ρ2, ρ1, setR_other, h15])
+      (by simp [ρ2, ρ1, setR_other, h16])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same])
+      (by simp [ρ2, ρ1, setR_other, setR_same, h22])
+      hWpos hTbm hPm hTbP
+    have hfin : setR (setR (setR (setR (setR (setR ρ2 21 (p + cpOv W 1))
+        20 (p + cpOv W 0)) 19 (p + cpOvLoc W 1))
+        18 (p + cpAcc W 1)) 17 (p + cpAcc W 0)) 22 0 =
+      setR (setR (setR (setR (setR (setR ρ 21 (p + cpOv W 1))
+        20 (p + cpOv W 0)) 19 (p + cpOvLoc W 1))
+        18 (p + cpAcc W 1)) 17 (p + cpAcc W 0)) 22 0 := by
+      funext r
+      by_cases h : r = 22; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 17; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 18; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 19; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 20; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 21; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      simp [ρ2, ρ1, setR_other, *]
+    rw [hfin] at hrec
+    rcases hbody with ⟨c1, hc1, e1⟩
+    rcases hrec with ⟨c2, hc2, e2⟩
+    have hout : encodeQuantumGates (compile m
+        ((or2G (p + cpOv W k) (p + cpOvLoc W (k + 1)) (p + cpOv W (k + 1))).reverse ++
+         (cappedMulCleanG (p + cpAcc W k) Tb (p + cpAcc W (k + 1)) (p + cpOvLoc W (k + 1)) W
+          (p + (e + 1) * (W + 2))).reverse)) ++
+      encodeQuantumGates (compile m (cpStepsRevG Tb W p (p + (e + 1) * (W + 2)) k)) =
+      encodeQuantumGates (compile m (cpStepsRevG Tb W p (p + (e + 1) * (W + 2)) (k + 1))) := by
+      rw [← encodeQuantumGates_compile_append]; rfl
+    rw [← hout]
+    refine ⟨c1 + c2 + 4, ?_, Exec.whileS (by omega) e1 e2⟩
+    rw [Nat.add_mul, Nat.one_mul]; omega
+
 /-- Reverse `cpLoopG` emitter: while e≠0 do rev-step and dec e, then unseed `.x p`. -/
 private def cpRevLoop49 : Stmt 49 :=
   .seq (.whileNZ 22 (.seq cpRevStep49 (.dec 22)))
        (call25On49 (emitXOff 5 0))
 
-/-- Midpiece after fwd loop: geq + cx + x + ccx (cappedPowLeG middle).
-    Mapping (Stmt25 via call25On49 = shift 12): Nb=1, AccE=5, W=3, geqP=11, ovE=9, notOv=10, out=2. -/
-private def cpMid49 : Stmt 49 :=
-  .seq (call25On49 (emitGeqAt 1 5 3 11))
-  (.seq (call25On49 (emitCXOff 9 10 0 0))
-  (.seq (call25On49 (emitXOff 10 0))
-        (call25On49 (emitCCXOff 10 11 2 0 0 0))))
+private theorem cpRevLoop49_spec {m : Nat} {w : List OutSym}
+    (Tb W p e : Nat) (ρ : Regs 49) (pos : Nat)
+    (hz : ZeroFrom 24 ρ)
+    (h12 : ρ 12 = Tb) (h15 : ρ 15 = W) (h16 : ρ 16 = p + (e + 1) * (W + 2))
+    (h17 : ρ 17 = p + cpAcc W e) (h18 : ρ 18 = p + cpAcc W (e + 1))
+    (h19 : ρ 19 = p + cpOvLoc W (e + 1)) (h20 : ρ 20 = p + cpOv W e)
+    (h21 : ρ 21 = p + cpOv W (e + 1)) (h22 : ρ 22 = e)
+    (hWpos : 1 ≤ W) (hTbm : Tb + W ≤ m) (hPm : p + cpLeSize W e ≤ m)
+    (hTbP : Out Tb W p (cpLeSize W e)) :
+    Runs w cpRevLoop49 ρ pos
+      (setR (setR (setR (setR (setR (setR ρ 21 (p + cpOv W 1))
+        20 (p + cpOv W 0)) 19 (p + cpOvLoc W 1))
+        18 (p + cpAcc W 1)) 17 (p + cpAcc W 0)) 22 0)
+      pos (e * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 890) + 162 * m + 52)
+      (encodeQuantumGates (compile m (cpLoopG Tb W p (p + (e + 1) * (W + 2)) e).reverse)) := by
+  have hleSz : cpLeSize W e = (e + 1) * (W + 2) + cappedMulSize W + geqSize W + 1 := rfl
+  have s1 := cpRevWhile49_spec (m := m) (w := w) Tb W p e e ρ pos (Nat.le_refl e) hz
+    h12 h15 h16 h17 h18 h19 h20 h21 h22 hWpos hTbm hPm hTbP
+  set ρ1 := setR (setR (setR (setR (setR (setR ρ 21 (p + cpOv W 1))
+    20 (p + cpOv W 0)) 19 (p + cpOvLoc W 1))
+    18 (p + cpAcc W 1)) 17 (p + cpAcc W 0)) 22 0
+  have h1z : ZeroFrom 24 ρ1 := fun r hr => by
+    simp only [ρ1,
+      setR_ne (by omega : r.val ≠ (22 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (17 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (21 : Fin 50).val)]
+    exact hz r hr
+  let σ25 : Regs 25 := fun i => ρ1 (shiftReg 12 37 (liftReg (by decide : 25 ≤ 37) i))
+  have hσ25z : ZeroFrom 14 σ25 := fun i hi => h1z _ (by simp [shiftReg, liftReg]; omega)
+  have hσ25_5 : σ25 5 = p := by change ρ1 17 = p; simp [ρ1, setR_other, setR_same, cpAcc]
+  have s2_25 := emitXOff_spec (m := m) (w := w) 5 (by decide) 0 σ25 pos hσ25z (by rw [hσ25_5]; omega)
+  simp only [hσ25_5, Nat.add_zero] at s2_25
+  have s2 := runs_call25On49 s2_25 ρ1 (fun _ => rfl)
+  have hseq := runs_seq s1 s2
+  rw [← encodeQuantumGates_compile_append, cpStepsRevG_append_x] at hseq
+  exact runs_mono (by omega) hseq
 
-/-- Full `cappedPowLeG` emitter (palindrome): setup; fwd; restore e; mid; restore e; rev; tear.
-    After cpFwdLoop49, reg 22 is 0; restore e from rE before mid/rev. -/
-private def emitCappedPowLeAt (rTb rNb rOut rW rE rP : Fin 50) : Stmt 49 :=
+/-- Setup regs 24..25 for `cpMid49`: 24 := p + cpLeOffNotOv W e, 25 := p + cpLeOffGeq W e + 2*W. -/
+private def cpMidSetup49 : Stmt 49 :=
+  .seq (addCopies 23 24 26 1)
+  (.seq (addCopies 15 24 26 3)
+  (.seq (.inc 24)
+  (.seq (addCopies 23 25 26 1)
+        (addCopies 15 25 26 2))))
+
+private theorem cpMidSetup49_spec {m : Nat} {w : List OutSym}
+    (W p e : Nat) (ρ : Regs 49) (pos : Nat)
+    (hz : ZeroFrom 24 ρ) (h15 : ρ 15 = W) (h23 : ρ 23 = p + cpLeOffGeq W e)
+    (hPm : p + cpLeSize W e ≤ m) :
+    Runs w cpMidSetup49 ρ pos
+      (setR (setR ρ 24 (p + cpLeOffNotOv W e)) 25 (p + cpLeOffGeq W e + 2 * W))
+      pos (80 * W + 32 * m + 80) [] := by
+  have hleSz : cpLeSize W e = cpLeOffGeq W e + geqSize W + 1 := rfl
+  have hgeqSz : geqSize W = 3 * W + 1 := rfl
+  have hoffNotOv : cpLeOffNotOv W e = cpLeOffGeq W e + (3 * W + 1) := rfl
+  have a1 := addCopies_spec (w := w) (23 : Fin 50) 24 26 (by decide) (by decide) (by decide) 1 ρ pos (hz 26 (by decide))
+  set σ1 := setR ρ 24 (ρ 24 + 1 * ρ 23)
+  have a2 := addCopies_spec (w := w) (15 : Fin 50) 24 26 (by decide) (by decide) (by decide) 3 σ1 pos (by simp [σ1, setR_other, hz 26 (by decide)])
+  set σ2 := setR σ1 24 (σ1 24 + 3 * σ1 15)
+  have a3 : Runs w (.inc 24) σ2 pos (setR σ2 24 (σ2 24 + 1)) pos 1 [] := ⟨1, Nat.le_refl _, Exec.inc 24 σ2 pos⟩
+  set σ3 := setR σ2 24 (σ2 24 + 1)
+  have a4 := addCopies_spec (w := w) (23 : Fin 50) 25 26 (by decide) (by decide) (by decide) 1 σ3 pos (by simp [σ3, σ2, σ1, setR_other, hz 26 (by decide)])
+  set σ4 := setR σ3 25 (σ3 25 + 1 * σ3 23)
+  have a5 := addCopies_spec (w := w) (15 : Fin 50) 25 26 (by decide) (by decide) (by decide) 2 σ4 pos (by simp [σ4, σ3, σ2, σ1, setR_other, hz 26 (by decide)])
+  set σ5 := setR σ4 25 (σ4 25 + 2 * σ4 15)
+  have h5_eq : σ5 = setR (setR ρ 24 (p + cpLeOffNotOv W e)) 25 (p + cpLeOffGeq W e + 2 * W) := by
+    funext r
+    by_cases h25 : r = 25
+    · subst h25; simp [σ5, σ4, σ3, σ2, σ1, setR_other, setR_same, h23, h15, hz 25 (by decide)]
+    rw [setR_other _ _ h25]
+    by_cases h24 : r = 24
+    · subst h24; simp [σ5, σ4, σ3, σ2, σ1, setR_other, setR_same, h23, h15, hz 24 (by decide), hoffNotOv]; omega
+    rw [setR_other _ _ h24]
+    simp only [σ5, σ4, σ3, σ2, σ1, setR_other _ _ h25, setR_other _ _ h24]
+  rw [h5_eq] at a5
+  have hseq := runs_seq a1 (runs_seq a2 (runs_seq a3 (runs_seq a4 a5)))
+  simp only [List.nil_append] at hseq
+  have hσ1_15 : σ1 15 = W := by simp [σ1, setR_other, h15]
+  have hσ3_23 : σ3 23 = p + cpLeOffGeq W e := by simp [σ3, σ2, σ1, setR_other, h23]
+  have hσ4_15 : σ4 15 = W := by simp [σ4, σ3, σ2, σ1, setR_other, h15]
+  rw [h23, hσ1_15, hσ3_23, hσ4_15] at hseq
+  exact runs_mono (by omega) hseq
+
+/-- Gate-emission body of `cpMid49`: geq + cx + x + ccx + x + cx + geq.reverse. -/
+private def cpMidBody49 : Stmt 49 :=
+  .seq (call25On49 (emitGeqAt 1 5 3 11))
+  (.seq (call25On49 (emitCXOff 8 12 0 0))
+  (.seq (call25On49 (emitXOff 12 0))
+  (.seq (call25On49 (emitCCXOff 12 13 2 0 0 0))
+  (.seq (call25On49 (emitXOff 12 0))
+  (.seq (call25On49 (emitCXOff 8 12 0 0))
+        (call25On49 (emitGeqRevAt 1 5 3 11)))))))
+
+private theorem cpMidBody49_spec {m : Nat} {w : List OutSym}
+    (Nb out W p e : Nat) (σ : Regs 49) (pos : Nat)
+    (hz : ZeroFrom 26 σ)
+    (h13 : σ 13 = Nb) (h14 : σ 14 = out) (h15 : σ 15 = W)
+    (h17 : σ 17 = p + cpAcc W e) (h20 : σ 20 = p + cpOv W e)
+    (h23 : σ 23 = p + cpLeOffGeq W e)
+    (h24 : σ 24 = p + cpLeOffNotOv W e) (h25 : σ 25 = p + cpLeOffGeq W e + 2 * W)
+    (hWpos : 1 ≤ W) (hNbm : Nb + W ≤ m) (hOutm : out < m)
+    (hPm : p + cpLeSize W e ≤ m)
+    (hNbP : Out Nb W p (cpLeSize W e))
+    (hOutP : out < p ∨ p + cpLeSize W e ≤ out) :
+    Runs w cpMidBody49 σ pos σ pos (W * (4224 * m + 750) + 2566 * m + 1330)
+      (encodeQuantumGates (compile m
+        (geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e) ++
+         [.cx (p + cpOv W e) (p + cpLeOffNotOv W e),
+          .x (p + cpLeOffNotOv W e),
+          .ccx (p + cpLeOffNotOv W e) (p + cpLeOffGeq W e + 2 * W) out,
+          .x (p + cpLeOffNotOv W e),
+          .cx (p + cpOv W e) (p + cpLeOffNotOv W e)] ++
+         (geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e)).reverse))) := by
+  have hleSz : cpLeSize W e = cpLeOffGeq W e + geqSize W + 1 := rfl
+  have hgeqSz : geqSize W = 3 * W + 1 := rfl
+  have hoffGeq : cpLeOffGeq W e = (e + 1) * (W + 2) + cappedMulSize W := rfl
+  have hoffNotOv : cpLeOffNotOv W e = cpLeOffGeq W e + (3 * W + 1) := rfl
+  have hmulE : (e + 1) * (W + 2) = e * (W + 2) + (W + 2) := Nat.succ_mul e (W + 2)
+  let τ25 : Regs 25 := fun i => σ (shiftReg 12 37 (liftReg (by decide : 25 ≤ 37) i))
+  have hτz : ZeroFrom 14 τ25 := fun i hi => hz _ (by simp [shiftReg, liftReg]; omega)
+  have g1_25 := emitGeqAt_spec (m := m) (w := w) 1 5 3 11
+    (by decide) (by decide) (by decide) (by decide) τ25 pos hτz
+    (by change σ 13 + σ 15 ≤ m; rw [h13, h15]; exact hNbm)
+    (by change σ 17 + σ 15 ≤ m; rw [h17, h15]; unfold cpAcc; omega)
+    (by change σ 23 + geqSize (σ 15) ≤ m; rw [h23, h15]; omega)
+    (by change 1 ≤ σ 15; rw [h15]; exact hWpos)
+    (by change σ 17 ≠ σ 23; rw [h17, h23]; unfold cpAcc; omega)
+    (by change σ 13 + σ 15 ≤ σ 23 ∨ σ 23 + geqSize (σ 15) ≤ σ 13; rw [h13, h15, h23]
+        unfold Out at hNbP
+        rcases hNbP with h | h
+        · left; omega
+        · right; omega)
+  have h1 : τ25 1 = Nb := h13; have h2 : τ25 2 = out := h14; have h3 : τ25 3 = W := h15
+  have h5 : τ25 5 = p + cpAcc W e := h17; have h8 : τ25 8 = p + cpOv W e := h20
+  have h11 : τ25 11 = p + cpLeOffGeq W e := h23; have h12 : τ25 12 = p + cpLeOffNotOv W e := h24
+  have h13' : τ25 13 = p + cpLeOffGeq W e + 2 * W := h25
+  simp only [h1, h5, h3, h11] at g1_25
+  have g1 := runs_call25On49 g1_25 σ (fun _ => rfl)
+  have g2_25 := emitCXOff_spec (m := m) (w := w) 8 12 (by decide) (by decide) 0 0 τ25 pos hτz
+    (by rw [h8]; unfold cpOv; omega) (by rw [h12]; omega) (by rw [h8, h12]; unfold cpOv; omega)
+  simp only [h8, h12, Nat.add_zero] at g2_25
+  have g2 := runs_call25On49 g2_25 σ (fun _ => rfl)
+  have g3_25 := emitXOff_spec (m := m) (w := w) 12 (by decide) 0 τ25 pos hτz (by rw [h12]; omega)
+  simp only [h12, Nat.add_zero] at g3_25
+  have g3 := runs_call25On49 g3_25 σ (fun _ => rfl)
+  have g4_25 := emitCCXOff_spec (m := m) (w := w) 12 13 2 (by decide) (by decide) (by decide) 0 0 0 τ25 pos hτz
+    (by rw [h12]; omega) (by rw [h13']; omega) (by rw [h2]; omega)
+    (by rw [h12, h2]; rcases hOutP with h | h <;> omega)
+    (by rw [h13', h2]; rcases hOutP with h | h <;> omega)
+  simp only [h12, h13', h2, Nat.add_zero] at g4_25
+  have g4 := runs_call25On49 g4_25 σ (fun _ => rfl)
+  have g7_25 := emitGeqRevAt_spec (m := m) (w := w) 1 5 3 11
+    (by decide) (by decide) (by decide) (by decide) τ25 pos hτz
+    (by rw [h1, h3]; exact hNbm)
+    (by rw [h5, h3]; unfold cpAcc; omega)
+    (by rw [h11, h3]; omega)
+    (by rw [h3]; exact hWpos)
+    (by rw [h5, h11]; unfold cpAcc; omega)
+    (by rw [h1, h3, h11]; unfold Out at hNbP
+        rcases hNbP with h | h
+        · left; omega
+        · right; omega)
+  simp only [h1, h5, h3, h11] at g7_25
+  have g7 := runs_call25On49 g7_25 σ (fun _ => rfl)
+  have hseq := runs_seq g1 (runs_seq g2 (runs_seq g3 (runs_seq g4 (runs_seq g3 (runs_seq g2 g7)))))
+  simp only [← encodeQuantumGates_compile_append, List.singleton_append] at hseq
+  have hout :
+      geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e) ++
+      (AG.cx (p + cpOv W e) (p + cpLeOffNotOv W e) ::
+        AG.x (p + cpLeOffNotOv W e) ::
+        AG.ccx (p + cpLeOffNotOv W e) (p + cpLeOffGeq W e + 2 * W) out ::
+        AG.x (p + cpLeOffNotOv W e) ::
+        AG.cx (p + cpOv W e) (p + cpLeOffNotOv W e) ::
+        (geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e)).reverse) =
+      geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e) ++
+      [.cx (p + cpOv W e) (p + cpLeOffNotOv W e),
+       .x (p + cpLeOffNotOv W e),
+       .ccx (p + cpLeOffNotOv W e) (p + cpLeOffGeq W e + 2 * W) out,
+       .x (p + cpLeOffNotOv W e),
+       .cx (p + cpOv W e) (p + cpLeOffNotOv W e)] ++
+      (geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e)).reverse := by
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
+  rw [hout] at hseq
+  have hW : W * (2112 * m + 370) + W * (2112 * m + 380) = W * (4224 * m + 750) := by
+    rw [← Nat.mul_add]; exact congrArg (W * ·) (by omega)
+  exact runs_mono (by omega) hseq
+
+/-- Midpiece after fwd loop: setup 24..25; geq + cx + x + ccx + x + cx + geq.reverse; zero 24..25. -/
+private def cpMid49 : Stmt 49 :=
+  .seq cpMidSetup49
+  (.seq cpMidBody49
+  (.seq (zeroReg 24)
+        (zeroReg 25)))
+
+private theorem cpMid49_spec {m : Nat} {w : List OutSym}
+    (Nb out W p e : Nat) (ρ : Regs 49) (pos : Nat)
+    (hz : ZeroFrom 24 ρ)
+    (h13 : ρ 13 = Nb) (h14 : ρ 14 = out) (h15 : ρ 15 = W)
+    (h17 : ρ 17 = p + cpAcc W e) (h20 : ρ 20 = p + cpOv W e)
+    (h23 : ρ 23 = p + cpLeOffGeq W e)
+    (hWpos : 1 ≤ W) (hNbm : Nb + W ≤ m) (hOutm : out < m)
+    (hPm : p + cpLeSize W e ≤ m)
+    (hNbP : Out Nb W p (cpLeSize W e))
+    (hOutP : out < p ∨ p + cpLeSize W e ≤ out) :
+    Runs w cpMid49 ρ pos ρ pos (W * (4224 * m + 830) + 2610 * m + 1500)
+      (encodeQuantumGates (compile m
+        (geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e) ++
+         [.cx (p + cpOv W e) (p + cpLeOffNotOv W e),
+          .x (p + cpLeOffNotOv W e),
+          .ccx (p + cpLeOffNotOv W e) (p + cpLeOffGeq W e + 2 * W) out,
+          .x (p + cpLeOffNotOv W e),
+          .cx (p + cpOv W e) (p + cpLeOffNotOv W e)] ++
+         (geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e)).reverse))) := by
+  have hleSz : cpLeSize W e = cpLeOffGeq W e + geqSize W + 1 := rfl
+  have hgeqSz : geqSize W = 3 * W + 1 := rfl
+  have hoffNotOv : cpLeOffNotOv W e = cpLeOffGeq W e + (3 * W + 1) := rfl
+  have s1 := cpMidSetup49_spec (m := m) (w := w) W p e ρ pos hz h15 h23 hPm
+  set σ := setR (setR ρ 24 (p + cpLeOffNotOv W e)) 25 (p + cpLeOffGeq W e + 2 * W)
+  have hσz : ZeroFrom 26 σ := fun r hr => by
+    simp only [σ, setR_ne (by omega : r.val ≠ (25 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (24 : Fin 50).val)]
+    exact hz r (by omega)
+  have s2 := cpMidBody49_spec (m := m) (w := w) Nb out W p e σ pos hσz
+    (by simp [σ, setR_other, h13]) (by simp [σ, setR_other, h14]) (by simp [σ, setR_other, h15])
+    (by simp [σ, setR_other, h17]) (by simp [σ, setR_other, h20]) (by simp [σ, setR_other, h23])
+    (by simp [σ, setR_other, setR_same]) (by simp [σ, setR_same])
+    hWpos hNbm hOutm hPm hNbP hOutP
+  have z1 := zeroReg_run (w := w) (24 : Fin 50) σ pos
+  set σ1 := setR σ 24 0
+  have z2 := zeroReg_run (w := w) (25 : Fin 50) σ1 pos
+  have hfin : setR σ1 25 0 = ρ := by
+    funext r
+    by_cases h25 : r = 25; · subst h25; simp [setR_same, hz 25 (by decide)]
+    rw [setR_other _ _ h25]
+    by_cases h24 : r = 24; · subst h24; simp [σ1, setR_same, hz 24 (by decide)]
+    simp [σ1, σ, setR_other, h25, h24]
+  rw [hfin] at z2
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq z1 z2))
+  simp only [List.nil_append, List.append_nil] at hseq
+  have hσ24 : σ 24 = p + cpLeOffNotOv W e := by simp [σ, setR_other, setR_same]
+  have hσ1_25 : σ1 25 = p + cpLeOffGeq W e + 2 * W := by simp [σ1, σ, setR_other, setR_same]
+  rw [hσ24, hσ1_25] at hseq
+  have hW : W * (4224 * m + 750) + 80 * W = W * (4224 * m + 830) := by
+    rw [Nat.mul_comm 80 W, ← Nat.mul_add]
+  exact runs_mono (by omega) hseq
+
+/-- Full `cappedPowLeG` emitter (palindrome): setup; fwd; mid; restore e; rev; tear. -/
+def emitCappedPowLeAt (rTb rNb rOut rW rE rP : Fin 50) : Stmt 49 :=
   .seq (cpSetup49 rTb rNb rOut rW rE rP)
   (.seq cpFwdLoop49
-  (.seq (addCopies rE 22 26 1)
   (.seq cpMid49
-  (.seq (zeroReg 22)
   (.seq (addCopies rE 22 26 1)
   (.seq cpRevLoop49
-        cpTear49))))))
+        cpTear49))))
+
+private theorem cpFull_cost_le (e W m : Nat) (he : e ≤ m) :
+    ((e + 1) * (16 * W + 60) + W * (64 * W + 140) + 500 * m + 500) +
+    ((e * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 930) + 162 * m + 52) +
+    ((W * (4224 * m + 830) + 2610 * m + 1500) +
+    ((1 * (16 * e + 10) + 1) +
+    ((e * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 890) + 162 * m + 52) +
+    (72 * m + 30))))) ≤
+    (e + 1) * (W * (W * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000) +
+      3600 * m + 2200 := by
+  have hE1 : (e + 1) * (W * (W * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000) =
+      e * (W * (W * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000) +
+      (W * (W * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000) := Nat.succ_mul e _
+  have hEsum : e * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 930) +
+      e * (W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 2400 * m + 890) +
+      e * (16 * W + 60) ≤
+      e * (W * (W * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000) := by
+    rw [← Nat.mul_add, ← Nat.mul_add]
+    refine Nat.mul_le_mul_left e ?_
+    have hW2 : W * (W * (5184 * m + 1500) + 12350 * m + 6380) +
+        W * (W * (5184 * m + 1500) + 12350 * m + 6380) + 16 * W ≤
+        W * (W * (10368 * m + 3100) + 24700 * m + 13800) := by
+      rw [← Nat.mul_add, Nat.mul_comm 16 W, ← Nat.mul_add]
+      refine Nat.mul_le_mul_left W ?_
+      have hW3 : W * (5184 * m + 1500) + W * (5184 * m + 1500) ≤ W * (10368 * m + 3100) := by
+        rw [← Nat.mul_add]; exact Nat.mul_le_mul_left W (by omega)
+      have hlin : ∀ a b : Nat, a + a ≤ b →
+          a + 12350 * m + 6380 + (a + 12350 * m + 6380) + 16 ≤ b + 24700 * m + 13800 := by
+        intro a b h; omega
+      exact hlin _ _ hW3
+    have hlin2 : ∀ a b c : Nat, a + a + b ≤ c →
+        a + 2400 * m + 930 + (a + 2400 * m + 890) + (b + 60) ≤ c + 4800 * m + 2000 := by
+      intro a b c h; omega
+    exact hlin2 _ _ _ hW2
+  have hW1 : W * (64 * W + 140) + W * (4224 * m + 830) + (16 * W + 60) ≤
+      W * (W * (10368 * m + 3100) + 24700 * m + 13800) + 60 := by
+    have hW2 : W * (64 * W + 140) + W * (4224 * m + 830) + 16 * W ≤
+        W * (W * (10368 * m + 3100) + 24700 * m + 13800) := by
+      rw [← Nat.mul_add, Nat.mul_comm 16 W, ← Nat.mul_add]
+      refine Nat.mul_le_mul_left W ?_
+      have hW3 : 64 * W ≤ W * (10368 * m + 3100) := by
+        rw [Nat.mul_comm 64 W]; exact Nat.mul_le_mul_left W (by omega)
+      have hlin : ∀ a b : Nat, a ≤ b →
+          a + 140 + (4224 * m + 830) + 16 ≤ b + 24700 * m + 13800 := by
+        intro a b h; omega
+      exact hlin _ _ hW3
+    omega
+  have he16 : (e + 1) * (16 * W + 60) = e * (16 * W + 60) + (16 * W + 60) := Nat.succ_mul e _
+  rw [hE1, he16]
+  have hfin : ∀ a b c d x y z : Nat, a + b + c ≤ d → x + y + (16 * W + 60) ≤ z + 60 →
+      (c + (16 * W + 60) + x + 500 * m + 500) +
+      ((a + 162 * m + 52) + ((y + 2610 * m + 1500) + ((1 * (16 * e + 10) + 1) +
+      ((b + 162 * m + 52) + (72 * m + 30))))) ≤
+      d + (z + 4800 * m + 2000) + 3600 * m + 2200 := by
+    intro a b c d x y z h1 h2; omega
+  exact hfin _ _ _ _ _ _ _ hEsum hW1
+
+theorem emitCappedPowLeAt_spec {m : Nat} {w : List OutSym}
+    (rTb rNb rOut rW rE rP : Fin 50)
+    (hTb : rTb.val < 12) (hNb : rNb.val < 12) (hOut : rOut.val < 12)
+    (hW : rW.val < 12) (hE : rE.val < 12) (hP : rP.val < 12)
+    (ρ : Regs 49) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (hWpos : 1 ≤ ρ rW)
+    (hTbm : ρ rTb + ρ rW ≤ m) (hNbm : ρ rNb + ρ rW ≤ m) (hOutm : ρ rOut < m)
+    (hPm : ρ rP + cpLeSize (ρ rW) (ρ rE) ≤ m)
+    (hTbP : Out (ρ rTb) (ρ rW) (ρ rP) (cpLeSize (ρ rW) (ρ rE)))
+    (hNbP : Out (ρ rNb) (ρ rW) (ρ rP) (cpLeSize (ρ rW) (ρ rE)))
+    (hOutP : ρ rOut < ρ rP ∨ ρ rP + cpLeSize (ρ rW) (ρ rE) ≤ ρ rOut) :
+    Runs w (emitCappedPowLeAt rTb rNb rOut rW rE rP) ρ pos ρ pos
+      ((ρ rE + 1) * (ρ rW * (ρ rW * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000) +
+        3600 * m + 2200)
+      (encodeQuantumGates (compile m (cappedPowLeG (ρ rTb) (ρ rNb) (ρ rOut) (ρ rW) (ρ rE) (ρ rP)))) := by
+  generalize hTbeq : ρ rTb = Tb
+  generalize hNbeq : ρ rNb = Nb
+  generalize hOuteq : ρ rOut = out
+  generalize hWeq : ρ rW = W
+  generalize hEeq : ρ rE = e
+  generalize hPeq : ρ rP = p
+  simp only [hTbeq, hNbeq, hOuteq, hWeq, hEeq, hPeq] at hWpos hTbm hNbm hOutm hPm hTbP hNbP hOutP
+  have hleSz : cpLeSize W e = (e + 1) * (W + 2) + cappedMulSize W + geqSize W + 1 := rfl
+  have hcmSz : cappedMulSize W = W + 1 + W * (4 * W + 7) := rfl
+  have hgeqSz : geqSize W = 3 * W + 1 := rfl
+  have heLe : e + 1 ≤ (e + 1) * (W + 2) := Nat.le_mul_of_pos_right _ (by omega)
+  obtain ⟨ρS, hSz, hSlo, hS12, hS13, hS14, hS15, hS16, hS17, hS18, hS19, hS20, hS21, hS22, hS23, hSetup⟩ :=
+    cpSetup49_spec (m := m) (w := w) rTb rNb rOut rW rE rP hTb hNb hOut hW hE hP ρ pos hz
+      (by rw [hTbeq]; omega) (by rw [hNbeq]; omega) (by rw [hOuteq]; omega)
+      (by rw [hWeq]; omega) (by rw [hEeq]; omega) (by rw [hPeq]; omega)
+      (by rw [hPeq, hEeq, hWeq]; omega)
+  simp only [hTbeq, hNbeq, hOuteq, hWeq, hEeq, hPeq] at hS12 hS13 hS14 hS15 hS16 hS17 hS18 hS19 hS20 hS21 hS22 hS23 hSetup
+  have hFwd := cpFwdLoop49_spec (m := m) (w := w) Tb W p e ρS pos hSz
+    hS12 hS15 hS16 hS17 hS18 hS19 hS20 hS21 hS22 hWpos hTbm hPm hTbP
+  set ρF := setR (setR (setR (setR (setR (setR ρS 17 (p + cpAcc W e))
+    18 (p + cpAcc W (e + 1))) 19 (p + cpOvLoc W (e + 1)))
+    20 (p + cpOv W e)) 21 (p + cpOv W (e + 1))) 22 0
+  have hFz : ZeroFrom 24 ρF := fun r hr => by
+    simp only [ρF,
+      setR_ne (by omega : r.val ≠ (22 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (21 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (17 : Fin 50).val)]
+    exact hSz r hr
+  have hFlo : ∀ r : Fin 50, r.val < 12 → ρF r = ρ r := fun r hr => by
+    simp only [ρF,
+      setR_ne (by omega : r.val ≠ (22 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (21 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (17 : Fin 50).val)]
+    exact hSlo r hr
+  have hMid := cpMid49_spec (m := m) (w := w) Nb out W p e ρF pos hFz
+    (by simp [ρF, setR_other, hS13])
+    (by simp [ρF, setR_other, hS14])
+    (by simp [ρF, setR_other, hS15])
+    (by simp [ρF, setR_other, setR_same])
+    (by simp [ρF, setR_other, setR_same])
+    (by simp [ρF, setR_other, hS23])
+    hWpos hNbm hOutm hPm hNbP hOutP
+  have hRestE := addCopies_spec (w := w) rE 22 26 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) 1 ρF pos (hFz 26 (by decide))
+  set ρR := setR ρF 22 (ρF 22 + 1 * ρF rE)
+  have hR22 : ρR 22 = e := by simp [ρR, ρF, setR_same, hFlo rE hE, hEeq]
+  have hRz : ZeroFrom 24 ρR := fun r hr => by
+    rw [show ρR r = ρF r from setR_ne (by omega : r.val ≠ (22 : Fin 50).val)]; exact hFz r hr
+  have hRlo : ∀ r : Fin 50, r.val < 12 → ρR r = ρ r := fun r hr => by
+    rw [show ρR r = ρF r from setR_ne (by omega : r.val ≠ (22 : Fin 50).val)]; exact hFlo r hr
+  have hRev := cpRevLoop49_spec (m := m) (w := w) Tb W p e ρR pos hRz
+    (by simp [ρR, ρF, setR_other, hS12])
+    (by simp [ρR, ρF, setR_other, hS15])
+    (by simp [ρR, ρF, setR_other, hS16])
+    (by simp [ρR, ρF, setR_other, setR_same])
+    (by simp [ρR, ρF, setR_other, setR_same])
+    (by simp [ρR, ρF, setR_other, setR_same])
+    (by simp [ρR, ρF, setR_other, setR_same])
+    (by simp [ρR, ρF, setR_other, setR_same])
+    hR22 hWpos hTbm hPm hTbP
+  set ρT := setR (setR (setR (setR (setR (setR ρR 21 (p + cpOv W 1))
+    20 (p + cpOv W 0)) 19 (p + cpOvLoc W 1))
+    18 (p + cpAcc W 1)) 17 (p + cpAcc W 0)) 22 0
+  have hTz : ZeroFrom 24 ρT := fun r hr => by
+    simp only [ρT,
+      setR_ne (by omega : r.val ≠ (22 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (17 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (21 : Fin 50).val)]
+    exact hRz r hr
+  have hTlo : ∀ r : Fin 50, r.val < 12 → ρT r = ρ r := fun r hr => by
+    simp only [ρT,
+      setR_ne (by omega : r.val ≠ (22 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (17 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (18 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 50).val),
+      setR_ne (by omega : r.val ≠ (21 : Fin 50).val)]
+    exact hRlo r hr
+  have hmul1e : 1 * (W + 2) ≤ (e + 1) * (W + 2) := Nat.mul_le_mul_right _ (by omega)
+  have hTear := cpTear49_spec (m := m) (w := w) ρT ρ pos hz hTz hTlo
+    (by simp [ρT, ρR, ρF, setR_other, hS12]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS13]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS14]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS15]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS16]; omega)
+    (by simp [ρT, setR_other, setR_same, cpAcc]; omega)
+    (by simp [ρT, setR_other, setR_same, cpAcc]; omega)
+    (by simp [ρT, setR_other, setR_same, cpOvLoc]; omega)
+    (by simp [ρT, setR_other, setR_same, cpOv]; omega)
+    (by simp [ρT, setR_other, setR_same, cpOv]; omega)
+    (by simp [ρT, setR_same])
+    (by simp [ρT, ρR, ρF, setR_other, hS23]; unfold cpLeOffGeq cpChainSize; omega)
+  have hAll := runs_seq hSetup (runs_seq hFwd (runs_seq hMid (runs_seq hRestE (runs_seq hRev hTear))))
+  simp only [List.nil_append, List.append_nil, ← encodeQuantumGates_compile_append] at hAll
+  have hout :
+      cpLoopG Tb W p (p + (e + 1) * (W + 2)) e ++
+      ((geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e) ++
+        [.cx (p + cpOv W e) (p + cpLeOffNotOv W e),
+         .x (p + cpLeOffNotOv W e),
+         .ccx (p + cpLeOffNotOv W e) (p + cpLeOffGeq W e + 2 * W) out,
+         .x (p + cpLeOffNotOv W e),
+         .cx (p + cpOv W e) (p + cpLeOffNotOv W e)] ++
+        (geqG Nb (p + cpAcc W e) W (p + cpLeOffGeq W e)).reverse) ++
+       (cpLoopG Tb W p (p + (e + 1) * (W + 2)) e).reverse) =
+      cappedPowLeG Tb Nb out W e p := by
+    unfold cappedPowLeG
+    simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
+      List.append_assoc, List.cons_append]
+  rw [hout] at hAll
+  have hFrE : ρF rE = e := by rw [hFlo rE hE, hEeq]
+  rw [hFrE] at hAll
+  exact runs_mono (cpFull_cost_le e W m (by omega)) hAll
+
+/-! ## 3b. Stmt 61 emitter: `nthRootCleanG` (`ZeroFrom 12`, shifting `emitCappedPowLeAt` by 12) -/
+
+private def call25On61 (s : Stmt 25) : Stmt 61 :=
+  shiftStmt 12 (liftStmt (by decide : 25 ≤ 49) s)
+
+private theorem runs_call25On61 {w : List OutSym} {s : Stmt 25}
+    {σ : Regs 25} {p0 B : Nat} {o : List OutSym}
+    (hr : Runs w s σ p0 σ p0 B o) (ρ : Regs 61)
+    (hρ : ∀ i : Fin 26, ρ (shiftReg 12 49 (liftReg (by decide : 25 ≤ 49) i)) = σ i) :
+    Runs w (call25On61 s) ρ p0 ρ p0 B o := by
+  let τ : Regs 49 := fun j => ρ (shiftReg 12 49 j)
+  have h1 : Runs w (liftStmt (by decide : 25 ≤ 49) s) τ p0 τ p0 B o :=
+    runs_liftStmt_self (by decide : 25 ≤ 49) hr τ hρ
+  exact runs_shiftStmt_self h1 ρ (fun _ => rfl)
+
+/-- Cost bound for one `emitCappedPowLeAt` call. -/
+def cpAtCost (W e m : Nat) : Nat :=
+  (e + 1) * (W * (W * (10368 * m + 3100) + 24700 * m + 13800) + 4800 * m + 2000) +
+    3600 * m + 2200
+
+/-- Setup working registers 12..19 for `emitNthRootCleanAt61`:
+    12 = Nb, 13 = Rb, 14 = W, 15 = e, 16 = p, 17 = p + W, 18 = p + 2*W, 19 = W. -/
+private def nrSetup61 (rNb rRb rW rE rP : Fin 62) : Stmt 61 :=
+  .seq (addCopies rNb 12 24 1)
+  (.seq (addCopies rRb 13 24 1)
+  (.seq (addCopies rW 14 24 1)
+  (.seq (addCopies rE 15 24 1)
+  (.seq (addCopies rP 16 24 1)
+  (.seq (addCopies 16 17 24 1)
+  (.seq (addCopies 14 17 24 1)
+  (.seq (addCopies 16 18 24 1)
+  (.seq (addCopies 14 18 24 2)
+        (addCopies 14 19 24 1)))))))))
+
+private theorem nrSetup61_spec {m : Nat} {w : List OutSym}
+    (rNb rRb rW rE rP : Fin 62)
+    (hNb : rNb.val < 12) (hRb : rRb.val < 12) (hW : rW.val < 12)
+    (hE : rE.val < 12) (hP : rP.val < 12)
+    (ρ : Regs 61) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (hNbm : ρ rNb ≤ m) (hRbm : ρ rRb ≤ m) (hWm : ρ rW ≤ m)
+    (hEm : ρ rE ≤ m) (hPm : ρ rP ≤ m) :
+    ∃ ρS : Regs 61,
+      ZeroFrom 20 ρS ∧
+      (∀ j : Fin 62, j.val < 12 → ρS j = ρ j) ∧
+      ρS 12 = ρ rNb ∧ ρS 13 = ρ rRb ∧ ρS 14 = ρ rW ∧ ρS 15 = ρ rE ∧
+      ρS 16 = ρ rP ∧ ρS 17 = ρ rP + ρ rW ∧ ρS 18 = ρ rP + 2 * ρ rW ∧ ρS 19 = ρ rW ∧
+      Runs w (nrSetup61 rNb rRb rW rE rP) ρ pos ρS pos (176 * m + 120) [] := by
+  have a1 := addCopies_spec (w := w) rNb 12 24 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) 1 ρ pos (hz 24 (by decide))
+  set σ1 := setR ρ 12 (ρ 12 + 1 * ρ rNb)
+  have h1lo : ∀ j : Fin 62, j.val < 12 → σ1 j = ρ j := fun j hj => setR_ne (by omega : j.val ≠ (12 : Fin 62).val)
+  have h1z : ZeroFrom 13 σ1 := fun j hj => by rw [show σ1 j = ρ j from setR_ne (by omega : j.val ≠ (12 : Fin 62).val)]; exact hz j (by omega)
+  have a2 := addCopies_spec (w := w) rRb 13 24 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) 1 σ1 pos (h1z 24 (by decide))
+  set σ2 := setR σ1 13 (σ1 13 + 1 * σ1 rRb)
+  have h2lo : ∀ j : Fin 62, j.val < 12 → σ2 j = ρ j := fun j hj => by rw [show σ2 j = σ1 j from setR_ne (by omega : j.val ≠ (13 : Fin 62).val)]; exact h1lo j hj
+  have h2z : ZeroFrom 14 σ2 := fun j hj => by rw [show σ2 j = σ1 j from setR_ne (by omega : j.val ≠ (13 : Fin 62).val)]; exact h1z j (by omega)
+  have a3 := addCopies_spec (w := w) rW 14 24 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) 1 σ2 pos (h2z 24 (by decide))
+  set σ3 := setR σ2 14 (σ2 14 + 1 * σ2 rW)
+  have h3lo : ∀ j : Fin 62, j.val < 12 → σ3 j = ρ j := fun j hj => by rw [show σ3 j = σ2 j from setR_ne (by omega : j.val ≠ (14 : Fin 62).val)]; exact h2lo j hj
+  have h3z : ZeroFrom 15 σ3 := fun j hj => by rw [show σ3 j = σ2 j from setR_ne (by omega : j.val ≠ (14 : Fin 62).val)]; exact h2z j (by omega)
+  have a4 := addCopies_spec (w := w) rE 15 24 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) 1 σ3 pos (h3z 24 (by decide))
+  set σ4 := setR σ3 15 (σ3 15 + 1 * σ3 rE)
+  have h4lo : ∀ j : Fin 62, j.val < 12 → σ4 j = ρ j := fun j hj => by rw [show σ4 j = σ3 j from setR_ne (by omega : j.val ≠ (15 : Fin 62).val)]; exact h3lo j hj
+  have h4z : ZeroFrom 16 σ4 := fun j hj => by rw [show σ4 j = σ3 j from setR_ne (by omega : j.val ≠ (15 : Fin 62).val)]; exact h3z j (by omega)
+  have a5 := addCopies_spec (w := w) rP 16 24 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) 1 σ4 pos (h4z 24 (by decide))
+  set σ5 := setR σ4 16 (σ4 16 + 1 * σ4 rP)
+  have h5lo : ∀ j : Fin 62, j.val < 12 → σ5 j = ρ j := fun j hj => by rw [show σ5 j = σ4 j from setR_ne (by omega : j.val ≠ (16 : Fin 62).val)]; exact h4lo j hj
+  have h5z : ZeroFrom 17 σ5 := fun j hj => by rw [show σ5 j = σ4 j from setR_ne (by omega : j.val ≠ (16 : Fin 62).val)]; exact h4z j (by omega)
+  have h5_12 : σ5 12 = ρ rNb := by simp [σ5, σ4, σ3, σ2, σ1, setR_other, setR_same, hz 12 (by decide)]
+  have h5_13 : σ5 13 = ρ rRb := by simp [σ5, σ4, σ3, σ2, setR_other, setR_same, h1z 13 (by decide), h1lo rRb hRb]
+  have h5_14 : σ5 14 = ρ rW := by simp [σ5, σ4, σ3, setR_other, setR_same, h2z 14 (by decide), h2lo rW hW]
+  have h5_15 : σ5 15 = ρ rE := by simp [σ5, σ4, setR_other, setR_same, h3z 15 (by decide), h3lo rE hE]
+  have h5_16 : σ5 16 = ρ rP := by simp [σ5, setR_same, h4z 16 (by decide), h4lo rP hP]
+  have a6 := addCopies_spec (w := w) (16 : Fin 62) 17 24 (by decide) (by decide) (by decide) 1 σ5 pos (h5z 24 (by decide))
+  set σ6 := setR σ5 17 (σ5 17 + 1 * σ5 16)
+  have a7 := addCopies_spec (w := w) (14 : Fin 62) 17 24 (by decide) (by decide) (by decide) 1 σ6 pos (by simp [σ6, setR_other, h5z 24 (by decide)])
+  set σ7 := setR σ6 17 (σ6 17 + 1 * σ6 14)
+  have a8 := addCopies_spec (w := w) (16 : Fin 62) 18 24 (by decide) (by decide) (by decide) 1 σ7 pos (by simp [σ7, σ6, setR_other, h5z 24 (by decide)])
+  set σ8 := setR σ7 18 (σ7 18 + 1 * σ7 16)
+  have a9 := addCopies_spec (w := w) (14 : Fin 62) 18 24 (by decide) (by decide) (by decide) 2 σ8 pos (by simp [σ8, σ7, σ6, setR_other, h5z 24 (by decide)])
+  set σ9 := setR σ8 18 (σ8 18 + 2 * σ8 14)
+  have a10 := addCopies_spec (w := w) (14 : Fin 62) 19 24 (by decide) (by decide) (by decide) 1 σ9 pos (by simp [σ9, σ8, σ7, σ6, setR_other, h5z 24 (by decide)])
+  set σ10 := setR σ9 19 (σ9 19 + 1 * σ9 14)
+  have h10z : ZeroFrom 20 σ10 := fun j hj => by
+    simp only [σ10, σ9, σ8, σ7, σ6,
+      setR_ne (by omega : j.val ≠ (19 : Fin 62).val),
+      setR_ne (by omega : j.val ≠ (18 : Fin 62).val),
+      setR_ne (by omega : j.val ≠ (17 : Fin 62).val)]
+    exact h5z j (by omega)
+  have h10lo : ∀ j : Fin 62, j.val < 12 → σ10 j = ρ j := fun j hj => by
+    simp only [σ10, σ9, σ8, σ7, σ6,
+      setR_ne (by omega : j.val ≠ (19 : Fin 62).val),
+      setR_ne (by omega : j.val ≠ (18 : Fin 62).val),
+      setR_ne (by omega : j.val ≠ (17 : Fin 62).val)]
+    exact h5lo j hj
+  have hseq1 := runs_seq a6 (runs_seq a7 (runs_seq a8 (runs_seq a9 a10)))
+  have hseq := runs_seq a1 (runs_seq a2 (runs_seq a3 (runs_seq a4 (runs_seq a5 hseq1))))
+  simp only [List.nil_append] at hseq
+  have r1 : σ1 rRb = ρ rRb := h1lo rRb hRb
+  have r2 : σ2 rW = ρ rW := h2lo rW hW
+  have r3 : σ3 rE = ρ rE := h3lo rE hE
+  have r4 : σ4 rP = ρ rP := h4lo rP hP
+  have r6 : σ6 14 = ρ rW := by simp [σ6, setR_other, h5_14]
+  have r7 : σ7 16 = ρ rP := by simp [σ7, σ6, setR_other, h5_16]
+  have r8 : σ8 14 = ρ rW := by simp [σ8, σ7, σ6, setR_other, h5_14]
+  have r9 : σ9 14 = ρ rW := by simp [σ9, σ8, σ7, σ6, setR_other, h5_14]
+  rw [r1, r2, r3, r4, h5_16, r6, r7, r8, r9] at hseq
+  refine ⟨σ10, h10z, h10lo, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, runs_mono (by omega) hseq⟩
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, h5_12]
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, h5_13]
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, h5_14]
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, h5_15]
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, h5_16]
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, setR_same, h5z 17 (by decide), h5_16, h5_14]
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, setR_same, h5z 18 (by decide), h5_16, h5_14]
+  · simp [σ10, σ9, σ8, σ7, σ6, setR_other, setR_same, h5z 19 (by decide), h5_14]
+
+/-- Compute live wires for bit index `k = ρ 19`: `20 := p + k`, `21 := p + W + k`. -/
+private def nrLivePtrs61 : Stmt 61 :=
+  .seq (addCopies 16 20 24 1)
+  (.seq (addCopies 19 20 24 1)
+  (.seq (addCopies 17 21 24 1)
+        (addCopies 19 21 24 1)))
+
+private theorem nrLivePtrs61_spec {m : Nat} {w : List OutSym}
+    (p W k : Nat) (ρ : Regs 61) (pos : Nat)
+    (h16 : ρ 16 = p) (h17 : ρ 17 = p + W) (h19 : ρ 19 = k)
+    (h20 : ρ 20 = 0) (h21 : ρ 21 = 0) (h24 : ρ 24 = 0)
+    (hpW : p + W ≤ m) (hk : k ≤ m) :
+    Runs w nrLivePtrs61 ρ pos
+      (setR (setR ρ 20 (p + k)) 21 (p + W + k)) pos (64 * m + 44) [] := by
+  have a1 := addCopies_spec (w := w) (16 : Fin 62) 20 24 (by decide) (by decide) (by decide) 1 ρ pos h24
+  set σ1 := setR ρ 20 (ρ 20 + 1 * ρ 16)
+  have a2 := addCopies_spec (w := w) (19 : Fin 62) 20 24 (by decide) (by decide) (by decide) 1 σ1 pos (by simp [σ1, setR_other, h24])
+  set σ2 := setR σ1 20 (σ1 20 + 1 * σ1 19)
+  have a3 := addCopies_spec (w := w) (17 : Fin 62) 21 24 (by decide) (by decide) (by decide) 1 σ2 pos (by simp [σ2, σ1, setR_other, h24])
+  set σ3 := setR σ2 21 (σ2 21 + 1 * σ2 17)
+  have a4 := addCopies_spec (w := w) (19 : Fin 62) 21 24 (by decide) (by decide) (by decide) 1 σ3 pos (by simp [σ3, σ2, σ1, setR_other, h24])
+  set σ4 := setR σ3 21 (σ3 21 + 1 * σ3 19)
+  have h4eq : σ4 = setR (setR ρ 20 (p + k)) 21 (p + W + k) := by
+    funext r
+    by_cases r21 : r = 21
+    · subst r21; simp [σ4, σ3, σ2, σ1, setR_other, setR_same, h21, h17, h19]
+    rw [setR_other _ _ r21]
+    by_cases r20 : r = 20
+    · subst r20; simp [σ4, σ3, σ2, σ1, setR_other, setR_same, h20, h16, h19]
+    rw [setR_other _ _ r20]
+    simp only [σ4, σ3, σ2, σ1, setR_other _ _ r21, setR_other _ _ r20]
+  rw [h4eq] at a4
+  have hseq := runs_seq a1 (runs_seq a2 (runs_seq a3 a4))
+  simp only [List.nil_append] at hseq
+  have r1 : σ1 19 = k := by simp [σ1, setR_other, h19]
+  have r2 : σ2 17 = p + W := by simp [σ2, σ1, setR_other, h17]
+  have r3 : σ3 19 = k := by simp [σ3, σ2, σ1, setR_other, h19]
+  rw [h16, r1, r2, r3] at hseq
+  exact runs_mono (by omega) hseq
+
+/-- Gate-emission body for one forward `nrFwdG` step at live wires `20 = p + k`, `21 = p + W + k`. -/
+private def nrFwdBody61 : Stmt 61 :=
+  .seq (call25On61 (emitXOff 8 0))
+  (.seq (shiftStmt 12 (emitCappedPowLeAt 4 0 9 2 3 6))
+  (.seq (call25On61 (emitXOff 9 0))
+  (.seq (call25On61 (emitCXOff 9 8 0 0))
+        (call25On61 (emitXOff 9 0)))))
+
+private theorem nrFwdBody61_spec {m : Nat} {w : List OutSym}
+    (Nb W e p k : Nat) (σ : Regs 61) (pos : Nat)
+    (hz : ZeroFrom 24 σ)
+    (h12 : σ 12 = Nb) (h14 : σ 14 = W) (h15 : σ 15 = e)
+    (h16 : σ 16 = p) (h18 : σ 18 = p + 2 * W)
+    (h20 : σ 20 = p + k) (h21 : σ 21 = p + W + k)
+    (hkW : k < W) (hWpos : 1 ≤ W) (hNbm : Nb + W ≤ m)
+    (hPm : p + nrSize W e ≤ m) (hNbP : Out Nb W p (nrSize W e)) :
+    Runs w nrFwdBody61 σ pos σ pos (cpAtCost W e m + 762 * m + 220)
+      (encodeQuantumGates (compile m
+        ([.x (p + k)] ++
+         cappedPowLeG p Nb (p + W + k) W e (p + 2 * W) ++
+         [.x (p + W + k), .cx (p + W + k) (p + k), .x (p + W + k)]))) := by
+  have hnrSz : nrSize W e = 2 * W + cpLeSize W e := rfl
+  let τ25 : Regs 25 := fun i => σ (shiftReg 12 49 (liftReg (by decide : 25 ≤ 49) i))
+  have hτ25z : ZeroFrom 14 τ25 := fun i hi => hz _ (by simp [shiftReg, liftReg]; omega)
+  have hτ8 : τ25 8 = p + k := h20
+  have hτ9 : τ25 9 = p + W + k := h21
+  have s1_25 := emitXOff_spec (m := m) (w := w) 8 (by decide) 0 τ25 pos hτ25z (by rw [hτ8]; omega)
+  simp only [hτ8, Nat.add_zero] at s1_25
+  have s1 := runs_call25On61 s1_25 σ (fun _ => rfl)
+  let τ49 : Regs 49 := fun i => σ (shiftReg 12 49 i)
+  have hτ49z : ZeroFrom 12 τ49 := fun i hi => hz _ (by simp [shiftReg]; omega)
+  have h49_4 : τ49 4 = p := h16; have h49_0 : τ49 0 = Nb := h12; have h49_9 : τ49 9 = p + W + k := h21
+  have h49_2 : τ49 2 = W := h14; have h49_3 : τ49 3 = e := h15; have h49_6 : τ49 6 = p + 2 * W := h18
+  have s2_49 := emitCappedPowLeAt_spec (m := m) (w := w) 4 0 9 2 3 6
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    τ49 pos hτ49z
+    (by rw [h49_2]; exact hWpos)
+    (by rw [h49_4, h49_2]; omega)
+    (by rw [h49_0, h49_2]; exact hNbm)
+    (by rw [h49_9]; omega)
+    (by rw [h49_6, h49_2, h49_3]; omega)
+    (by rw [h49_4, h49_2, h49_6]; left; omega)
+    (by rw [h49_0, h49_2, h49_6, h49_3]; unfold Out at hNbP ⊢
+        rcases hNbP with h | h
+        · left; omega
+        · right; omega)
+    (by rw [h49_9, h49_6]; left; omega)
+  simp only [h49_4, h49_0, h49_9, h49_2, h49_3, h49_6] at s2_49
+  have s2 := runs_shiftStmt_self s2_49 σ (fun _ => rfl)
+  have s3_25 := emitXOff_spec (m := m) (w := w) 9 (by decide) 0 τ25 pos hτ25z (by rw [hτ9]; omega)
+  simp only [hτ9, Nat.add_zero] at s3_25
+  have s3 := runs_call25On61 s3_25 σ (fun _ => rfl)
+  have s4_25 := emitCXOff_spec (m := m) (w := w) 9 8 (by decide) (by decide) 0 0 τ25 pos hτ25z
+    (by rw [hτ9]; omega) (by rw [hτ8]; omega) (by rw [hτ9, hτ8]; omega)
+  simp only [hτ9, hτ8, Nat.add_zero] at s4_25
+  have s4 := runs_call25On61 s4_25 σ (fun _ => rfl)
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 s3)))
+  simp only [← encodeQuantumGates_compile_append, List.singleton_append] at hseq
+  have hout :
+      AG.x (p + k) :: (cappedPowLeG p Nb (p + W + k) W e (p + 2 * W) ++
+        [AG.x (p + W + k), AG.cx (p + W + k) (p + k), AG.x (p + W + k)]) =
+      [.x (p + k)] ++ cappedPowLeG p Nb (p + W + k) W e (p + 2 * W) ++
+        [.x (p + W + k), .cx (p + W + k) (p + k), .x (p + W + k)] := by
+    simp only [List.cons_append, List.nil_append]
+  rw [hout] at hseq
+  exact runs_mono (by unfold cpAtCost; omega) hseq
+
+/-- One forward step of `nrFwdG`: dec k; compute live wires; emit body; zero live wires. -/
+private def nrFwdStep61 : Stmt 61 :=
+  .seq (.dec 19)
+  (.seq nrLivePtrs61
+  (.seq nrFwdBody61
+  (.seq (zeroReg 20)
+        (zeroReg 21))))
+
+private theorem nrFwdStep61_spec {m : Nat} {w : List OutSym}
+    (Nb W e p k : Nat) (ρ : Regs 61) (pos : Nat)
+    (hz : ZeroFrom 20 ρ)
+    (h12 : ρ 12 = Nb) (h14 : ρ 14 = W) (h15 : ρ 15 = e)
+    (h16 : ρ 16 = p) (h17 : ρ 17 = p + W) (h18 : ρ 18 = p + 2 * W)
+    (h19 : ρ 19 = k + 1)
+    (hkW : k < W) (hWpos : 1 ≤ W) (hNbm : Nb + W ≤ m)
+    (hPm : p + nrSize W e ≤ m) (hNbP : Out Nb W p (nrSize W e)) :
+    Runs w nrFwdStep61 ρ pos (setR ρ 19 k) pos (cpAtCost W e m + 840 * m + 270)
+      (encodeQuantumGates (compile m
+        ([.x (p + k)] ++
+         cappedPowLeG p Nb (p + W + k) W e (p + 2 * W) ++
+         [.x (p + W + k), .cx (p + W + k) (p + k), .x (p + W + k)]))) := by
+  have hnrSz : nrSize W e = 2 * W + cpLeSize W e := rfl
+  have s0 : Runs w (.dec 19) ρ pos (setR ρ 19 (ρ 19 - 1)) pos 2 [] := ⟨2, Nat.le_refl _, Exec.dec 19 ρ pos⟩
+  have hd : setR ρ 19 (ρ 19 - 1) = setR ρ 19 k := by rw [h19]; rfl
+  rw [hd] at s0
+  set ρ1 := setR ρ 19 k
+  have s1 := nrLivePtrs61_spec (m := m) (w := w) p W k ρ1 pos
+    (by simp [ρ1, setR_other, h16]) (by simp [ρ1, setR_other, h17]) (by simp [ρ1, setR_same])
+    (by simp [ρ1, setR_other, hz 20 (by decide)]) (by simp [ρ1, setR_other, hz 21 (by decide)])
+    (by simp [ρ1, setR_other, hz 24 (by decide)]) (by omega) (by omega)
+  set σ := setR (setR ρ1 20 (p + k)) 21 (p + W + k)
+  have hσz : ZeroFrom 24 σ := fun r hr => by
+    simp only [σ, ρ1,
+      setR_ne (by omega : r.val ≠ (21 : Fin 62).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 62).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 62).val)]
+    exact hz r (by omega)
+  have s2 := nrFwdBody61_spec (m := m) (w := w) Nb W e p k σ pos hσz
+    (by simp [σ, ρ1, setR_other, h12]) (by simp [σ, ρ1, setR_other, h14])
+    (by simp [σ, ρ1, setR_other, h15]) (by simp [σ, ρ1, setR_other, h16])
+    (by simp [σ, ρ1, setR_other, h18]) (by simp [σ, setR_other, setR_same]) (by simp [σ, setR_same])
+    hkW hWpos hNbm hPm hNbP
+  have z1 := zeroReg_run (w := w) (20 : Fin 62) σ pos
+  set σ1 := setR σ 20 0
+  have z2 := zeroReg_run (w := w) (21 : Fin 62) σ1 pos
+  have hfin : setR σ1 21 0 = ρ1 := by
+    funext r
+    by_cases r21 : r = 21; · subst r21; simp [setR_same, ρ1, setR_other, hz 21 (by decide)]
+    rw [setR_other _ _ r21]
+    by_cases r20 : r = 20; · subst r20; simp [σ1, setR_same, ρ1, setR_other, hz 20 (by decide)]
+    simp [σ1, σ, setR_other, r21, r20]
+  rw [hfin] at z2
+  have hseq := runs_seq s0 (runs_seq s1 (runs_seq s2 (runs_seq z1 z2)))
+  simp only [List.nil_append, List.append_nil] at hseq
+  have hσ20 : σ 20 = p + k := by simp [σ, setR_other, setR_same]
+  have hσ1_21 : σ1 21 = p + W + k := by simp [σ1, σ, setR_other, setR_same]
+  rw [hσ20, hσ1_21] at hseq
+  exact runs_mono (by omega) hseq
+
+/-- Forward `nrFwdG` loop: while `19 ≠ 0` do `nrFwdStep61`. -/
+private def nrFwdLoop61 : Stmt 61 :=
+  .whileNZ 19 nrFwdStep61
+
+private theorem nrFwdLoop61_spec {m : Nat} {w : List OutSym}
+    (Nb W e p : Nat) : ∀ (k : Nat) (ρ : Regs 61) (pos : Nat),
+    k ≤ W → ZeroFrom 20 ρ →
+    ρ 12 = Nb → ρ 14 = W → ρ 15 = e →
+    ρ 16 = p → ρ 17 = p + W → ρ 18 = p + 2 * W → ρ 19 = k →
+    1 ≤ W → Nb + W ≤ m → p + nrSize W e ≤ m → Out Nb W p (nrSize W e) →
+    Runs w nrFwdLoop61 ρ pos (setR ρ 19 0) pos (k * (cpAtCost W e m + 840 * m + 280) + 2)
+      (encodeQuantumGates (compile m (nrFwdG Nb W e p k)))
+  | 0, ρ, pos, _, _, _, _, _, _, _, _, h19, _, _, _, _ => by
+    have hEq : setR ρ 19 0 = ρ := by
+      funext r; by_cases h : r = 19
+      · subst h; simp [setR_same, h19]
+      · rw [setR_other _ _ h]
+    rw [hEq]
+    have hnil : encodeQuantumGates (compile m (nrFwdG Nb W e p 0)) = [] := rfl
+    rw [hnil, Nat.zero_mul, Nat.zero_add]
+    exact ⟨2, Nat.le_refl _, Exec.whileZ h19⟩
+  | k + 1, ρ, pos, hkW, hz, h12, h14, h15, h16, h17, h18, h19, hWpos, hNbm, hPm, hNbP => by
+    have s1 := nrFwdStep61_spec (m := m) (w := w) Nb W e p k ρ pos hz
+      h12 h14 h15 h16 h17 h18 h19 (by omega) hWpos hNbm hPm hNbP
+    set ρ1 := setR ρ 19 k
+    have h1z : ZeroFrom 20 ρ1 := fun r hr => by
+      rw [show ρ1 r = ρ r from setR_ne (by omega : r.val ≠ (19 : Fin 62).val)]; exact hz r hr
+    have hrec := nrFwdLoop61_spec (m := m) (w := w) Nb W e p k ρ1 pos (by omega) h1z
+      (by simp [ρ1, setR_other, h12]) (by simp [ρ1, setR_other, h14])
+      (by simp [ρ1, setR_other, h15]) (by simp [ρ1, setR_other, h16])
+      (by simp [ρ1, setR_other, h17]) (by simp [ρ1, setR_other, h18])
+      (by simp [ρ1, setR_same]) hWpos hNbm hPm hNbP
+    have hfin : setR ρ1 19 0 = setR ρ 19 0 := by
+      funext r; by_cases h : r = 19
+      · subst h; simp [setR_same]
+      · simp [ρ1, setR_other, h]
+    rw [hfin] at hrec
+    rcases s1 with ⟨c1, hc1, e1⟩
+    rcases hrec with ⟨c2, hc2, e2⟩
+    have hout : encodeQuantumGates (compile m
+        ([.x (p + k)] ++ cappedPowLeG p Nb (p + W + k) W e (p + 2 * W) ++
+         [.x (p + W + k), .cx (p + W + k) (p + k), .x (p + W + k)])) ++
+      encodeQuantumGates (compile m (nrFwdG Nb W e p k)) =
+      encodeQuantumGates (compile m (nrFwdG Nb W e p (k + 1))) := by
+      rw [← encodeQuantumGates_compile_append]; rfl
+    rw [← hout]
+    refine ⟨c1 + c2 + 4, ?_, Exec.whileS (by omega) e1 e2⟩
+    rw [Nat.succ_mul]; omega
+
+/-- Gate-emission body for one reverse `nrFwdG` step at live wires `20 = p + j`, `21 = p + W + j`. -/
+private def nrRevBody61 : Stmt 61 :=
+  .seq (call25On61 (emitXOff 9 0))
+  (.seq (call25On61 (emitCXOff 9 8 0 0))
+  (.seq (call25On61 (emitXOff 9 0))
+  (.seq (shiftStmt 12 (emitCappedPowLeAt 4 0 9 2 3 6))
+        (call25On61 (emitXOff 8 0)))))
+
+private theorem nrRevBody61_spec {m : Nat} {w : List OutSym}
+    (Nb W e p j : Nat) (σ : Regs 61) (pos : Nat)
+    (hz : ZeroFrom 24 σ)
+    (h12 : σ 12 = Nb) (h14 : σ 14 = W) (h15 : σ 15 = e)
+    (h16 : σ 16 = p) (h18 : σ 18 = p + 2 * W)
+    (h20 : σ 20 = p + j) (h21 : σ 21 = p + W + j)
+    (hjW : j < W) (hWpos : 1 ≤ W) (hNbm : Nb + W ≤ m)
+    (hPm : p + nrSize W e ≤ m) (hNbP : Out Nb W p (nrSize W e)) :
+    Runs w nrRevBody61 σ pos σ pos (cpAtCost W e m + 762 * m + 220)
+      (encodeQuantumGates (compile m
+        ([.x (p + W + j), .cx (p + W + j) (p + j), .x (p + W + j)] ++
+         (cappedPowLeG p Nb (p + W + j) W e (p + 2 * W)).reverse ++
+         [.x (p + j)]))) := by
+  have hnrSz : nrSize W e = 2 * W + cpLeSize W e := rfl
+  let τ25 : Regs 25 := fun i => σ (shiftReg 12 49 (liftReg (by decide : 25 ≤ 49) i))
+  have hτ25z : ZeroFrom 14 τ25 := fun i hi => hz _ (by simp [shiftReg, liftReg]; omega)
+  have hτ8 : τ25 8 = p + j := h20
+  have hτ9 : τ25 9 = p + W + j := h21
+  have s1_25 := emitXOff_spec (m := m) (w := w) 9 (by decide) 0 τ25 pos hτ25z (by rw [hτ9]; omega)
+  simp only [hτ9, Nat.add_zero] at s1_25
+  have s1 := runs_call25On61 s1_25 σ (fun _ => rfl)
+  have s2_25 := emitCXOff_spec (m := m) (w := w) 9 8 (by decide) (by decide) 0 0 τ25 pos hτ25z
+    (by rw [hτ9]; omega) (by rw [hτ8]; omega) (by rw [hτ9, hτ8]; omega)
+  simp only [hτ9, hτ8, Nat.add_zero] at s2_25
+  have s2 := runs_call25On61 s2_25 σ (fun _ => rfl)
+  let τ49 : Regs 49 := fun i => σ (shiftReg 12 49 i)
+  have hτ49z : ZeroFrom 12 τ49 := fun i hi => hz _ (by simp [shiftReg]; omega)
+  have h49_4 : τ49 4 = p := h16; have h49_0 : τ49 0 = Nb := h12; have h49_9 : τ49 9 = p + W + j := h21
+  have h49_2 : τ49 2 = W := h14; have h49_3 : τ49 3 = e := h15; have h49_6 : τ49 6 = p + 2 * W := h18
+  have s4_49 := emitCappedPowLeAt_spec (m := m) (w := w) 4 0 9 2 3 6
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    τ49 pos hτ49z
+    (by rw [h49_2]; exact hWpos)
+    (by rw [h49_4, h49_2]; omega)
+    (by rw [h49_0, h49_2]; exact hNbm)
+    (by rw [h49_9]; omega)
+    (by rw [h49_6, h49_2, h49_3]; omega)
+    (by rw [h49_4, h49_2, h49_6]; left; omega)
+    (by rw [h49_0, h49_2, h49_6, h49_3]; unfold Out at hNbP ⊢
+        rcases hNbP with h | h
+        · left; omega
+        · right; omega)
+    (by rw [h49_9, h49_6]; left; omega)
+  simp only [h49_4, h49_0, h49_9, h49_2, h49_3, h49_6] at s4_49
+  have s4 := runs_shiftStmt_self s4_49 σ (fun _ => rfl)
+  have s5_25 := emitXOff_spec (m := m) (w := w) 8 (by decide) 0 τ25 pos hτ25z (by rw [hτ8]; omega)
+  simp only [hτ8, Nat.add_zero] at s5_25
+  have s5 := runs_call25On61 s5_25 σ (fun _ => rfl)
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s1 (runs_seq s4 s5)))
+  simp only [← encodeQuantumGates_compile_append, List.singleton_append] at hseq
+  have hout :
+      AG.x (p + W + j) :: AG.cx (p + W + j) (p + j) :: AG.x (p + W + j) ::
+        (cappedPowLeG p Nb (p + W + j) W e (p + 2 * W) ++ [AG.x (p + j)]) =
+      [.x (p + W + j), .cx (p + W + j) (p + j), .x (p + W + j)] ++
+        (cappedPowLeG p Nb (p + W + j) W e (p + 2 * W)).reverse ++ [.x (p + j)] := by
+    rw [cappedPowLeG_reverse]; simp only [List.cons_append, List.nil_append]
+  rw [hout] at hseq
+  exact runs_mono (by unfold cpAtCost; omega) hseq
+
+/-- One reverse step of `nrFwdG`: compute live wires; emit rev body; zero live wires; inc j (19); dec rem (22). -/
+private def nrRevStep61 : Stmt 61 :=
+  .seq nrLivePtrs61
+  (.seq nrRevBody61
+  (.seq (zeroReg 20)
+  (.seq (zeroReg 21)
+  (.seq (.inc 19)
+        (.dec 22)))))
+
+private theorem nrRevStep61_spec {m : Nat} {w : List OutSym}
+    (Nb W e p j c : Nat) (ρ : Regs 61) (pos : Nat)
+    (hz : ZeroFrom 23 ρ) (h20 : ρ 20 = 0) (h21 : ρ 21 = 0)
+    (h12 : ρ 12 = Nb) (h14 : ρ 14 = W) (h15 : ρ 15 = e)
+    (h16 : ρ 16 = p) (h17 : ρ 17 = p + W) (h18 : ρ 18 = p + 2 * W)
+    (h19 : ρ 19 = j) (h22 : ρ 22 = c + 1)
+    (hjW : j < W) (hWpos : 1 ≤ W) (hNbm : Nb + W ≤ m)
+    (hPm : p + nrSize W e ≤ m) (hNbP : Out Nb W p (nrSize W e)) :
+    Runs w nrRevStep61 ρ pos (setR (setR ρ 19 (j + 1)) 22 c) pos (cpAtCost W e m + 840 * m + 275)
+      (encodeQuantumGates (compile m
+        ([.x (p + W + j), .cx (p + W + j) (p + j), .x (p + W + j)] ++
+         (cappedPowLeG p Nb (p + W + j) W e (p + 2 * W)).reverse ++
+         [.x (p + j)]))) := by
+  have hnrSz : nrSize W e = 2 * W + cpLeSize W e := rfl
+  have s1 := nrLivePtrs61_spec (m := m) (w := w) p W j ρ pos
+    h16 h17 h19 h20 h21 (hz 24 (by decide)) (by omega) (by omega)
+  set σ := setR (setR ρ 20 (p + j)) 21 (p + W + j)
+  have hσz : ZeroFrom 24 σ := fun r hr => by
+    simp only [σ,
+      setR_ne (by omega : r.val ≠ (21 : Fin 62).val),
+      setR_ne (by omega : r.val ≠ (20 : Fin 62).val)]
+    exact hz r (by omega)
+  have s2 := nrRevBody61_spec (m := m) (w := w) Nb W e p j σ pos hσz
+    (by simp [σ, setR_other, h12]) (by simp [σ, setR_other, h14])
+    (by simp [σ, setR_other, h15]) (by simp [σ, setR_other, h16])
+    (by simp [σ, setR_other, h18]) (by simp [σ, setR_other, setR_same]) (by simp [σ, setR_same])
+    hjW hWpos hNbm hPm hNbP
+  have z1 := zeroReg_run (w := w) (20 : Fin 62) σ pos
+  set σ1 := setR σ 20 0
+  have z2 := zeroReg_run (w := w) (21 : Fin 62) σ1 pos
+  have hrest : setR σ1 21 0 = ρ := by
+    funext r
+    by_cases r21 : r = 21; · subst r21; simp [setR_same, h21]
+    rw [setR_other _ _ r21]
+    by_cases r20 : r = 20; · subst r20; simp [σ1, setR_same, h20]
+    simp [σ1, σ, setR_other, r21, r20]
+  rw [hrest] at z2
+  have s3 : Runs w (.inc 19) ρ pos (setR ρ 19 (ρ 19 + 1)) pos 1 [] := ⟨1, Nat.le_refl _, Exec.inc 19 ρ pos⟩
+  have hinc : setR ρ 19 (ρ 19 + 1) = setR ρ 19 (j + 1) := by rw [h19]
+  rw [hinc] at s3
+  set ρ1 := setR ρ 19 (j + 1)
+  have s4 : Runs w (.dec 22) ρ1 pos (setR ρ1 22 (ρ1 22 - 1)) pos 2 [] := ⟨2, Nat.le_refl _, Exec.dec 22 ρ1 pos⟩
+  have hdec : setR ρ1 22 (ρ1 22 - 1) = setR ρ1 22 c := by
+    have : ρ1 22 = c + 1 := by simp [ρ1, setR_other, h22]
+    rw [this]; rfl
+  rw [hdec] at s4
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq z1 (runs_seq z2 (runs_seq s3 s4))))
+  simp only [List.nil_append, List.append_nil] at hseq
+  have hσ20 : σ 20 = p + j := by simp [σ, setR_other, setR_same]
+  have hσ1_21 : σ1 21 = p + W + j := by simp [σ1, σ, setR_other, setR_same]
+  rw [hσ20, hσ1_21] at hseq
+  exact runs_mono (by omega) hseq
+
+private def nrRevStepsG (Nb W e p : Nat) (j : Nat) : Nat → List AG
+  | 0 => []
+  | c + 1 =>
+      ([.x (p + W + j), .cx (p + W + j) (p + j), .x (p + W + j)] ++
+       (cappedPowLeG p Nb (p + W + j) W e (p + 2 * W)).reverse ++
+       [.x (p + j)]) ++
+      nrRevStepsG Nb W e p (j + 1) c
+
+private theorem nrFwdG_rev_append_nrRevStepsG (Nb W e p : Nat) :
+    ∀ c j, (nrFwdG Nb W e p j).reverse ++ nrRevStepsG Nb W e p j c =
+      (nrFwdG Nb W e p (j + c)).reverse
+  | 0, j => by simp [nrRevStepsG]
+  | c + 1, j => by
+    unfold nrRevStepsG
+    rw [← List.append_assoc]
+    have hstep : (nrFwdG Nb W e p j).reverse ++
+        ([.x (p + W + j), .cx (p + W + j) (p + j), .x (p + W + j)] ++
+         (cappedPowLeG p Nb (p + W + j) W e (p + 2 * W)).reverse ++ [.x (p + j)]) =
+        (nrFwdG Nb W e p (j + 1)).reverse := by
+      have hunf : nrFwdG Nb W e p (j + 1) =
+          [.x (p + j)] ++ cappedPowLeG p Nb (p + W + j) W e (p + 2 * W) ++
+          [.x (p + W + j), .cx (p + W + j) (p + j), .x (p + W + j)] ++ nrFwdG Nb W e p j := rfl
+      rw [hunf]
+      simp only [List.reverse_append, List.reverse_cons, List.nil_append,
+        List.append_assoc, List.cons_append]
+    rw [hstep, nrFwdG_rev_append_nrRevStepsG Nb W e p c (j + 1)]
+    exact congrArg (fun x => (nrFwdG Nb W e p x).reverse) (by omega)
+
+/-- Reverse `nrFwdG` loop: while `22 ≠ 0` do `nrRevStep61`. -/
+private def nrRevLoop61 : Stmt 61 :=
+  .whileNZ 22 nrRevStep61
+
+private theorem nrRevLoop61_spec {m : Nat} {w : List OutSym}
+    (Nb W e p : Nat) : ∀ (c j : Nat) (ρ : Regs 61) (pos : Nat),
+    j + c = W → ZeroFrom 23 ρ → ρ 20 = 0 → ρ 21 = 0 →
+    ρ 12 = Nb → ρ 14 = W → ρ 15 = e →
+    ρ 16 = p → ρ 17 = p + W → ρ 18 = p + 2 * W → ρ 19 = j → ρ 22 = c →
+    1 ≤ W → Nb + W ≤ m → p + nrSize W e ≤ m → Out Nb W p (nrSize W e) →
+    Runs w nrRevLoop61 ρ pos (setR (setR ρ 19 W) 22 0) pos
+      (c * (cpAtCost W e m + 840 * m + 285) + 2)
+      (encodeQuantumGates (compile m (nrRevStepsG Nb W e p j c)))
+  | 0, j, ρ, pos, hjc, _, _, _, _, _, _, _, _, _, h19, h22, _, _, _, _ => by
+    have hjW : j = W := by omega
+    subst hjW
+    have hEq : setR (setR ρ 19 j) 22 0 = ρ := by
+      funext r
+      by_cases h : r = 22; · subst h; simp [setR_same, h22]
+      rw [setR_other _ _ h]
+      by_cases h : r = 19; · subst h; simp [setR_same, h19]
+      rw [setR_other _ _ h]
+    rw [hEq]
+    have hnil : encodeQuantumGates (compile m (nrRevStepsG Nb j e p j 0)) = [] := rfl
+    rw [hnil, Nat.zero_mul, Nat.zero_add]
+    exact ⟨2, Nat.le_refl _, Exec.whileZ h22⟩
+  | c + 1, j, ρ, pos, hjc, hz, h20, h21, h12, h14, h15, h16, h17, h18, h19, h22, hWpos, hNbm, hPm, hNbP => by
+    have s1 := nrRevStep61_spec (m := m) (w := w) Nb W e p j c ρ pos hz h20 h21
+      h12 h14 h15 h16 h17 h18 h19 h22 (by omega) hWpos hNbm hPm hNbP
+    set ρ1 := setR (setR ρ 19 (j + 1)) 22 c
+    have h1z : ZeroFrom 23 ρ1 := fun r hr => by
+      simp only [ρ1, setR_ne (by omega : r.val ≠ (22 : Fin 62).val),
+        setR_ne (by omega : r.val ≠ (19 : Fin 62).val)]
+      exact hz r hr
+    have hrec := nrRevLoop61_spec (m := m) (w := w) Nb W e p c (j + 1) ρ1 pos (by omega) h1z
+      (by simp [ρ1, setR_other, h20]) (by simp [ρ1, setR_other, h21])
+      (by simp [ρ1, setR_other, h12]) (by simp [ρ1, setR_other, h14])
+      (by simp [ρ1, setR_other, h15]) (by simp [ρ1, setR_other, h16])
+      (by simp [ρ1, setR_other, h17]) (by simp [ρ1, setR_other, h18])
+      (by simp [ρ1, setR_other, setR_same]) (by simp [ρ1, setR_same])
+      hWpos hNbm hPm hNbP
+    have hfin : setR (setR ρ1 19 W) 22 0 = setR (setR ρ 19 W) 22 0 := by
+      funext r
+      by_cases h : r = 22; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      by_cases h : r = 19; · subst h; simp [setR_same]
+      rw [setR_other _ _ h, setR_other _ _ h]
+      simp [ρ1, setR_other, *]
+    rw [hfin] at hrec
+    rcases s1 with ⟨c1, hc1, e1⟩
+    rcases hrec with ⟨c2, hc2, e2⟩
+    have hout : encodeQuantumGates (compile m
+        ([.x (p + W + j), .cx (p + W + j) (p + j), .x (p + W + j)] ++
+         (cappedPowLeG p Nb (p + W + j) W e (p + 2 * W)).reverse ++ [.x (p + j)])) ++
+      encodeQuantumGates (compile m (nrRevStepsG Nb W e p (j + 1) c)) =
+      encodeQuantumGates (compile m (nrRevStepsG Nb W e p j (c + 1))) := by
+      rw [← encodeQuantumGates_compile_append]; rfl
+    rw [← hout]
+    refine ⟨c1 + c2 + 4, ?_, Exec.whileS (by omega) e1 e2⟩
+    rw [Nat.succ_mul]; omega
+
+/-- Zero working registers 12..19 after `emitNthRootCleanAt61`. -/
+private def nrTear61 : Stmt 61 :=
+  .seq (zeroReg 12)
+  (.seq (zeroReg 13)
+  (.seq (zeroReg 14)
+  (.seq (zeroReg 15)
+  (.seq (zeroReg 16)
+  (.seq (zeroReg 17)
+  (.seq (zeroReg 18)
+        (zeroReg 19)))))))
+
+private theorem nrTear61_spec {m : Nat} {w : List OutSym} (ρ ρ0 : Regs 61) (pos : Nat)
+    (hz0 : ZeroFrom 12 ρ0) (hz : ZeroFrom 20 ρ)
+    (hlo : ∀ j : Fin 62, j.val < 12 → ρ j = ρ0 j)
+    (h12 : ρ 12 ≤ m) (h13 : ρ 13 ≤ m) (h14 : ρ 14 ≤ m) (h15 : ρ 15 ≤ m)
+    (h16 : ρ 16 ≤ m) (h17 : ρ 17 ≤ m) (h18 : ρ 18 ≤ m) (h19 : ρ 19 ≤ m) :
+    Runs w nrTear61 ρ pos ρ0 pos (48 * m + 20) [] := by
+  have t12 := zeroReg_run (w := w) (12 : Fin 62) ρ pos; set σ12 := setR ρ 12 0
+  have t13 := zeroReg_run (w := w) (13 : Fin 62) σ12 pos; set σ13 := setR σ12 13 0
+  have t14 := zeroReg_run (w := w) (14 : Fin 62) σ13 pos; set σ14 := setR σ13 14 0
+  have t15 := zeroReg_run (w := w) (15 : Fin 62) σ14 pos; set σ15 := setR σ14 15 0
+  have t16 := zeroReg_run (w := w) (16 : Fin 62) σ15 pos; set σ16 := setR σ15 16 0
+  have t17 := zeroReg_run (w := w) (17 : Fin 62) σ16 pos; set σ17 := setR σ16 17 0
+  have t18 := zeroReg_run (w := w) (18 : Fin 62) σ17 pos; set σ18 := setR σ17 18 0
+  have t19 := zeroReg_run (w := w) (19 : Fin 62) σ18 pos; set σ19 := setR σ18 19 0
+  have hSeq := runs_seq t12 (runs_seq t13 (runs_seq t14 (runs_seq t15
+    (runs_seq t16 (runs_seq t17 (runs_seq t18 t19))))))
+  simp only [List.nil_append] at hSeq
+  have hEq : σ19 = ρ0 := by
+    funext j
+    by_cases hj : j.val < 12
+    · simp only [σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12,
+        setR_ne (by omega : j.val ≠ (19 : Fin 62).val), setR_ne (by omega : j.val ≠ (18 : Fin 62).val),
+        setR_ne (by omega : j.val ≠ (17 : Fin 62).val), setR_ne (by omega : j.val ≠ (16 : Fin 62).val),
+        setR_ne (by omega : j.val ≠ (15 : Fin 62).val), setR_ne (by omega : j.val ≠ (14 : Fin 62).val),
+        setR_ne (by omega : j.val ≠ (13 : Fin 62).val), setR_ne (by omega : j.val ≠ (12 : Fin 62).val)]
+      exact hlo j hj
+    · rw [hz0 j (by omega)]
+      by_cases j19 : j = 19; · subst j19; simp [σ19, setR_same]
+      by_cases j18 : j = 18; · subst j18; simp [σ19, σ18, setR_other, setR_same]
+      by_cases j17 : j = 17; · subst j17; simp [σ19, σ18, σ17, setR_other, setR_same]
+      by_cases j16 : j = 16; · subst j16; simp [σ19, σ18, σ17, σ16, setR_other, setR_same]
+      by_cases j15 : j = 15; · subst j15; simp [σ19, σ18, σ17, σ16, σ15, setR_other, setR_same]
+      by_cases j14 : j = 14; · subst j14; simp [σ19, σ18, σ17, σ16, σ15, σ14, setR_other, setR_same]
+      by_cases j13 : j = 13; · subst j13; simp [σ19, σ18, σ17, σ16, σ15, σ14, σ13, setR_other, setR_same]
+      by_cases j12 : j = 12; · subst j12; simp [σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other, setR_same]
+      have hj20 : 20 ≤ j.val := by
+        have hne : ∀ (a : Fin 62), j ≠ a → j.val ≠ a.val := fun a h e => h (Fin.ext e)
+        have := hne 19 j19; have := hne 18 j18; have := hne 17 j17; have := hne 16 j16
+        have := hne 15 j15; have := hne 14 j14; have := hne 13 j13; have := hne 12 j12
+        omega
+      simp only [σ19, σ18, σ17, σ16, σ15, σ14, σ13, σ12,
+        setR_ne (by omega : j.val ≠ (19 : Fin 62).val), setR_ne (by omega : j.val ≠ (18 : Fin 62).val),
+        setR_ne (by omega : j.val ≠ (17 : Fin 62).val), setR_ne (by omega : j.val ≠ (16 : Fin 62).val),
+        setR_ne (by omega : j.val ≠ (15 : Fin 62).val), setR_ne (by omega : j.val ≠ (14 : Fin 62).val),
+        setR_ne (by omega : j.val ≠ (13 : Fin 62).val), setR_ne (by omega : j.val ≠ (12 : Fin 62).val)]
+      exact hz j hj20
+  rw [hEq] at hSeq
+  have r13 : σ12 13 = ρ 13 := by simp [σ12, setR_other]
+  have r14 : σ13 14 = ρ 14 := by simp [σ13, σ12, setR_other]
+  have r15 : σ14 15 = ρ 15 := by simp [σ14, σ13, σ12, setR_other]
+  have r16 : σ15 16 = ρ 16 := by simp [σ15, σ14, σ13, σ12, setR_other]
+  have r17 : σ16 17 = ρ 17 := by simp [σ16, σ15, σ14, σ13, σ12, setR_other]
+  have r18 : σ17 18 = ρ 18 := by simp [σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  have r19 : σ18 19 = ρ 19 := by simp [σ18, σ17, σ16, σ15, σ14, σ13, σ12, setR_other]
+  rw [r13, r14, r15, r16, r17, r18, r19] at hSeq
+  exact runs_mono (by omega) hSeq
+
+/-- Full verified `nthRootCleanG` emitter on `Stmt 61` (`ZeroFrom 12`). -/
+def emitNthRootCleanAt61 (rNb rRb rW rE rP : Fin 62) : Stmt 61 :=
+  .seq (nrSetup61 rNb rRb rW rE rP)
+  (.seq nrFwdLoop61
+  (.seq (call25On61 (emitCopyAt 4 1 2))
+  (.seq (addCopies 14 22 24 1)
+  (.seq nrRevLoop61
+        nrTear61))))
+
+private theorem nrFull_cost_le (W C m : Nat) :
+    (176 * m + 120) + ((W * (C + 840 * m + 280) + 2) +
+    ((W * (192 * m + 27) + 96 * m + 60) + ((1 * (16 * W + 10) + 1) +
+    ((W * (C + 840 * m + 285) + 2) + (48 * m + 20))))) ≤
+    2 * W * (C + 1000 * m + 350) + 400 * m + 250 := by
+  have hWsum : W * (C + 840 * m + 280) + W * (192 * m + 27) +
+      16 * W + W * (C + 840 * m + 285) ≤
+      2 * W * (C + 1000 * m + 350) := by
+    rw [Nat.mul_comm 16 W, ← Nat.mul_add, ← Nat.mul_add, ← Nat.mul_add,
+      Nat.mul_comm 2 W, Nat.mul_assoc W 2]
+    exact Nat.mul_le_mul_left W (by omega)
+  omega
+
+theorem emitNthRootCleanAt61_spec {m : Nat} {w : List OutSym}
+    (rNb rRb rW rE rP : Fin 62)
+    (hNb : rNb.val < 12) (hRb : rRb.val < 12) (hW : rW.val < 12)
+    (hE : rE.val < 12) (hP : rP.val < 12)
+    (ρ : Regs 61) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (hWpos : 1 ≤ ρ rW)
+    (hNbm : ρ rNb + ρ rW ≤ m) (hRbm : ρ rRb + ρ rW ≤ m)
+    (hPm : ρ rP + nrSize (ρ rW) (ρ rE) ≤ m)
+    (hNbP : Out (ρ rNb) (ρ rW) (ρ rP) (nrSize (ρ rW) (ρ rE)))
+    (hRbP : Out (ρ rRb) (ρ rW) (ρ rP) (nrSize (ρ rW) (ρ rE))) :
+    Runs w (emitNthRootCleanAt61 rNb rRb rW rE rP) ρ pos ρ pos
+      (2 * ρ rW * (cpAtCost (ρ rW) (ρ rE) m + 1000 * m + 350) + 400 * m + 250)
+      (encodeQuantumGates (compile m (nthRootCleanG (ρ rNb) (ρ rRb) (ρ rW) (ρ rE) (ρ rP)))) := by
+  generalize hNbeq : ρ rNb = Nb
+  generalize hRbeq : ρ rRb = Rb
+  generalize hWeq : ρ rW = W
+  generalize hEeq : ρ rE = e
+  generalize hPeq : ρ rP = p
+  simp only [hNbeq, hRbeq, hWeq, hEeq, hPeq] at hWpos hNbm hRbm hPm hNbP hRbP
+  have hnrSz : nrSize W e = 2 * W + cpLeSize W e := rfl
+  have hleSz : cpLeSize W e = (e + 1) * (W + 2) + cappedMulSize W + geqSize W + 1 := rfl
+  have heLe : e + 1 ≤ (e + 1) * (W + 2) := Nat.le_mul_of_pos_right _ (by omega)
+  obtain ⟨ρS, hSz, hSlo, hS12, hS13, hS14, hS15, hS16, hS17, hS18, hS19, hSetup⟩ :=
+    nrSetup61_spec (m := m) (w := w) rNb rRb rW rE rP hNb hRb hW hE hP ρ pos hz
+      (by rw [hNbeq]; omega) (by rw [hRbeq]; omega) (by rw [hWeq]; omega)
+      (by rw [hEeq]; omega) (by rw [hPeq]; omega)
+  simp only [hNbeq, hRbeq, hWeq, hEeq, hPeq] at hS12 hS13 hS14 hS15 hS16 hS17 hS18 hS19 hSetup
+  have hFwd := nrFwdLoop61_spec (m := m) (w := w) Nb W e p W ρS pos (Nat.le_refl W) hSz
+    hS12 hS14 hS15 hS16 hS17 hS18 hS19 hWpos hNbm hPm hNbP
+  set ρF := setR ρS 19 0
+  have hFz : ZeroFrom 20 ρF := fun r hr => by
+    rw [show ρF r = ρS r from setR_ne (by omega : r.val ≠ (19 : Fin 62).val)]; exact hSz r hr
+  have hFlo : ∀ r : Fin 62, r.val < 12 → ρF r = ρ r := fun r hr => by
+    rw [show ρF r = ρS r from setR_ne (by omega : r.val ≠ (19 : Fin 62).val)]; exact hSlo r hr
+  let τ25 : Regs 25 := fun i => ρF (shiftReg 12 49 (liftReg (by decide : 25 ≤ 49) i))
+  have hτ25z : ZeroFrom 14 τ25 := fun i hi => hFz _ (by simp [shiftReg, liftReg]; omega)
+  have hτ4 : τ25 4 = p := by change ρF 16 = _; simp [ρF, setR_other, hS16]
+  have hτ1 : τ25 1 = Rb := by change ρF 13 = _; simp [ρF, setR_other, hS13]
+  have hτ2 : τ25 2 = W := by change ρF 14 = _; simp [ρF, setR_other, hS14]
+  have hMid_25 := emitCopyAt_spec (m := m) (w := w) 4 1 2 (by decide) (by decide) (by decide)
+    τ25 pos hτ25z
+    (by rw [hτ4, hτ2]; omega)
+    (by rw [hτ1, hτ2]; exact hRbm)
+    (by rw [hτ4, hτ1]; unfold Out at hRbP; rcases hRbP with h | h <;> omega)
+  simp only [hτ4, hτ1, hτ2] at hMid_25
+  have hMid := runs_call25On61 hMid_25 ρF (fun _ => rfl)
+  have hInit := addCopies_spec (w := w) (14 : Fin 62) 22 24 (by decide) (by decide) (by decide)
+    1 ρF pos (hFz 24 (by decide))
+  set ρR := setR ρF 22 (ρF 22 + 1 * ρF 14)
+  have hF14 : ρF 14 = W := by simp [ρF, setR_other, hS14]
+  have hR22 : ρR 22 = W := by simp [ρR, setR_same, hFz 22 (by decide), hF14]
+  have hRz : ZeroFrom 23 ρR := fun r hr => by
+    rw [show ρR r = ρF r from setR_ne (by omega : r.val ≠ (22 : Fin 62).val)]; exact hFz r (by omega)
+  have hRlo : ∀ r : Fin 62, r.val < 12 → ρR r = ρ r := fun r hr => by
+    rw [show ρR r = ρF r from setR_ne (by omega : r.val ≠ (22 : Fin 62).val)]; exact hFlo r hr
+  have hRev := nrRevLoop61_spec (m := m) (w := w) Nb W e p W 0 ρR pos (by omega) hRz
+    (by simp [ρR, setR_other, hFz 20 (by decide)])
+    (by simp [ρR, setR_other, hFz 21 (by decide)])
+    (by simp [ρR, ρF, setR_other, hS12]) (by simp [ρR, ρF, setR_other, hS14])
+    (by simp [ρR, ρF, setR_other, hS15]) (by simp [ρR, ρF, setR_other, hS16])
+    (by simp [ρR, ρF, setR_other, hS17]) (by simp [ρR, ρF, setR_other, hS18])
+    (by simp [ρR, ρF, setR_other, setR_same]) hR22
+    hWpos hNbm hPm hNbP
+  set ρT := setR (setR ρR 19 W) 22 0
+  have hTz : ZeroFrom 20 ρT := fun r hr => by
+    by_cases r22 : r = 22; · subst r22; simp [ρT, setR_same]
+    rw [show ρT r = ρR r from by simp only [ρT, setR_other _ _ r22, setR_ne (by omega : r.val ≠ (19 : Fin 62).val)]]
+    rw [show ρR r = ρF r from setR_other _ _ r22]
+    exact hFz r hr
+  have hTlo : ∀ r : Fin 62, r.val < 12 → ρT r = ρ r := fun r hr => by
+    simp only [ρT, setR_ne (by omega : r.val ≠ (22 : Fin 62).val),
+      setR_ne (by omega : r.val ≠ (19 : Fin 62).val)]
+    exact hRlo r hr
+  have hTear := nrTear61_spec (m := m) (w := w) ρT ρ pos hz hTz hTlo
+    (by simp [ρT, ρR, ρF, setR_other, hS12]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS13]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS14]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS15]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS16]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS17]; omega)
+    (by simp [ρT, ρR, ρF, setR_other, hS18]; omega)
+    (by simp [ρT, setR_other, setR_same]; omega)
+  have hAll := runs_seq hSetup (runs_seq hFwd (runs_seq hMid (runs_seq hInit (runs_seq hRev hTear))))
+  simp only [List.nil_append, List.append_nil, ← encodeQuantumGates_compile_append] at hAll
+  have hout : nrFwdG Nb W e p W ++ (copyG p Rb W ++ nrRevStepsG Nb W e p 0 W) =
+      nthRootCleanG Nb Rb W e p := by
+    have hrev : nrRevStepsG Nb W e p 0 W = (nrFwdG Nb W e p W).reverse := by
+      have h := nrFwdG_rev_append_nrRevStepsG Nb W e p W 0
+      simpa [nrFwdG] using h
+    rw [hrev]; unfold nthRootCleanG; simp [List.append_assoc]
+  rw [hout, hF14] at hAll
+  exact runs_mono (nrFull_cost_le W (cpAtCost W e m) m) hAll
 
 /-! ## 4. Stmt 49 emitters: `nthRootCleanG` -/
 
