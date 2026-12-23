@@ -1,15 +1,19 @@
--- Verified partial slice: composition stubs for shorPostProcUnifiedG.
--- Next residual: wire real emitEvenOrGcd / emitPrimePower / emitCfSweep + PUniformQuantum.
+-- Verified partial slice: composition stubs for shorPostProcUnifiedG with real evenOrGcd + primePower.
+-- Next residual: wire emitCfSweepWitnessAt (Sweep olean) + PUniformQuantum.
 
 /-
   Stage4RMEmitPostProcUnified.lean — Stage 4: Tiered RM Emitters for
   `shorPostProcUnifiedG` (`evenOrGcdWitnessG` ⊕ `primePowerWitnessG` ⊕ `cfSweepWitnessG`)
 
-  Defs-only composition stubs (child emitters stubbed as `.skip` until oleans / public
-  lifts are wired). Zero `sorry`, zero `admit`, zero `native_decide`.
+  Defs-only composition: `emitEvenOrGcdWitnessAt` and `emitPrimePowerWitnessAt` are
+  lifted in; `emitCfSweepWitnessAt` remains a `.skip` placeholder until
+  `Stage4RMEmitSweep` builds cleanly under the package. Zero `sorry` /
+  `admit` / `native_decide`.
 -/
 import Stage4PostProcUnifiedAG
 import Stage4RMEmitGcdWitness
+import Stage4RMEmitGcdWitnessFull
+import Stage4RMEmitPrimePower
 
 namespace PvsBQP.Stage4.RMEmitPostProcUnified
 
@@ -35,6 +39,8 @@ open PvsBQP.Stage4.RMEmitDivCheck
 open PvsBQP.Stage4.RMEmitGcd
 open PvsBQP.Stage4.RMEmitGcdClean
 open PvsBQP.Stage4.RMEmitGcdWitness
+open PvsBQP.Stage4.RMEmitGcdWitnessFull
+open PvsBQP.Stage4.RMEmitPrimePower
 
 /-! ## 0. Local `liftStmt` (Stmt 61 outer frame) -/
 
@@ -57,6 +63,14 @@ def liftStmt {k1 k2 : Nat} (h : k1 ≤ k2) : Stmt k1 → Stmt k2
 private def call25On61 (s : Stmt 25) : Stmt 61 :=
   liftStmt (by decide : 25 ≤ 61) s
 
+/-- Lift a `Stmt 37` emitter into `Stmt 61`. -/
+private def call37On61 (s : Stmt 37) : Stmt 61 :=
+  liftStmt (by decide : 37 ≤ 61) s
+
+/-- Lift a `Stmt 49` emitter into `Stmt 61`. -/
+private def call49On61 (s : Stmt 49) : Stmt 61 :=
+  liftStmt (by decide : 49 ≤ 61) s
+
 /-! ## 1. Stmt 61 emitters: `shorPostProcUnifiedG`
 
 Stub register layout (Tier 0 = 0..14; temps 60):
@@ -65,17 +79,18 @@ Stub register layout (Tier 0 = 0..14; temps 60):
   10 = work = p+3, 11 = f1 wire (=p+0), 12 = f2 (=p+1), 13 = f3 (=p+2),
   14 = Nflags = 3, 60 = tmp.
 
-Child emitters are `.skip` placeholders for now; a later slice wires
-`emitEvenOrGcdWitnessAt` / `emitPrimePowerWitnessAt` / `emitCfSweepWitnessAt`
-via `liftStmt` once package oleans are available under warningAsError. -/
+`emitEvenOrGcdWitnessAt` / `emitPrimePowerWitnessAt` are lifted in;
+`emitCfSweepWitnessAt` stays `.skip` until Sweep oleans are available. -/
 
-/-- Placeholder for lifted `emitEvenOrGcdWitnessAt` (flag f1). -/
-private def ppuEvenOrGcdStub : Stmt 61 := .skip
+/-- Lifted `emitEvenOrGcdWitnessAt` writing flag f1 (reg 11). -/
+private def ppuEvenOrGcd61 : Stmt 61 :=
+  call37On61 (emitEvenOrGcdWitnessAt 0 1 2 11 6 9 10)
 
-/-- Placeholder for lifted `emitPrimePowerWitnessAt` (flag f2). -/
-private def ppuPrimePowerStub : Stmt 61 := .skip
+/-- Lifted `emitPrimePowerWitnessAt` writing flag f2 (reg 12). -/
+private def ppuPrimePower61 : Stmt 61 :=
+  call49On61 (emitPrimePowerWitnessAt 0 1 12 6 10)
 
-/-- Placeholder for `emitCfSweepWitnessAt` (flag f3). -/
+/-- Placeholder for `emitCfSweepWitnessAt` writing flag f3 (reg 13). -/
 private def ppuCfSweepStub : Stmt 61 := .skip
 
 /-- Copy inputs; compute W1 := w+1, work := p+3, f1:=p, f2:=p+1, f3:=p+2, Nflags:=3. -/
@@ -105,8 +120,8 @@ private def ppuSetup61 (rNb rKb rAb rCb rQb rOut rW rT rP : Fin 62) : Stmt 61 :=
 
 /-- Forward: evenOrGcd → f1; primePower → f2; cfSweep → f3. -/
 private def ppuFwd61 : Stmt 61 :=
-  .seq ppuEvenOrGcdStub
-  (.seq ppuPrimePowerStub
+  .seq ppuEvenOrGcd61
+  (.seq ppuPrimePower61
         ppuCfSweepStub)
 
 /-- Midpiece: `.x out`; `isZeroG p out 3 work`. -/
