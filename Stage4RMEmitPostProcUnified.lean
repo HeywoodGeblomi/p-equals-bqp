@@ -1,5 +1,5 @@
--- Verified partial slice: shorPostProcUnifiedG with evenOrGcd + primePower + cfSweep wired.
--- Next residual: PUniformQuantum for the unified family.
+-- Verified partial slice: shorPostProcUnifiedG wired + defs-only unified family stubs.
+-- Next residual: emitShorPostProcUnifiedFamily header + PUniformQuantum proof.
 
 /-
   Stage4RMEmitPostProcUnified.lean — Stage 4: Tiered RM Emitters for
@@ -161,5 +161,48 @@ def emitShorPostProcUnifiedAt
   (.seq ppuMid61
   (.seq ppuRev61
         ppuTear61)))
+
+
+/-! ## 2. Defs-only `shorPostProcUnifiedFamily` (PUniformQuantum scaffolding)
+
+Wire layout matches `cfSweepWitnessFamily`: `W = n + 2`, `T = 2 * n + 4`,
+`Nb = 0`, `Kb = n + 3`, `Ab = 2 * n + 6`, `Cb = 3 * n + 9`, `Qb = 4 * n + 12`,
+`out = 5 * n + 15`, `p = 5 * n + 16`. Header/`polyTime_of_rm` left for residual.
+-/
+
+/-- Ancilla count for `shorPostProcUnifiedFamily n`. -/
+def ppuAnc (n : Nat) : Nat := 4 * n + 16 + postProcUnifiedSize (n + 2) (2 * n + 4)
+
+/-- Output wire for `shorPostProcUnifiedFamily n`. -/
+def ppuOut (n : Nat) : Nat := 5 * n + 15
+
+/-- Total wires for `shorPostProcUnifiedFamily n`. -/
+def ppuTotal (n : Nat) : Nat := n + ppuAnc n
+
+/-- Full clean-ancilla Bennett unified Shor post-processing circuit family:
+    `n ↦ shorPostProcUnifiedG 0 (n+3) (2*n+6) (3*n+9) (4*n+12) (5*n+15) (n+2) (2*n+4) (5*n+16)`. -/
+def shorPostProcUnifiedFamily : QuantumFamily := fun n =>
+  { ancillas := ppuAnc n
+    gates := compile (n + ppuAnc n)
+      (shorPostProcUnifiedG 0 (n + 3) (2 * n + 6) (3 * n + 9) (4 * n + 12) (5 * n + 15)
+        (n + 2) (2 * n + 4) (5 * n + 16))
+    output := ⟨ppuOut n, by unfold ppuAnc ppuOut; omega⟩ }
+
+/-- Setup registers `1..9` on `Stmt 61` from `r0 = n` for `shorPostProcUnifiedFamily`
+    (same layout as `setupCFSwRegs`; reg 7 holds `W + 1` unused by the unified emitter). -/
+private def setupPPURegs : Stmt 61 :=
+  .seq (addCopies 0 1 15 1) (.seq (addIncs 1 3)
+  (.seq (addCopies 0 2 15 2) (.seq (addIncs 2 6)
+  (.seq (addCopies 0 3 15 3) (.seq (addIncs 3 9)
+  (.seq (addCopies 0 4 15 4) (.seq (addIncs 4 12)
+  (.seq (addCopies 0 5 15 5) (.seq (addIncs 5 15)
+  (.seq (addCopies 0 6 15 1) (.seq (addIncs 6 2)
+  (.seq (addCopies 0 7 15 1) (.seq (addIncs 7 3)
+  (.seq (addCopies 0 8 15 2) (.seq (addIncs 8 4)
+  (.seq (addCopies 0 9 15 5) (addIncs 9 16)))))))))))))))))
+
+/-- Complete `RM.Stmt 61` emitter for `shorPostProcUnifiedFamily` (defs-only; no header yet). -/
+def emitShorPostProcUnifiedFamily : Stmt 61 :=
+  .seq setupPPURegs (emitShorPostProcUnifiedAt 0 1 2 3 4 5 6 8 9)
 
 end PvsBQP.Stage4.RMEmitPostProcUnified
