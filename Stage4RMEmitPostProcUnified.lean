@@ -1,5 +1,5 @@
--- Verified partial slice: shorPostProcUnifiedG wired + defs-only unified family stubs.
--- Next residual: emitShorPostProcUnifiedFamily header + PUniformQuantum proof.
+-- Verified partial slice: unified family + header emitter wired (defs-only).
+-- Next residual: header/spec + PUniformQuantum proof via polyTime_of_rm.
 
 /-
   Stage4RMEmitPostProcUnified.lean — Stage 4: Tiered RM Emitters for
@@ -201,8 +201,143 @@ private def setupPPURegs : Stmt 61 :=
   (.seq (addCopies 0 8 15 2) (.seq (addIncs 8 4)
   (.seq (addCopies 0 9 15 5) (addIncs 9 16)))))))))))))))))
 
-/-- Complete `RM.Stmt 61` emitter for `shorPostProcUnifiedFamily` (defs-only; no header yet). -/
+/-! ## 3. Local size-adder helpers for `emitPPUHdr` (defs-only; private copies) -/
+
+/-- Generic `rDst += ρ rCnt * ρ rVal` using zeroed scratch `rSave, rTmp`. -/
+private def addMul {k : Nat} (rCnt rVal rDst rSave rTmp : Fin (k + 1)) : Stmt k :=
+  .seq (.whileNZ rCnt (.seq (.dec rCnt) (.seq (.inc rSave) (addCopies rVal rDst rTmp 1))))
+       (.whileNZ rSave (.seq (.dec rSave) (.inc rCnt)))
+
+/-- `rDst += c * ρ rBase * ρ rCnt + d * ρ rCnt` on `Stmt 37` (`rTmp` scratch). -/
+private def addMulLin37 (rBase rCnt rDst rTmp : Fin 38) (c d : Nat) : Stmt 37 :=
+  .seq (addCopies rBase rTmp 15 c)
+  (.seq (addIncs rTmp d)
+        (addMul rCnt rTmp rDst 14 15))
+
+/-- Put `euSize W` into reg `12`, given `ρ rW1 = W + 1` (`ZeroFrom 12`). -/
+private def setEuSize12 (rW1 : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 12 15 10)
+  (.seq (addIncs 12 2)
+  (.seq (addCopies rW1 13 15 18)
+  (.seq (addIncs 13 5)
+  (.seq (addMul rW1 13 12 14 15)
+        (zeroReg 13)))))
+
+/-- Add `gcdSize W` to `rDst` (`< 12`), given `ρ rW1 = W + 1`. -/
+private def addGcdSize (rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 rDst 15 4)
+  (.seq (.inc rDst)
+  (.seq (setEuSize12 rW1)
+  (.seq (addCopies rW1 13 15 2)
+  (.seq (addMulLin37 12 13 rDst 15 1 0)
+        (zeroReg 12)))))
+
+/-- Add `divCheckSize W` to `rDst` (`< 12`), given `ρ rW1 = W + 1`. -/
+private def addDivCheckSize (rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 rDst 15 13)
+  (.seq (addIncs rDst 11)
+  (.seq (addCopies rW1 13 15 1)
+        (addMulLin37 rW1 13 rDst 15 5 1)))
+
+/-- Add `mpSize W W` to `rDst` (`< 10`), given `ρ rW = W`, `ρ rW1 = W + 1`. -/
+private def addMpSize37 (rW rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 10 15 26)
+  (.seq (addIncs 10 11)
+  (.seq (addMul rW1 10 11 14 15)
+  (.seq (addCopies rW1 rDst 15 2)
+  (.seq (addMul rW 11 rDst 14 15)
+  (.seq (zeroReg 11)
+        (zeroReg 10))))))
+
+/-- Add `shorHalfSize W` into `rDst` (`< 10`). -/
+private def addShorHalfSize37 (rW rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 rDst 15 9)
+  (.seq (addIncs rDst 2)
+  (.seq (addMpSize37 rW rW1 rDst)
+  (.seq (addGcdSize rW1 rDst)
+        (addDivCheckSize rW1 rDst))))
+
+/-- Add `csOffSH W T` into reg `19` on `Stmt 49` (`ρ rW1 = W+1`, `ρ rT = T`). -/
+private def addCfOffSH49 (rW1 rT rP : Fin 50) : Stmt 49 :=
+  .seq (addCopies rW1 20 23 18)
+  (.seq (addIncs 20 5)
+  (.seq (addCopies rW1 21 23 10)
+  (.seq (addIncs 21 2)
+  (.seq (addMul rW1 20 21 22 23)
+  (.seq (addCopies rP 19 23 1)
+  (.seq (addCopies rW1 19 23 5)
+  (.seq (.inc 19)
+  (.seq (addMul rT 21 19 22 23)
+  (.seq (zeroReg 21)
+        (zeroReg 20))))))))))
+
+/-- Add `evenOrGcdSize W` into `rDst` on `Stmt 37` (`ρ rW1 = W+1`).
+    Uses `eogOffGcd_closed`: `eogOffGcd W = 8*(W+1)+10`, then `+(W+1)+gcdSize+divCheckSize`. -/
+private def addEvenOrGcdSize37 (rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 rDst 15 9)
+  (.seq (addIncs rDst 10)
+  (.seq (addGcdSize rW1 rDst)
+        (addDivCheckSize rW1 rDst)))
+
+/-- Add `nrSize (W) (W-1)` for `W = w+1` into `rDst` (`ρ rW1 = W`).
+    Closed form: `5*(W)^2 + 15*W + 3` when `e = W-1`. -/
+private def addNrSizeSelf37 (rW1 rDst : Fin 38) : Stmt 37 :=
+  -- 10 := 5*W1; rDst += W1*10 + 15*W1 + 3
+  .seq (addCopies rW1 10 15 5)
+  (.seq (addMul rW1 10 rDst 14 15)
+  (.seq (addCopies rW1 rDst 15 15)
+  (.seq (addIncs rDst 3)
+        (zeroReg 10))))
+
+/-- Add `ppSweepSize W` into `rDst` given `ρ rW1 = W+1` (`W = w`).
+    `ppSweepSize W = 2*W + (W+1) + nrSize (W+1) W + divCheckSize W`
+    `= 3*(W+1) - 2 + nrSize (W+1) W + divCheckSize W`. -/
+private def addPpSweepSize37 (rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 rDst 15 3)
+  (.seq (.dec rDst)
+  (.seq (.dec rDst)
+  (.seq (addNrSizeSelf37 rW1 rDst)
+        (addDivCheckSize rW1 rDst))))
+
+/-- Header emitter for `shorPostProcUnifiedFamily` on `Stmt 61`:
+    computes `ppuAnc n` into reg `19`, emits `encodeHeader (ppuAnc n) (ρ 5)`,
+    zeroes reg `19` and reg `0`. Layout matches `setupPPURegs` /
+    `cfSweepWitnessFamily` (`W = n+2`, `T = 2*n+4`). -/
+private def emitPPUHdr : Stmt 61 :=
+  -- start from cfSweepSize contribution (same as emitCFSwHdr core)
+  .seq (liftStmt (by decide : 49 ≤ 61) (addCfOffSH49 7 8 10))
+  (.seq (addCopies 0 19 25 4)
+  (.seq (addIncs 19 16)
+  (.seq (addCopies 8 19 25 2)
+  (.seq (addCopies 6 12 25 1)
+  (.seq (addCopies 7 13 25 1)
+  (.seq (liftStmt (by decide : 49 ≤ 61) (shiftStmt 12 (addShorHalfSize37 0 1 8)))
+  (.seq (addCopies 20 19 25 1)
+  (.seq (zeroReg 20)
+  (.seq (zeroReg 13)
+  (.seq (zeroReg 12)
+  -- +6 + evenOrGcdSize W + ppSweepSize W  (postProcUnifiedSize - cfSweepSize)
+  (.seq (addIncs 19 6)
+  (.seq (addCopies 6 12 25 1)
+  (.seq (addCopies 7 13 25 1)
+  (.seq (liftStmt (by decide : 49 ≤ 61) (shiftStmt 12 (addEvenOrGcdSize37 1 8)))
+  (.seq (addCopies 20 19 25 1)
+  (.seq (zeroReg 20)
+  (.seq (zeroReg 13)
+  (.seq (zeroReg 12)
+  (.seq (addCopies 6 12 25 1)
+  (.seq (addCopies 7 13 25 1)
+  (.seq (liftStmt (by decide : 49 ≤ 61) (shiftStmt 12 (addPpSweepSize37 1 8)))
+  (.seq (addCopies 20 19 25 1)
+  (.seq (zeroReg 20)
+  (.seq (zeroReg 13)
+  (.seq (zeroReg 12)
+  (.seq (emitQHeader 19 5 24 25 26 27)
+  (.seq (zeroReg 19)
+        (zeroReg 0))))))))))))))))))))))))))))
+
+/-- Complete `RM.Stmt 61` emitter for `shorPostProcUnifiedFamily` (header + body). -/
 def emitShorPostProcUnifiedFamily : Stmt 61 :=
-  .seq setupPPURegs (emitShorPostProcUnifiedAt 0 1 2 3 4 5 6 8 9)
+  .seq setupPPURegs (.seq emitPPUHdr (emitShorPostProcUnifiedAt 0 1 2 3 4 5 6 8 9))
 
 end PvsBQP.Stage4.RMEmitPostProcUnified
