@@ -271,3 +271,6 @@ name = "Stage4RMEmitPostProcUnified"
 
 [[lean_lib]]
 name = "Stage4BaseSelectNA"
+
+[[lean_lib]]
+name = "Stage4WidthSweep"
