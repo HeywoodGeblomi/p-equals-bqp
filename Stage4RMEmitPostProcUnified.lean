@@ -1180,4 +1180,49 @@ private theorem addShorHalfSize37_spec {m : Nat} {w : List OutSym} (rW rW1 rDst 
   exact hseq
 
 
+
+/-- Add `evenOrGcdSize W` into `rDst` (`< 12`) given `ρ rW1 = W + 1` and `ZeroFrom 12 ρ`.
+    Cost is the exact sum of the four sub-specs (copies9 + incs10 + gcd + divCheck). -/
+private theorem addEvenOrGcdSize37_spec {m : Nat} {w : List OutSym}
+    (rW1 rDst : Fin 38) (hW1 : rW1.val < 10) (hDst : rDst.val < 12) (hWD : rW1 ≠ rDst)
+    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (hW1eq : ρ rW1 = W + 1) (hEuM : euSize W ≤ m) (hW1m : W + 1 ≤ m) :
+    Runs w (addEvenOrGcdSize37 rW1 rDst) ρ pos (setR ρ rDst (ρ rDst + evenOrGcdSize W)) pos
+      (9 * (16 * (W + 1) + 10) + 1 + (2 * 10 + 1 +
+        ((W + 1) * (350 * m + 250) + 290 * m + 220 +
+          ((W + 1) * (90 * m + 70) + 240 * m + 200)))) [] := by
+  have heog : evenOrGcdSize W = eogOffGcd W + gcdWitnessSize W := rfl
+  have hoff := eogOffGcd_closed W
+  have hgws : gcdWitnessSize W = (W + 1) + gcdSize W + divCheckSize W := rfl
+  have s1 := addCopies_spec (w := w) rW1 rDst 15 hWD (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega))
+    9 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ rDst (ρ rDst + 9 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  have s2 := addIncs_spec (w := w) rDst 10 ρ1 pos
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 rDst (ρ1 rDst + 10) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have h2_W1 : ρ2 rW1 = W + 1 := by rw [hρ2, setR_other _ _ hWD, hρ1, setR_other _ _ hWD, hW1eq]
+  have h2_z12 : ZeroFrom 12 ρ2 := fun i hi => by
+    rw [hρ2, setR38_ne (by show i.val ≠ rDst.val; omega), hρ1, setR38_ne (by show i.val ≠ rDst.val; omega)]
+    exact hz i hi
+  have s3 := addGcdSize_spec (m := m) (w := w) rW1 rDst hW1 (by omega) hWD W ρ2 pos h2_z12 h2_W1 hEuM
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 rDst (ρ2 rDst + gcdSize W) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have h3_W1 : ρ3 rW1 = W + 1 := by rw [hρ3, setR_other _ _ hWD, h2_W1]
+  have h3_z12 : ZeroFrom 12 ρ3 := fun i hi => by
+    rw [hρ3, setR38_ne (by show i.val ≠ rDst.val; omega)]
+    exact h2_z12 i hi
+  have s4 := addDivCheckSize_spec (m := m) (w := w) rW1 rDst (by omega) (by omega) hWD W ρ3 pos h3_z12 h3_W1 hW1m
+  have hfin : setR ρ3 rDst (ρ3 rDst + divCheckSize W) = setR ρ rDst (ρ rDst + evenOrGcdSize W) := by
+    funext i; by_cases hi : i = rDst
+    · subst hi; rw [setR_same, setR_same, hρ3, setR_same, hρ2, setR_same, hρ1, setR_same,
+        hW1eq, heog, hoff, hgws]
+      omega
+    · rw [setR_other _ _ hi, setR_other _ _ hi, hρ3, setR_other _ _ hi, hρ2, setR_other _ _ hi,
+          hρ1, setR_other _ _ hi]
+  rw [hfin] at s4
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 s4))
+  simp only [List.append_nil] at hseq
+  rw [hW1eq] at hseq
+  exact hseq
+
+
+
 end PvsBQP.Stage4.RMEmitPostProcUnified
