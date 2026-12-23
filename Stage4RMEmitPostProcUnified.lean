@@ -720,4 +720,154 @@ private theorem addMpSize37_spec {m : Nat} {w : List OutSym} (rW rW1 rDst : Fin 
     clear hMpm hmps h3_le; rw [hms0]; omega
 
 
+
+private theorem six_euSize_eq (W : Nat) : 6 * euSize W = (W + 1) * (108 * (W + 1) + 90) + 12 := by
+  have heu := euSize_closed W
+  have h1 : 6 * (10 * (W + 1) + 2) = (W + 1) * 60 + 12 := by omega
+  have h2 : 6 * ((W + 1) * (18 * (W + 1) + 5)) = (W + 1) * (108 * (W + 1) + 30) := by
+    rw [← Nat.mul_assoc, Nat.mul_comm 6 (W + 1), Nat.mul_assoc]; apply congrArg ((W + 1) * ·); omega
+  have h3 : (W + 1) * 60 + (W + 1) * (108 * (W + 1) + 30) = (W + 1) * (108 * (W + 1) + 90) := by
+    rw [← Nat.mul_add]; apply congrArg ((W + 1) * ·); omega
+  rw [heu, Nat.mul_add, h1, h2]
+  rw [Nat.add_right_comm ((W + 1) * 60) 12 _, h3]
+
+private theorem cfStepCfPart_wrap_le (m A r1 r2 r3 r4 r5 r6 r7 : Nat)
+    (h1 : r1 ≤ m) (h2 : r2 ≤ m) (h3 : r3 ≤ m) (h4 : r4 ≤ m) (h5 : r5 ≤ m) (h6 : r6 ≤ m) (h7 : r7 ≤ m) :
+    1 * (16 * r1 + 10) + 1 + (1 * (16 * r2 + 10) + 1 + (1 * (16 * r3 + 10) + 1 +
+    (1 * (16 * r4 + 10) + 1 + (1 * (16 * r5 + 10) + 1 + (1 * (16 * r6 + 10) + 1 +
+    (1 * (16 * r3 + 10) + 1 + (1 * (16 * r5 + 10) + 1 + (A + 3500 * m + 2200 +
+    (6 * r7 + 2 + (6 * r6 + 2 + (6 * r5 + 2 + (6 * r4 + 2 + (6 * r3 + 2 + (6 * r2 + 2 + (6 * r1 + 2))))))))))))))) ≤
+    A + 3700 * m + 2350 := by omega
+
+private theorem cfStepShPart_wrap_le (m A B r1 r2 r3 r4 r5 r6 r7 r8 : Nat)
+    (h1 : r1 ≤ m) (h2 : r2 ≤ m) (h3 : r3 ≤ m) (h4 : r4 ≤ m) (h5 : r5 ≤ m) (h6 : r6 ≤ m) (h7 : r7 ≤ m) (h8 : r8 ≤ m) :
+    1 * (16 * r1 + 10) + 1 + (1 * (16 * r2 + 10) + 1 + (1 * (16 * r3 + 10) + 1 +
+    (1 * (16 * r4 + 10) + 1 + (1 * (16 * r5 + 10) + 1 + (1 * (16 * r6 + 10) + 1 +
+    (1 * (16 * r7 + 10) + 1 + (B + 60 * m + 450 + (A + 50000 * m + 28000 +
+    (6 * r8 + 2 + (6 * r7 + 2 + (6 * r6 + 2 + (6 * r5 + 2 + (6 * r4 + 2 + (6 * r3 + 2 + (6 * r2 + 2 + (6 * r1 + 2)))))))))))))))) ≤
+    A + B + 50260 * m + 28600 := by
+  have hs1 : r1 + r2 + r3 + r4 ≤ 4 * m := by clear h5 h6 h7 h8; omega
+  have hs2 : r5 + r6 + r7 ≤ 3 * m := by clear h1 h2 h3 h4 h8; omega
+  clear h1 h2 h3 h4 h5 h6 h7
+  have h12 : (r1 + r2 + r3 + r4) + (r5 + r6 + r7) ≤ 7 * m := by omega
+  have hmul : 22 * ((r1 + r2 + r3 + r4) + (r5 + r6 + r7)) ≤ 22 * (7 * m) := Nat.mul_le_mul_left 22 h12
+  clear hs1 hs2 h12
+  omega
+
+
+private theorem setR50_ne {ρ : Regs 49} {a b : Fin 50} {v : Nat}
+    (h : a.val ≠ b.val) : setR ρ a v b = ρ b :=
+  setR_other ρ v (fun heq => h (congrArg Fin.val heq.symm))
+
+private theorem addCfOffSH49_spec {m : Nat} {w : List OutSym} (rW1 rT rP : Fin 50)
+    (hW1 : rW1.val < 12) (hT : rT.val < 12) (hP : rP.val < 12)
+    (W T : Nat) (ρ : Regs 49) (pos : Nat) (hz : ZeroFrom 19 ρ)
+    (hW1eq : ρ rW1 = W + 1) (hTeq : ρ rT = T)
+    (hPm : ρ rP ≤ m) (hTm : T ≤ m) (hCFm : cfSize W T ≤ m) :
+    Runs w (addCfOffSH49 rW1 rT rP) ρ pos (setR ρ 19 (ρ rP + csOffSH W T)) pos
+      ((W + 1) * (396 * (W + 1) + 840) + 60 * m + 450) [] := by
+  have heu : euSize W = 10 * (W + 1) + 2 + (W + 1) * (18 * (W + 1) + 5) := euSize_closed W
+  have hcf : cfSize W T = 4 * (W + 1) + 1 + T * euSize W := rfl
+  have hcs : csOffSH W T = 5 * (W + 1) + 1 + T * euSize W := by unfold csOffSH; rw [hcf]; omega
+  have hTeu_le : T * euSize W ≤ m := by omega
+  have s1 := addCopies_spec (w := w) rW1 20 23 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (by decide) 18 ρ pos (hz 23 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 20 (ρ 20 + 18 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  have s2 := addIncs_spec (w := w) (20 : Fin 50) 5 ρ1 pos
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 20 (ρ1 20 + 5) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have h2_20 : ρ2 20 = 18 * (W + 1) + 5 := by rw [hρ2, setR_same, hρ1, setR_same, hz 20 (by decide), hW1eq]; omega
+  have h2_W1 : ρ2 rW1 = W + 1 := by rw [hρ2, setR50_ne (by omega), hρ1, setR50_ne (by omega), hW1eq]
+  have h2_z23 : ρ2 23 = 0 := by rw [hρ2, setR50_ne (by decide), hρ1, setR50_ne (by decide)]; exact hz 23 (by decide)
+  have s3 := addCopies_spec (w := w) rW1 21 23 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (by decide) 10 ρ2 pos h2_z23
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 21 (ρ2 21 + 10 * ρ2 rW1) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have s4 := addIncs_spec (w := w) (21 : Fin 50) 2 ρ3 pos
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 21 (ρ3 21 + 2) := ⟨_, rfl⟩; rw [← hρ4] at s4
+  have h4_21 : ρ4 21 = 10 * (W + 1) + 2 := by
+    rw [hρ4, setR_same, hρ3, setR_same, h2_W1, hρ2, setR50_ne (by decide), hρ1, setR50_ne (by decide), hz 21 (by decide)]; omega
+  have h4_20 : ρ4 20 = 18 * (W + 1) + 5 := by rw [hρ4, setR50_ne (by decide), hρ3, setR50_ne (by decide), h2_20]
+  have h4_W1 : ρ4 rW1 = W + 1 := by rw [hρ4, setR50_ne (by omega), hρ3, setR50_ne (by omega), h2_W1]
+  have h4_z22 : ρ4 22 = 0 := by
+    rw [hρ4, setR50_ne (by decide), hρ3, setR50_ne (by decide), hρ2, setR50_ne (by decide), hρ1, setR50_ne (by decide)]; exact hz 22 (by decide)
+  have h4_z23 : ρ4 23 = 0 := by rw [hρ4, setR50_ne (by decide), hρ3, setR50_ne (by decide), h2_z23]
+  have s5 := addMul_spec (w := w) rW1 20 21 22 23
+    (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) ρ4 pos h4_z22 h4_z23
+  obtain ⟨ρ5, hρ5⟩ : ∃ x, x = setR ρ4 21 (ρ4 21 + ρ4 rW1 * ρ4 20) := ⟨_, rfl⟩; rw [← hρ5] at s5
+  have h5_21 : ρ5 21 = euSize W := by rw [hρ5, setR_same, h4_21, h4_W1, h4_20, heu]
+  have h5_P : ρ5 rP = ρ rP := by
+    rw [hρ5, setR50_ne (by omega), hρ4, setR50_ne (by omega), hρ3, setR50_ne (by omega), hρ2, setR50_ne (by omega), hρ1, setR50_ne (by omega)]
+  have h5_W1 : ρ5 rW1 = W + 1 := by rw [hρ5, setR50_ne (by omega), h4_W1]
+  have h5_T : ρ5 rT = T := by
+    rw [hρ5, setR50_ne (by omega), hρ4, setR50_ne (by omega), hρ3, setR50_ne (by omega), hρ2, setR50_ne (by omega), hρ1, setR50_ne (by omega), hTeq]
+  have h5_z23 : ρ5 23 = 0 := by rw [hρ5, setR50_ne (by decide), h4_z23]
+  have s6 := addCopies_spec (w := w) rP 19 23 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (by decide) 1 ρ5 pos h5_z23
+  obtain ⟨ρ6, hρ6⟩ : ∃ x, x = setR ρ5 19 (ρ5 19 + 1 * ρ5 rP) := ⟨_, rfl⟩; rw [← hρ6] at s6
+  have s7 := addCopies_spec (w := w) rW1 19 23 (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (by decide) 5 ρ6 pos
+    (by rw [hρ6, setR50_ne (by decide), h5_z23])
+  obtain ⟨ρ7, hρ7⟩ : ∃ x, x = setR ρ6 19 (ρ6 19 + 5 * ρ6 rW1) := ⟨_, rfl⟩; rw [← hρ7] at s7
+  have s8 : Runs w (.inc (19 : Fin 50)) ρ7 pos (setR ρ7 19 (ρ7 19 + 1)) pos 1 [] := ⟨1, Nat.le_refl _, Exec.inc 19 ρ7 pos⟩
+  obtain ⟨ρ8, hρ8⟩ : ∃ x, x = setR ρ7 19 (ρ7 19 + 1) := ⟨_, rfl⟩; rw [← hρ8] at s8
+  have h8_19 : ρ8 19 = ρ rP + 5 * (W + 1) + 1 := by
+    have h6_W1 : ρ6 rW1 = W + 1 := by rw [hρ6, setR50_ne (by omega), h5_W1]
+    have h5_19 : ρ5 19 = 0 := by
+      rw [hρ5, setR50_ne (by decide), hρ4, setR50_ne (by decide), hρ3, setR50_ne (by decide), hρ2, setR50_ne (by decide), hρ1, setR50_ne (by decide)]
+      exact hz 19 (by decide)
+    rw [hρ8, setR_same, hρ7, setR_same, h6_W1, hρ6, setR_same, h5_19, h5_P]; omega
+  have h8_T : ρ8 rT = T := by rw [hρ8, setR50_ne (by omega), hρ7, setR50_ne (by omega), hρ6, setR50_ne (by omega), h5_T]
+  have h8_21 : ρ8 21 = euSize W := by rw [hρ8, setR50_ne (by decide), hρ7, setR50_ne (by decide), hρ6, setR50_ne (by decide), h5_21]
+  have h8_z22 : ρ8 22 = 0 := by
+    rw [hρ8, setR50_ne (by decide), hρ7, setR50_ne (by decide), hρ6, setR50_ne (by decide), hρ5, setR50_ne (by decide), h4_z22]
+  have h8_z23 : ρ8 23 = 0 := by rw [hρ8, setR50_ne (by decide), hρ7, setR50_ne (by decide), hρ6, setR50_ne (by decide), h5_z23]
+  have s9 := addMul_spec (w := w) rT 21 19 22 23
+    (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) ρ8 pos h8_z22 h8_z23
+  obtain ⟨ρ9, hρ9⟩ : ∃ x, x = setR ρ8 19 (ρ8 19 + ρ8 rT * ρ8 21) := ⟨_, rfl⟩; rw [← hρ9] at s9
+  have h9_19 : ρ9 19 = ρ rP + csOffSH W T := by rw [hρ9, setR_same, h8_19, h8_T, h8_21, hcs]; omega
+  have h9_21 : ρ9 21 = euSize W := by rw [hρ9, setR50_ne (by decide), h8_21]
+  have h9_20 : ρ9 20 = 18 * (W + 1) + 5 := by
+    rw [hρ9, setR50_ne (by decide), hρ8, setR50_ne (by decide), hρ7, setR50_ne (by decide), hρ6, setR50_ne (by decide), hρ5, setR50_ne (by decide), h4_20]
+  have s10 := zeroReg_spec (w := w) (21 : Fin 50) (euSize W) ρ9 pos h9_21
+  obtain ⟨ρ10, hρ10⟩ : ∃ x, x = setR ρ9 21 0 := ⟨_, rfl⟩; rw [← hρ10] at s10
+  have s11 := zeroReg_spec (w := w) (20 : Fin 50) (18 * (W + 1) + 5) ρ10 pos (by rw [hρ10, setR50_ne (by decide), h9_20])
+  have hfin : setR ρ10 20 0 = setR ρ 19 (ρ rP + csOffSH W T) := by
+    funext j
+    by_cases h20 : j = 20
+    · subst h20; rw [setR_same, setR50_ne (by decide), hz 20 (by decide)]
+    rw [setR_other _ _ h20, hρ10]
+    by_cases h21 : j = 21
+    · subst h21; rw [setR_same, setR50_ne (by decide), hz 21 (by decide)]
+    rw [setR_other _ _ h21]
+    by_cases h19 : j = 19
+    · subst h19; rw [h9_19, setR_same]
+    rw [setR_other _ _ h19, hρ9, setR_other _ _ h19, hρ8, setR_other _ _ h19, hρ7, setR_other _ _ h19,
+        hρ6, setR_other _ _ h19, hρ5, setR_other _ _ h21, hρ4, setR_other _ _ h21, hρ3, setR_other _ _ h21,
+        hρ2, setR_other _ _ h20, hρ1, setR_other _ _ h20]
+  rw [hfin] at s11
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5
+    (runs_seq s6 (runs_seq s7 (runs_seq s8 (runs_seq s9 (runs_seq s10 s11)))))))))
+  simp only [List.nil_append] at hseq
+  have h6_W1 : ρ6 rW1 = W + 1 := by rw [hρ6, setR50_ne (by omega), h5_W1]
+  rw [hW1eq, h2_W1, h4_W1, h4_20, h5_P, h6_W1, h8_T, h8_21] at hseq
+  refine runs_mono ?_ hseq
+  clear hseq s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11
+  have h1 : (W + 1) * (16 * (18 * (W + 1) + 5) + 25) = (W + 1) * (288 * (W + 1) + 105) := by
+    apply congrArg ((W + 1) * ·); omega
+  have h2 : T * (16 * euSize W + 25) ≤ 41 * m := by
+    have : T * (16 * euSize W + 25) = 16 * (T * euSize W) + 25 * T := by
+      rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm T 16, Nat.mul_assoc, Nat.mul_comm T 25]
+    omega
+  have h3 := six_euSize_eq W
+  have h4 : (W + 1) * (288 * (W + 1) + 105) + (W + 1) * (108 * (W + 1) + 90) + 636 * (W + 1) ≤
+      (W + 1) * (396 * (W + 1) + 840) := by
+    have : 636 * (W + 1) = (W + 1) * 636 := Nat.mul_comm 636 (W + 1)
+    rw [this, ← Nat.mul_add, ← Nat.mul_add]; exact Nat.mul_le_mul_left (W + 1) (by omega)
+  rw [h1, h3]
+  have hfin2 : ∀ A B C D : Nat, B ≤ 41 * m → A + C + 636 * (W + 1) ≤ D →
+      18 * (16 * (W + 1) + 10) + 1 + (2 * 5 + 1 + (10 * (16 * (W + 1) + 10) + 1 + (2 * 2 + 1 +
+      (A + 4 + (1 * (16 * ρ rP + 10) + 1 + (5 * (16 * (W + 1) + 10) + 1 + (1 +
+      (B + 4 + (C + 12 + 2 + (6 * (18 * (W + 1) + 5) + 2)))))))))) ≤
+      D + 60 * m + 450 := by
+    clear h1 h2 h3 h4 hTeu_le hCFm heu hcf hcs; intros; omega
+  exact hfin2 _ _ _ _ h2 h4
+
+
 end PvsBQP.Stage4.RMEmitPostProcUnified
