@@ -280,3 +280,6 @@ name = "Stage4KitaevDecodeAG"
 
 [[lean_lib]]
 name = "Stage4RecSplitAG"
+
+[[lean_lib]]
+name = "Stage4FactoringFamily"
