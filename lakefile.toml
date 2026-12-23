@@ -261,6 +261,9 @@ name = "Stage4RMEmitModPowFull"
 name = "Stage4RMEmitSweep"
 
 [[lean_lib]]
+name = "Stage4RMEmitSweepCore"
+
+[[lean_lib]]
 name = "Stage4RMEmitPrimePower"
 
 [[lean_lib]]
