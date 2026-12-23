@@ -1112,23 +1112,37 @@ private theorem addDivCheckSize_spec {m : Nat} {w : List OutSym}
 
 
 
+/-- Add `shorHalfSize W` into `rDst` (`< 10`) given `ρ rW = W`, `ρ rW1 = W + 1`,
+    and `ZeroFrom 10 ρ`. Cost is the exact sum of the five sub-specs. -/
 private theorem addShorHalfSize37_spec {m : Nat} {w : List OutSym} (rW rW1 rDst : Fin 38)
     (hW : rW.val < 10) (hW1 : rW1.val < 10) (hDst : rDst.val < 10)
     (hWD : rW ≠ rDst) (hW1D : rW1 ≠ rDst)
-    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 10 ρ)
     (hWeq : ρ rW = W) (hW1eq : ρ rW1 = W + 1)
     (hSHm : shorHalfSize W ≤ m) :
     Runs w (addShorHalfSize37 rW rW1 rDst) ρ pos (setR ρ rDst (ρ rDst + shorHalfSize W)) pos
-      ((W + 1) * (1080 * m + 360) + 1300 * m + 1200) [] := by
+      (9 * (16 * (W + 1) + 10) + 1 + (2 * 2 + 1 +
+        ((W + 1) * ((W + 1) * 620 + 20 * m + 40) + 620 * m + 650 +
+          ((W + 1) * (350 * m + 250) + 290 * m + 220 +
+            ((W + 1) * (90 * m + 70) + 240 * m + 200))))) [] := by
   have hshs : shorHalfSize W = 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := rfl
   have hd1 := dec1Size_closed W
   have hgws : gcdWitnessSize W = (W + 1) + gcdSize W + divCheckSize W := rfl
   have hgs : gcdSize W = 4 * (W + 1) + 1 + 2 * (W + 1) * euSize W := rfl
-  have hMpm : mpSize W W ≤ m := by omega
-  have hW1m : W + 1 ≤ m := by omega
+  have hSHm' : 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W ≤ m := by
+    rwa [← hshs]
+  have hMpm : mpSize W W ≤ m := by
+    have : mpSize W W ≤ 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := by omega
+    exact Nat.le_trans this hSHm'
+  have hW1m : W + 1 ≤ m := by
+    have : W + 1 ≤ 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := by omega
+    exact Nat.le_trans this hSHm'
   have hEuM : euSize W ≤ m := by
-    have hle : euSize W ≤ 2 * (W + 1) * euSize W := Nat.le_mul_of_pos_left _ (by omega)
-    omega
+    have h1 : euSize W ≤ 2 * (W + 1) * euSize W := Nat.le_mul_of_pos_left _ (by omega)
+    have h2 : 2 * (W + 1) * euSize W ≤ gcdSize W := by rw [hgs]; omega
+    have h3 : gcdSize W ≤ gcdWitnessSize W := by rw [hgws]; omega
+    have h4 : gcdWitnessSize W ≤ 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := by omega
+    exact Nat.le_trans h1 (Nat.le_trans h2 (Nat.le_trans h3 (Nat.le_trans h4 hSHm')))
   have s1 := addCopies_spec (w := w) rW1 rDst 15 hW1D (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
     9 ρ pos (hz 15 (by decide))
   obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ rDst (ρ rDst + 9 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
@@ -1137,39 +1151,33 @@ private theorem addShorHalfSize37_spec {m : Nat} {w : List OutSym} (rW rW1 rDst 
   have h2_W : ρ2 rW = W := by rw [hρ2, setR_other _ _ hWD, hρ1, setR_other _ _ hWD, hWeq]
   have h2_W1 : ρ2 rW1 = W + 1 := by rw [hρ2, setR_other _ _ hW1D, hρ1, setR_other _ _ hW1D, hW1eq]
   have h2_z10 : ZeroFrom 10 ρ2 := fun i hi => by
-    rw [hρ2, setR_ne (by omega), hρ1, setR_ne (by omega)]
-    exact hz i (by omega)
+    rw [hρ2, setR_ne (by show rDst.val ≠ i.val; omega), hρ1, setR_ne (by show rDst.val ≠ i.val; omega)]
+    exact hz i hi
   have s3 := addMpSize37_spec (m := m) (w := w) rW rW1 rDst hW hW1 hDst hWD hW1D W ρ2 pos h2_z10 h2_W h2_W1 hMpm
   obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 rDst (ρ2 rDst + mpSize W W) := ⟨_, rfl⟩; rw [← hρ3] at s3
   have h3_W1 : ρ3 rW1 = W + 1 := by rw [hρ3, setR_other _ _ hW1D, h2_W1]
-  have h3_z12 : ZeroFrom 12 ρ3 := fun i hi => by rw [hρ3, setR_ne (by omega)]; exact h2_z10 i (by omega)
+  have h3_z12 : ZeroFrom 12 ρ3 := fun i hi => by
+    rw [hρ3, setR_ne (by show rDst.val ≠ i.val; omega)]
+    exact h2_z10 i (by omega)
   have s4 := addGcdSize_spec (m := m) (w := w) rW1 rDst (by omega) (by omega) hW1D W ρ3 pos h3_z12 h3_W1 hEuM
   obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 rDst (ρ3 rDst + gcdSize W) := ⟨_, rfl⟩; rw [← hρ4] at s4
   have h4_W1 : ρ4 rW1 = W + 1 := by rw [hρ4, setR_other _ _ hW1D, h3_W1]
-  have h4_z12 : ZeroFrom 12 ρ4 := fun i hi => by rw [hρ4, setR_ne (by omega)]; exact h3_z12 i hi
+  have h4_z12 : ZeroFrom 12 ρ4 := fun i hi => by
+    rw [hρ4, setR_ne (by show rDst.val ≠ i.val; omega)]
+    exact h3_z12 i hi
   have s5 := addDivCheckSize_spec (m := m) (w := w) rW1 rDst (by omega) (by omega) hW1D W ρ4 pos h4_z12 h4_W1 hW1m
   have hfin : setR ρ4 rDst (ρ4 rDst + divCheckSize W) = setR ρ rDst (ρ rDst + shorHalfSize W) := by
     funext i; by_cases hi : i = rDst
-    · subst hi; rw [setR_same, setR_same, hρ4, setR_same, hρ3, setR_same, hρ2, setR_same, hρ1, setR_same, hW1eq]
+    · subst hi; rw [setR_same, setR_same, hρ4, setR_same, hρ3, setR_same, hρ2, setR_same, hρ1, setR_same,
+        hW1eq, hshs, hd1, hgws]
       omega
     · rw [setR_other _ _ hi, setR_other _ _ hi, hρ4, setR_other _ _ hi, hρ3, setR_other _ _ hi,
           hρ2, setR_other _ _ hi, hρ1, setR_other _ _ hi]
   rw [hfin] at s5
   have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 s5)))
   simp only [List.append_nil] at hseq
-  refine runs_mono ?_ hseq
-  rw [hW1eq]
-  clear s1 s2 s3 s4 s5 hseq hfin hρ1 hρ2 hρ3 hρ4 h2_z10 h3_z12 h4_z12
-  have hmp_c : (W + 1) * ((W + 1) * 620 + 20 * m + 40) ≤ (W + 1) * (640 * m + 40) :=
-    Nat.mul_le_mul_left (W + 1) (by omega)
-  have hsum : (W + 1) * (640 * m + 40) + (W + 1) * (350 * m + 250) + (W + 1) * (90 * m + 70) =
-      (W + 1) * (1080 * m + 360) := by
-    rw [← Nat.mul_add, ← Nat.mul_add]; apply congrArg ((W + 1) * ·); omega
-  have hfin_c : ∀ A B C D : Nat, A ≤ B → B + C + D = (W + 1) * (1080 * m + 360) →
-      9 * (16 * (W + 1) + 10) + 1 + (2 * 2 + 1 + (A + 620 * m + 650 + (C + 290 * m + 220 + (D + 240 * m + 200)))) ≤
-      (W + 1) * (1080 * m + 360) + 1300 * m + 1200 := by
-    intros; omega
-  exact hfin_c _ _ _ _ hmp_c hsum
+  rw [hW1eq] at hseq
+  exact hseq
 
 
 end PvsBQP.Stage4.RMEmitPostProcUnified
