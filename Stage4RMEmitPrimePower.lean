@@ -1,5 +1,5 @@
 -- Verified partial slice: Sections 0-2b (size/palindrome helpers, Or2, CmStep, CappedMulClean, liftStmt/call25On49).
--- Next residual: primePowerWitnessG emitters (ppStepWitnessG stubs landed).
+-- Next residual: shorPostProcUnifiedG / PUniformQuantum (primePowerWitnessG stubs landed).
 
 /-
   Stage4RMEmitPrimePower.lean — Stage 4: Tiered RM Emitters and `PUniformQuantum` for
@@ -2452,5 +2452,92 @@ private def emitPpStepWitnessAt (rNb rKb rOut rW rE rP : Fin 50) : Stmt 49 :=
   (.seq ppMid49
   (.seq ppRev49
         ppTear49)))
+
+
+/-! ## 6. Stmt 49 emitters: primePowerWitnessG -/
+
+/- Stub layout for emitPrimePowerWitnessAt (nested emitPpStepWitnessAt uses 0..10 and,
+   through nthRootCleanG, 38..49; a later correctness pass may widen / relocate):
+   12 = Nb, 13 = Kb, 14 = out, 15 = w, 16 = p (flag base p), 17 = scratch base p+w,
+   18 = N = w-1 (sweep length and isZero width), 19 = j (sweep index), 20 = counter,
+   21 = live flag wire p+j, 22 = live exponent e = j+2, 48 = tmp.
+   Stmt 25 leaf emitters are lifted by call25On49 (shift +12), so leaf register
+   index = Stmt 49 index - 12. -/
+
+/-- Copy Nb, Kb, out, w, p into 12..16; scratch 17 := p+w; N 18 := w-1; counter 20 := N; j 19 := 0. -/
+private def ppwSetup49 (rNb rKb rOut rW rP : Fin 50) : Stmt 49 :=
+  .seq (addCopies rNb 12 48 1)
+  (.seq (addCopies rKb 13 48 1)
+  (.seq (addCopies rOut 14 48 1)
+  (.seq (addCopies rW 15 48 1)
+  (.seq (addCopies rP 16 48 1)
+  (.seq (addCopies 16 17 48 1)
+  (.seq (addCopies 15 17 48 1)
+  (.seq (addCopies 15 18 48 1)
+  (.seq (.dec 18)
+        (addCopies 18 20 48 1)))))))))
+
+/-- Live wires for sweep index j: flag 21 := p + j = 16 + 19; exponent 22 := j + 2. -/
+private def ppwLivePtrs49 : Stmt 49 :=
+  .seq (zeroReg 21)
+  (.seq (addCopies 16 21 48 1)
+  (.seq (addCopies 19 21 48 1)
+  (.seq (zeroReg 22)
+  (.seq (addCopies 19 22 48 1)
+  (.seq (.inc 22)
+        (.inc 22))))))
+
+/-- One forward sweep step j: ppStepWitnessG Nb Kb (p+j) w (j+2) (p+w); inc j; dec counter. -/
+private def ppwFwdStep49 : Stmt 49 :=
+  .seq ppwLivePtrs49
+  (.seq (emitPpStepWitnessAt 12 13 21 15 22 17)
+  (.seq (.inc 19)
+  (.seq (.dec 20)
+        (.seq (zeroReg 21) (zeroReg 22)))))
+
+/-- Forward ppSweepFwd emitter: while counter ≠ 0 do fwd step. -/
+private def ppwFwdLoop49 : Stmt 49 :=
+  .whileNZ 20 (.seq ppwFwdStep49 .skip)
+
+/-- Midpiece: .x out; isZeroG p out (w-1) (p+w); reset counter 20 := N = w-1 for the reverse sweep. -/
+private def ppwMid49 : Stmt 49 :=
+  .seq (call25On49 (emitXOff 2 0))
+  (.seq (call25On49 (emitIsZeroAt 4 2 6 5))
+        (addCopies 18 20 48 1))
+
+/-- One reverse sweep step (Bennett reverse of ppwFwdStep49): dec j, recompute live wires,
+    call the ppStep emitter again (stub: reverse emitter later), dec counter. -/
+private def ppwRevStep49 : Stmt 49 :=
+  .seq (.dec 19)
+  (.seq ppwLivePtrs49
+  (.seq (emitPpStepWitnessAt 12 13 21 15 22 17)
+  (.seq (.dec 20)
+        (.seq (zeroReg 21) (zeroReg 22)))))
+
+/-- Reverse ppSweepFwd emitter: while counter ≠ 0 do reverse step. -/
+private def ppwRevLoop49 : Stmt 49 :=
+  .whileNZ 20 (.seq ppwRevStep49 .skip)
+
+/-- Zero working registers 12..22 after emitPrimePowerWitnessAt. -/
+private def ppwTear49 : Stmt 49 :=
+  .seq (zeroReg 12)
+  (.seq (zeroReg 13)
+  (.seq (zeroReg 14)
+  (.seq (zeroReg 15)
+  (.seq (zeroReg 16)
+  (.seq (zeroReg 17)
+  (.seq (zeroReg 18)
+  (.seq (zeroReg 19)
+  (.seq (zeroReg 20)
+  (.seq (zeroReg 21)
+        (zeroReg 22))))))))))
+
+/-- Full primePowerWitnessG emitter (Bennett palindrome): setup; fwd sweep; mid; rev sweep; tear. -/
+private def emitPrimePowerWitnessAt (rNb rKb rOut rW rP : Fin 50) : Stmt 49 :=
+  .seq (ppwSetup49 rNb rKb rOut rW rP)
+  (.seq ppwFwdLoop49
+  (.seq ppwMid49
+  (.seq ppwRevLoop49
+        ppwTear49)))
 
 end PvsBQP.Stage4.RMEmitPrimePower
