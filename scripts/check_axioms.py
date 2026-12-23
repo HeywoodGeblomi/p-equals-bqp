@@ -33,6 +33,7 @@ IMPORTS = [
     "Stage4RMEmitPostProcUnified",  # transitively imports Stage4RMEmitPrimePower and Stage4PostProcUnifiedAG
     "Stage4BaseSelectNA",           # transitively imports Stage4PolySize, Stage4KRun, Stage4BaseSelect
     "Stage4WidthSweep",             # transitively imports Stage4BaseSelectNA
+    "Stage4KitaevDecodeAG",         # transitively imports Stage4WidthSweep, Stage4PostProcUnifiedAG
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -41,6 +42,7 @@ AG = "PvsBQP.Stage4.PostProcUnifiedAG."
 AR = "PvsBQP.Stage4.Arith."
 NA = "PvsBQP.Stage4.BaseSelectNA."
 WS = "PvsBQP.Stage4.WidthSweep."
+KD = "PvsBQP.Stage4.KitaevDecodeAG."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -77,6 +79,14 @@ THEOREMS = [
     WS + "widthSweepWires_poly",
     WS + "widthSweepCircuit_length_poly",
     WS + "widthSweepCircuit_countH",
+    KD + "kitaevDecodeNat_eq_decode",
+    KD + "kitaevDecodeG_spec",
+    KD + "kitaevDecodeG_eq_decode",
+    KD + "selectTightWidthG_spec",
+    KD + "convergent_in_euIter",
+    KD + "kitSuccess_to_cfDenom",
+    KD + "factorSuccess_to_unifiedShorWitness_singleSplit",
+    KD + "factorSuccess_to_unifiedShorWitness_of_le_k",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
