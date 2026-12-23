@@ -1303,4 +1303,68 @@ private theorem addNrSizeSelf37_spec {w : List OutSym}
   exact hseq
 
 
+
+/-- Add `ppSweepSize W` into `rDst` given `ρ rW1 = W + 1` and `ZeroFrom 10 ρ`.
+    Cost is the exact five-subspec sum (copies3 + 2*dec + nrSizeSelf + divCheck). -/
+private theorem addPpSweepSize37_spec {m : Nat} {w : List OutSym}
+    (rW1 rDst : Fin 38) (hW1 : rW1.val < 10) (hDst : rDst.val < 10) (hWD : rW1 ≠ rDst)
+    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 10 ρ)
+    (hW1eq : ρ rW1 = W + 1) (hWm : W + 1 ≤ m) :
+    Runs w (addPpSweepSize37 rW1 rDst) ρ pos (setR ρ rDst (ρ rDst + ppSweepSize W)) pos
+      (3 * (16 * (W + 1) + 10) + 1 + (2 + (2 + (
+        5 * (16 * (W + 1) + 10) + 1 + ((W + 1) * (16 * (5 * (W + 1)) + 25) + 4 +
+          (15 * (16 * (W + 1) + 10) + 1 + (2 * 3 + 1 + (6 * (5 * (W + 1)) + 2)))) +
+        ((W + 1) * (90 * m + 70) + 240 * m + 200))))) [] := by
+  have hpp : ppSweepSize W =
+      3 * (W + 1) - 2 + nrSize (W + 1) W + divCheckSize W := by
+    unfold ppSweepSize ppStepSize
+    have : 2 * W + (W + 1) = 3 * (W + 1) - 2 := by omega
+    omega
+  have s1 := addCopies_spec (w := w) rW1 rDst 15 hWD (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
+    3 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ rDst (ρ rDst + 3 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  rw [hW1eq] at s1
+  have s2 : Runs w (.dec rDst) ρ1 pos (setR ρ1 rDst (ρ1 rDst - 1)) pos 2 [] :=
+    ⟨2, Nat.le_refl _, Exec.dec rDst ρ1 pos⟩
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 rDst (ρ1 rDst - 1) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have s3 : Runs w (.dec rDst) ρ2 pos (setR ρ2 rDst (ρ2 rDst - 1)) pos 2 [] :=
+    ⟨2, Nat.le_refl _, Exec.dec rDst ρ2 pos⟩
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 rDst (ρ2 rDst - 1) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have h3_W1 : ρ3 rW1 = W + 1 := by
+    rw [hρ3, setR_other _ _ hWD, hρ2, setR_other _ _ hWD, hρ1, setR_other _ _ hWD, hW1eq]
+  have h3_D : ρ3 rDst = ρ rDst + 3 * (W + 1) - 1 - 1 := by
+    rw [hρ3, setR_same, hρ2, setR_same, hρ1, setR_same, hW1eq]
+  have h3_z10 : ZeroFrom 10 ρ3 := fun i hi => by
+    rw [hρ3, setR38_ne (by show i.val ≠ rDst.val; omega), hρ2, setR38_ne (by show i.val ≠ rDst.val; omega),
+        hρ1, setR38_ne (by show i.val ≠ rDst.val; omega)]
+    exact hz i hi
+  have s4 := addNrSizeSelf37_spec (w := w) rW1 rDst hW1 hDst hWD (W + 1)
+    (Nat.succ_le_succ (Nat.zero_le _)) ρ3 pos h3_z10 h3_W1
+  have hnrW : nrSize (W + 1) ((W + 1) - 1) = nrSize (W + 1) W := by
+    rw [Nat.add_sub_cancel]
+  rw [hnrW] at s4
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 rDst (ρ3 rDst + nrSize (W + 1) W) := ⟨_, rfl⟩
+  rw [← hρ4] at s4
+  have h4_W1 : ρ4 rW1 = W + 1 := by rw [hρ4, setR_other _ _ hWD, h3_W1]
+  have h4_z12 : ZeroFrom 12 ρ4 := fun i hi => by
+    rw [hρ4, setR38_ne (by show i.val ≠ rDst.val; omega)]
+    exact h3_z10 i (by omega)
+  have s5 := addDivCheckSize_spec (m := m) (w := w) rW1 rDst hW1 (by omega) hWD W ρ4 pos h4_z12 h4_W1 hWm
+  have hsub : ρ rDst + 3 * (W + 1) - 1 - 1 + nrSize (W + 1) W + divCheckSize W =
+      ρ rDst + ppSweepSize W := by
+    rw [hpp]
+    have hge : 2 ≤ ρ rDst + 3 * (W + 1) := by omega
+    omega
+  have hfin : setR ρ4 rDst (ρ4 rDst + divCheckSize W) = setR ρ rDst (ρ rDst + ppSweepSize W) := by
+    funext i; by_cases hi : i = rDst
+    · subst hi
+      rw [setR_same, setR_same, hρ4, setR_same, h3_D, hsub]
+    · rw [setR_other _ _ hi, setR_other _ _ hi, hρ4, setR_other _ _ hi, hρ3, setR_other _ _ hi,
+          hρ2, setR_other _ _ hi, hρ1, setR_other _ _ hi]
+  rw [hfin] at s5
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 s5)))
+  simp only [List.append_nil] at hseq
+  exact hseq
+
+
 end PvsBQP.Stage4.RMEmitPostProcUnified
