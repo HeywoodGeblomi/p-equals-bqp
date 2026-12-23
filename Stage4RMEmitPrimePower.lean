@@ -2237,4 +2237,23 @@ private theorem cpTear49_spec {m : Nat} {w : List OutSym} (ρ ρ0 : Regs 49) (po
   rw [hr13, hr14, hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23] at hSeq
   exact runs_mono (by omega) hSeq
 
+/-- Advance live cpAcc/cpOv pointers by `W+2` (scratch 24 must be 0). -/
+private def cpAdvancePtrs49 : Stmt 49 :=
+  .seq (addCopies 15 17 24 1) (.seq (addIncs 17 2)
+  (.seq (addCopies 15 18 24 1) (.seq (addIncs 18 2)
+  (.seq (addCopies 15 19 24 1) (.seq (addIncs 19 2)
+  (.seq (addCopies 15 20 24 1) (.seq (addIncs 20 2)
+  (.seq (addCopies 15 21 24 1) (addIncs 21 2)))))))))
+
+/-- One forward power-chain step: mul + ov-OR + advance pointers. -/
+private def cpFwdStep49 : Stmt 49 :=
+  .seq (shiftStmt 12 (emitCappedMulCleanAt false 5 0 6 7 3 4))
+  (.seq (call25On49 (emitOr2At 8 7 9))
+        cpAdvancePtrs49)
+
+/-- Forward `cpLoopG` emitter: seed `.x p`, then while e≠0 do step and dec e. -/
+private def cpFwdLoop49 : Stmt 49 :=
+  .seq (call25On49 (emitXOff 5 0))
+  (.whileNZ 22 (.seq cpFwdStep49 (.dec 22)))
+
 end PvsBQP.Stage4.RMEmitPrimePower
