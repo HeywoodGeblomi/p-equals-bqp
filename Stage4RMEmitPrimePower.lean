@@ -1,5 +1,5 @@
 -- Verified partial slice: Sections 0-2b (size/palindrome helpers, Or2, CmStep, CappedMulClean, liftStmt/call25On49).
--- Next residual: ppStepWitnessG and primePowerWitnessG emitters.
+-- Next residual: primePowerWitnessG emitters (ppStepWitnessG stubs landed).
 
 /-
   Stage4RMEmitPrimePower.lean — Stage 4: Tiered RM Emitters and `PUniformQuantum` for
@@ -2377,7 +2377,7 @@ private def nrTear49 : Stmt 49 :=
   (.seq (zeroReg 46)
   (.seq (zeroReg 47)
   (.seq (zeroReg 48)
-        (zeroReg 49))))))))))))
+        (zeroReg 49)))))))))))
 
 /-- Full `nthRootCleanG` emitter (Bennett palindrome): setup; fwd; copy; rev; tear. -/
 private def emitNthRootCleanAt (rNb rRb rW rE rP : Fin 50) : Stmt 49 :=
@@ -2386,5 +2386,71 @@ private def emitNthRootCleanAt (rNb rRb rW rE rP : Fin 50) : Stmt 49 :=
   (.seq nrMid49
   (.seq nrRevLoop49
         nrTear49)))
+
+
+/-! ## 5. Stmt 49 emitters: `ppStepWitnessG` -/
+
+/- Stub layout for `emitPpStepWitnessAt` (nested `emitNthRootCleanAt` uses 38..49;
+   `emitDivCheckAt` is lifted from Stmt 37; a later correctness pass may widen):
+   0 = Nb, 1 = Kb, 2 = out, 3 = w, 4 = e, 5 = p (root / Gb),
+   6 = W = w+1, 7 = nrScratch = p+(w+1), 8 = spare,
+   9 = W1 = w+1 for divCheck, 10 = dcScratch (stub; full nrSize offset later),
+   48/49 = temps. -/
+
+/-- Lift a `Stmt 37` emitter into `Stmt 49`. -/
+private def call37On49 (s : Stmt 37) : Stmt 49 :=
+  liftStmt (by decide : 37 ≤ 49) s
+
+/-- Copy Nb, Kb, out, w, e, p and compute W := w+1, nrScratch := p+(w+1), W1 := w+1. -/
+private def ppSetup49 (rNb rKb rOut rW rE rP : Fin 50) : Stmt 49 :=
+  .seq (addCopies rNb 0 48 1)
+  (.seq (addCopies rKb 1 48 1)
+  (.seq (addCopies rOut 2 48 1)
+  (.seq (addCopies rW 3 48 1)
+  (.seq (addCopies rE 4 48 1)
+  (.seq (addCopies rP 5 48 1)
+  (.seq (addCopies 3 6 48 1)
+  (.seq (.inc 6)
+  (.seq (addCopies 5 7 48 1)
+  (.seq (addCopies 6 7 48 1)
+  (.seq (addCopies 3 9 48 1)
+  (.seq (.inc 9)
+        (addCopies 7 10 48 1))))))))))))
+
+/-- Forward prep: `nthRootCleanG Nb p (w+1) e (p+(w+1))`. -/
+private def ppPrep49 : Stmt 49 :=
+  emitNthRootCleanAt 0 5 6 4 7
+
+/-- Midpiece: `divCheckG Nb Kb p out w dcScratch` via lifted `emitDivCheckAt`. -/
+private def ppMid49 : Stmt 49 :=
+  call37On49 (emitDivCheckAt 0 1 5 2 3 9 10)
+
+/-- Reverse prep (Bennett): call the same nthRoot emitter again. -/
+private def ppRev49 : Stmt 49 :=
+  emitNthRootCleanAt 0 5 6 4 7
+
+/-- Zero working registers 0..10 and temps after `emitPpStepWitnessAt`. -/
+private def ppTear49 : Stmt 49 :=
+  .seq (zeroReg 0)
+  (.seq (zeroReg 1)
+  (.seq (zeroReg 2)
+  (.seq (zeroReg 3)
+  (.seq (zeroReg 4)
+  (.seq (zeroReg 5)
+  (.seq (zeroReg 6)
+  (.seq (zeroReg 7)
+  (.seq (zeroReg 8)
+  (.seq (zeroReg 9)
+  (.seq (zeroReg 10)
+  (.seq (zeroReg 48)
+        (zeroReg 49))))))))))))
+
+/-- Full `ppStepWitnessG` emitter (Bennett): setup; prep; divCheck; prep'; tear. -/
+private def emitPpStepWitnessAt (rNb rKb rOut rW rE rP : Fin 50) : Stmt 49 :=
+  .seq (ppSetup49 rNb rKb rOut rW rE rP)
+  (.seq ppPrep49
+  (.seq ppMid49
+  (.seq ppRev49
+        ppTear49)))
 
 end PvsBQP.Stage4.RMEmitPrimePower
