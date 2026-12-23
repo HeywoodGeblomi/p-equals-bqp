@@ -35,6 +35,7 @@ IMPORTS = [
     "Stage4WidthSweep",             # transitively imports Stage4BaseSelectNA
     "Stage4KitaevDecodeAG",         # transitively imports Stage4WidthSweep, Stage4PostProcUnifiedAG
     "Stage4RecSplitAG",             # transitively imports Stage4KitaevDecodeAG
+    "Stage4FactoringFamily",        # transitively imports Stage4RecSplitAG
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -45,6 +46,7 @@ NA = "PvsBQP.Stage4.BaseSelectNA."
 WS = "PvsBQP.Stage4.WidthSweep."
 KD = "PvsBQP.Stage4.KitaevDecodeAG."
 RS = "PvsBQP.Stage4.RecSplitAG."
+FF = "PvsBQP.Stage4.FactoringFamily."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -106,6 +108,16 @@ THEOREMS = [
     RS + "length_findSplitDivisorG_poly",
     RS + "recSplitSize_poly",
     RS + "length_recSplitG_poly",
+    FF + "acceptWeight_step_decomp",
+    FF + "roundOracle_factoring_ge",
+    FF + "factoringFamily_no_acceptWeight_zero",
+    FF + "factoringFamily_decides",
+    FF + "ffTotalWires_poly",
+    FF + "factoringFamily_ancillas_poly",
+    FF + "ffFullGates_length_poly",
+    FF + "factoringFamily_gates_poly",
+    FF + "factoringFamily_uniform_implies_open",
+    FF + "factoringLang_in_nonUniform_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
