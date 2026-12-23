@@ -256,3 +256,6 @@ name = "Stage4RMEmitModPow"
 
 [[lean_lib]]
 name = "Stage4RMEmitModPowFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitSweep"
