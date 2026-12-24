@@ -298,3 +298,6 @@ name = "Stage4RMEmitRecSplit"
 
 [[lean_lib]]
 name = "Stage4RMEmitFactoring"
+
+[[lean_lib]]
+name = "Stage4FactoringBridge"

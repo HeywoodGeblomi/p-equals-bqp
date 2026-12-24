@@ -1,4 +1,4 @@
-# Lightweight CI for HeywoodGeblomi/p-equals-bqp, branch stage4-modexp.
+# Lightweight CI for HeywoodGeblomi/p-equals-bqp (branches stage4-modexp, stage4-factoring-bridge, main).
 #
 # 1. Builds the key Stage 4 targets (NOT bare `lake build`).
 #    `defaultTargets` in lakefile.toml lists 55 of the 90+ [[lean_lib]] entries and
@@ -26,9 +26,9 @@ name: CI
 
 on:
   push:
-    branches: [stage4-modexp]
+    branches: [stage4-modexp, stage4-factoring-bridge, main]
   pull_request:
-    branches: [stage4-modexp]
+    branches: [stage4-modexp, stage4-factoring-bridge, main]
   workflow_dispatch:
 
 permissions:
@@ -69,7 +69,7 @@ jobs:
           lake --version
 
       - name: Build key Stage 4 targets
-        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge
 
       - name: Axiom check
         run: python3 scripts/check_axioms.py

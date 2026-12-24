@@ -1204,12 +1204,12 @@ private theorem runs_whileNZ_succ {k : Nat} {w : List OutSym} (r : Fin (k + 1)) 
   obtain ⟨c1, hc1, he1⟩ := hb; obtain ⟨c2, hc2, he2⟩ := hrest
   exact ⟨c1 + c2 + 4, by omega, Exec.whileS hne he1 he2⟩
 
-private theorem enc_app {m : Nat} (L1 L2 : List AG) :
+theorem enc_app {m : Nat} (L1 L2 : List AG) :
     encodeQuantumGates (compile m (L1 ++ L2)) =
       encodeQuantumGates (compile m L1) ++ encodeQuantumGates (compile m L2) := by
   rw [compile_append, encodeQuantumGates_append]
 
-private theorem emitQX_ag {k m : Nat} {w : List OutSym} (rT y q b t : Fin (k + 1))
+theorem emitQX_ag {k m : Nat} {w : List OutSym} (rT y q b t : Fin (k + 1))
     (hTy : rT ≠ y) (hTt : rT ≠ t) (hyq : y ≠ q) (hyb : y ≠ b) (hyt : y ≠ t) (hqb : q ≠ b)
     (ρ : Regs k) (pos : Nat) (hy : ρ y = 0) (hq : ρ q = 0) (hb : ρ b = 0) (ht : ρ t = 0)
     (hlt : ρ rT < m) :
@@ -1221,7 +1221,7 @@ private theorem emitQX_ag {k m : Nat} {w : List OutSym} (rT y q b t : Fin (k + 1
       encodeQuantumGates]
   rwa [hout] at h
 
-private theorem emitQCNOT_ag {k m : Nat} {w : List OutSym} (rC rT y q b t : Fin (k + 1))
+theorem emitQCNOT_ag {k m : Nat} {w : List OutSym} (rC rT y q b t : Fin (k + 1))
     (hCy : rC ≠ y) (hCt : rC ≠ t) (hTy : rT ≠ y) (hTt : rT ≠ t)
     (hyq : y ≠ q) (hyb : y ≠ b) (hyt : y ≠ t) (hqb : q ≠ b)
     (ρ : Regs k) (pos : Nat) (hy : ρ y = 0) (hq : ρ q = 0) (hb : ρ b = 0) (ht : ρ t = 0)
@@ -1342,7 +1342,7 @@ theorem subReg_spec {k : Nat} {w : List OutSym} (rDst rSub : Fin (k + 1)) (hne :
 /-- Scratch registers `0..11` are zero on `Stmt 20`. -/
 def ZeroLt20 (ρ : Regs 20) : Prop := ∀ i : Fin 21, i.val < 12 → ρ i = 0
 
-private theorem setR21_ne {i j : Fin 21} (h : i.val ≠ j.val) (ρ : Regs 20) (v : Nat) :
+theorem setR21_ne {i j : Fin 21} (h : i.val ≠ j.val) (ρ : Regs 20) (v : Nat) :
     setR ρ i v j = ρ j := setR_other ρ v (fun heq => h (congrArg Fin.val heq.symm))
 
 private theorem andChain_enc_fwd {m : Nat} (A p k : Nat) :
@@ -3861,10 +3861,10 @@ private theorem setR96_ne {ρ : Regs 95} {r i : Fin 96} {v : Nat} (h : i.val ≠
     setR ρ r v i = ρ i := by unfold setR; simp [Fin.ext_iff, h]
 
 /-- Move `rSrc` into `rDst` (adding to `rDst`, leaving `rSrc = 0`). -/
-private def moveRegFF {k : Nat} (rSrc rDst : Fin (k + 1)) : Stmt k :=
+def moveRegFF {k : Nat} (rSrc rDst : Fin (k + 1)) : Stmt k :=
   .whileNZ rSrc (.seq (.dec rSrc) (.inc rDst))
 
-private theorem moveRegFF_spec {k : Nat} {w : List OutSym} (rSrc rDst : Fin (k + 1))
+theorem moveRegFF_spec {k : Nat} {w : List OutSym} (rSrc rDst : Fin (k + 1))
     (hne : rSrc ≠ rDst) :
     ∀ (v : Nat) (ρ : Regs k) (pos : Nat), ρ rSrc = v →
       Runs w (moveRegFF rSrc rDst) ρ pos (setR (setR ρ rSrc 0) rDst (ρ rDst + v)) pos (8 * v + 2) []
@@ -6396,7 +6396,7 @@ theorem emitExtractDivisor95_spec {m : Nat} {w : List OutSym}
 
 /-! ### 5a. Closed-form polynomial layout formulas and `ffWireMap` bridge lemmas -/
 
-private theorem ffR_eq (n : Nat) : ffR n = 2 * n + 6 := by unfold ffR; omega
+theorem ffR_eq (n : Nat) : ffR n = 2 * n + 6 := by unfold ffR; omega
 private theorem ffNodes_eq (n : Nat) : ffNodes n = 2 * n + 7 := by unfold ffNodes; omega
 
 private theorem ffNb_sub (n : Nat) : ffNb n - n = 0 := by unfold ffNb; omega
@@ -6449,37 +6449,37 @@ private theorem ffFinalZero_sub (n : Nat) : ffFinalZero n - n = (6 * n + 55) * n
     unfold ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
   unfold ffFinalZero ffNodes; grind
 
-private theorem ffOutWire_sub (n : Nat) : ffOutWire n - n = (6 * n + 55) * n + 125 := by
+theorem ffOutWire_sub (n : Nat) : ffOutWire n - n = (6 * n + 55) * n + 125 := by
   have h1 := ffFinalZero_sub n
   have hge : n ≤ ffFinalZero n := by
     unfold ffFinalZero ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
   unfold ffOutWire; omega
 
-private theorem ffRfBase_sub (n : Nat) : ffRfBase n - n = (6 * n + 55) * n + 126 := by
+theorem ffRfBase_sub (n : Nat) : ffRfBase n - n = (6 * n + 55) * n + 126 := by
   have h1 := ffOutWire_sub n
   have hge : n ≤ ffOutWire n := by
     unfold ffOutWire ffFinalZero ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
   unfold ffRfBase; omega
 
-private theorem ffQBlockBase_sub (n : Nat) :
+theorem ffQBlockBase_sub (n : Nat) :
     ffQBlockBase n - n = (ffRfBase n - n) + ffR n * totalCopies n := by
   have hge : n ≤ ffRfBase n := by
     unfold ffRfBase ffOutWire ffFinalZero ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
   unfold ffQBlockBase; omega
 
-private theorem ffExtWork_sub (n : Nat) :
+theorem ffExtWork_sub (n : Nat) :
     ffExtWork n - n = (ffQBlockBase n - n) + ffR n * roundOracleWires n := by
   have hge : n ≤ ffQBlockBase n := by
     unfold ffQBlockBase ffRfBase ffOutWire ffFinalZero ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
   unfold ffExtWork; omega
 
-private theorem ffSubWork_sub (n : Nat) :
+theorem ffSubWork_sub (n : Nat) :
     ffSubWork n - n = (ffExtWork n - n) + extractWorkSize n := by
   have hge : n ≤ ffExtWork n := by
     unfold ffExtWork ffQBlockBase ffRfBase ffOutWire ffFinalZero ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
   unfold ffSubWork; omega
 
-private theorem ffTotalWires_sub (n : Nat) :
+theorem ffTotalWires_sub (n : Nat) :
     ffTotalWires n - n = (ffSubWork n - n) + ffSubSize n := by
   have hge : n ≤ ffSubWork n := by
     unfold ffSubWork ffExtWork ffQBlockBase ffRfBase ffOutWire ffFinalZero ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
@@ -6520,7 +6520,7 @@ private theorem ffQBlock_sub (n s : Nat) :
     unfold ffQBlockBase ffRfBase ffOutWire ffFinalZero ffAccBase ffFireBit ffZBit ffQTmp ffDRegBase ffDoSplitBase ffOhBase ffNodesBase ffValid ffKb ffNb; omega
   unfold ffQBlock; omega
 
-private theorem ffSubSize_closed (n : Nat) :
+theorem ffSubSize_closed (n : Nat) :
     ffSubSize n = (5 * n + 64) * n + 206 := by
   have hdc : divCheckSize (n + 4) = (5 * n + 64) * n + 206 := by
     unfold divCheckSize dcOffAnd dcOffFlags dcOffZ dcOffDiv dcOffG3 dcOffG2 dcOffG1 geqSize divSize divStepSize
@@ -6752,10 +6752,10 @@ private theorem ffFinalAG_mapped (n : Nat) :
 
 /-! ### 5c. `Stmt 103` helpers, outer parameter computation, header, and prefix -/
 
-private abbrev ZeroLt103 (k : Nat) (ρ : Regs 103) : Prop :=
+abbrev ZeroLt103 (k : Nat) (ρ : Regs 103) : Prop :=
   ∀ i : Fin 104, i.val < k → ρ i = 0
 
-private theorem setR104_ne {ρ : Regs 103} {r i : Fin 104} {v : Nat} (h : i.val ≠ r.val) :
+theorem setR104_ne {ρ : Regs 103} {r i : Fin 104} {v : Nat} (h : i.val ≠ r.val) :
     setR ρ r v i = ρ i := by unfold setR; simp [Fin.ext_iff, h]
 
 /-- Add `a * b + c` to `r` using zero scratch `t0, t1`, preserving all other registers. -/
@@ -6796,14 +6796,14 @@ private theorem addConstFast103_spec {w : List OutSym} (r t0 t1 : Fin 104)
   exact runs_mono (by omega) hseq
 
 /-- Add `(a * ρ rN + b) * ρ rN + c` to `rDst` using zero scratch `t0, t1, t2`. -/
-private def addQuad103 (rN rDst t0 t1 t2 : Fin 104) (a b c : Nat) : Stmt 103 :=
+def addQuad103 (rN rDst t0 t1 t2 : Fin 104) (a b c : Nat) : Stmt 103 :=
   .seq (addLin rN t0 t2 a b)
   (.seq (addCopies rN t1 t2 1)
   (.seq (addMulLoop t1 t0 rDst t2 1)
   (.seq (zeroReg t0)
         (addIncs rDst c))))
 
-private theorem addQuad103_spec {w : List OutSym} (rN rDst t0 t1 t2 : Fin 104)
+theorem addQuad103_spec {w : List OutSym} (rN rDst t0 t1 t2 : Fin 104)
     (hND : rN ≠ rDst) (hN0 : rN ≠ t0) (hN1 : rN ≠ t1) (hN2 : rN ≠ t2)
     (hD0 : rDst ≠ t0) (hD1 : rDst ≠ t1) (hD2 : rDst ≠ t2)
     (h01 : t0 ≠ t1) (h02 : t0 ≠ t2) (h12 : t1 ≠ t2)
@@ -7067,14 +7067,14 @@ private theorem computeTotalCopies103_spec {w : List OutSym} (n : Nat) (hn : 6 �
 
 
 /-- Compute `roundOracleWires n` into `r98` and `totalCopies n` into `r97`. -/
-private def computeOuterParamsA103 : Stmt 103 :=
+def computeOuterParamsA103 : Stmt 103 :=
   .seq (addCopies 96 63 1 1)
   (.seq (liftStmtRS (by decide : 65 ≤ 103) computeRoundOracleWires65)
   (.seq (moveRegFF 53 98)
   (.seq (zeroReg 63)
         computeTotalCopies103)))
 
-private theorem computeOuterParamsA103_spec {w : List OutSym} (n : Nat) (hn : 6 ≤ n)
+theorem computeOuterParamsA103_spec {w : List OutSym} (n : Nat) (hn : 6 ≤ n)
     (ρ : Regs 103) (pos : Nat) (hz : ZeroLt103 96 ρ) (h96 : ρ 96 = n)
     (h97 : ρ 97 = 0) (h98 : ρ 98 = 0) :
     Runs w computeOuterParamsA103 ρ pos
@@ -7144,7 +7144,7 @@ private theorem computeOuterParamsA103_spec {w : List OutSym} (n : Nat) (hn : 6 
   exact runs_mono (by omega) hseq
 
 /-- Compute `ffExtWork n - n`, `ffSubWork n - n`, `ffTotalWires n - n` into `r99, r100, r101`. -/
-private def computeOuterParamsB103 : Stmt 103 :=
+def computeOuterParamsB103 : Stmt 103 :=
   .seq (addQuad103 96 99 0 1 2 6 55 126)
   (.seq (addLin 96 3 2 2 6)
   (.seq (addMulLoop 3 97 99 2 1)
@@ -7155,7 +7155,7 @@ private def computeOuterParamsB103 : Stmt 103 :=
   (.seq (addCopies 100 101 2 1)
         (addQuad103 96 101 0 1 2 5 64 206))))))))
 
-private theorem computeOuterParamsB103_spec {w : List OutSym} (n : Nat)
+theorem computeOuterParamsB103_spec {w : List OutSym} (n : Nat)
     (ρ : Regs 103) (pos : Nat) (hz : ZeroLt103 4 ρ)
     (h96 : ρ 96 = n) (h97 : ρ 97 = totalCopies n) (h98 : ρ 98 = roundOracleWires n)
     (h99 : ρ 99 = 0) (h100 : ρ 100 = 0) (h101 : ρ 101 = 0) :
@@ -7263,14 +7263,14 @@ private theorem computeOuterParamsB103_spec {w : List OutSym} (n : Nat)
   grind
 
 /-- Emit `encodeHeader (ffTotalWires n - n) (ffOutWire n - n)`, preserving all registers. -/
-private def emitFFHeader103 : Stmt 103 :=
+def emitFFHeader103 : Stmt 103 :=
   .seq (addQuad103 96 0 1 2 3 6 55 125)
   (.seq (addCopies 101 1 2 1)
   (.seq (emitQHeader 1 0 2 3 4 5)
   (.seq (zeroReg 0)
         (zeroReg 1))))
 
-private theorem emitFFHeader103_spec {w : List OutSym} (n : Nat)
+theorem emitFFHeader103_spec {w : List OutSym} (n : Nat)
     (ρ : Regs 103) (pos : Nat) (hz : ZeroLt103 6 ρ)
     (h96 : ρ 96 = n) (h101 : ρ 101 = ffTotalWires n - n) :
     Runs w emitFFHeader103 ρ pos ρ pos
@@ -7776,7 +7776,7 @@ private theorem ffQBlock_end_le_ffExtWork (n s : Nat) (hs : s < ffR n) :
     rw [Nat.add_mul, Nat.one_mul]
   omega
 
-private theorem ffExtWork_end_le_total (n : Nat) :
+theorem ffExtWork_end_le_total (n : Nat) :
     (ffExtWork n - n) + extractWorkSize n ≤ ffTotalWires n - n := by
   have h1 := ffSubWork_sub n
   have h2 := ffTotalWires_sub n
@@ -8662,7 +8662,7 @@ private theorem emitFFRoundBfs103_spec {w : List OutSym} (n s : Nat) (hs : s < f
   have hq : 6 * ffW n + 6 * (2 * n + 6) ≤ 500 * ((n + 1) * (n + 1)) := by unfold ffW; grind
   omega
 
-private def ffRoundStepCost (n : Nat) : Nat :=
+def ffRoundStepCost (n : Nat) : Nat :=
   let m := ffTotalWires n
   lroCost n m + roundOracleCost n m + extractDivisorCost n m + bfsStepDivCost (ffW n) (ffR n) m +
     ffR n * (64 * totalCopies n + 48 * roundOracleWires n + 220) +
@@ -8677,10 +8677,10 @@ private def emitFFRoundStep103 : Stmt 103 :=
   (.seq (.inc 102)
         (.dec 103)))))
 
-private def emitFFRounds103 : Stmt 103 :=
+def emitFFRounds103 : Stmt 103 :=
   .whileNZ 103 emitFFRoundStep103
 
-private def ffRoundsBody (n : Nat) : (rem s : Nat) → (s + rem ≤ ffR n) → List (QGate (ffTotalWires n))
+def ffRoundsBody (n : Nat) : (rem s : Nat) → (s + rem ≤ ffR n) → List (QGate (ffTotalWires n))
   | 0, _, _ => []
   | rem + 1, s, h =>
       compile (ffTotalWires n) (ffRoundPreAG n s) ++
@@ -8688,14 +8688,14 @@ private def ffRoundsBody (n : Nat) : (rem s : Nat) → (s + rem ≤ ffR n) → L
       compile (ffTotalWires n) (ffRoundPostAG n s) ++
       ffRoundsBody n rem (s + 1) (by omega)
 
-private theorem ffRoundsBody_append_final (n : Nat) : ∀ (rem s : Nat) (h : s + rem ≤ ffR n),
+theorem ffRoundsBody_append_final (n : Nat) : ∀ (rem s : Nat) (h : s + rem ≤ ffR n),
     ffRoundsBody n rem s h ++ compile (ffTotalWires n) (ffFinalAG n) = ffRoundsFrom n rem s h
   | 0, _, _ => rfl
   | rem + 1, s, h => by
     simp only [ffRoundsBody, ffRoundsFrom, List.append_assoc]
     rw [ffRoundsBody_append_final n rem (s + 1) (by omega)]
 
-private theorem emitFFRounds103_spec {w : List OutSym} (n : Nat) (hn : 6 ≤ n) :
+theorem emitFFRounds103_spec {w : List OutSym} (n : Nat) (hn : 6 ≤ n) :
     ∀ (rem s : Nat) (h : s + rem ≤ ffR n) (ρ : Regs 103) (pos : Nat),
       ZeroLt103 96 ρ →
       ρ 96 = n → ρ 97 = totalCopies n → ρ 98 = roundOracleWires n →
@@ -8912,14 +8912,14 @@ private theorem zeroFinalArgsB103_spec {w : List OutSym} (v55 v56 v57 v58 : Nat)
   exact runs_mono (by omega) hZ
 
 /-- Emit `ffFinalAG n` mapped by `ffWireMap n`, preserving all registers. -/
-private def emitFFFinal103 : Stmt 103 :=
+def emitFFFinal103 : Stmt 103 :=
   .seq loadFinalArgsA103
   (.seq loadFinalArgsB103
   (.seq (liftStmtRS (by decide : 61 ≤ 103) emitFinalCheck61)
   (.seq zeroFinalArgsA103
         zeroFinalArgsB103)))
 
-private theorem emitFFFinal103_spec {w : List OutSym} (n : Nat)
+theorem emitFFFinal103_spec {w : List OutSym} (n : Nat)
     (ρ : Regs 103) (pos : Nat) (hz : ZeroLt103 96 ρ)
     (h96 : ρ 96 = n) (h100 : ρ 100 = ffSubWork n - n) :
     Runs w emitFFFinal103 ρ pos ρ pos
@@ -9051,10 +9051,10 @@ private theorem emitFFFinal103_spec {w : List OutSym} (n : Nat)
 
 /-! ## Section 6: Final Uniform Assembly (`factoringFamily_pUniform` & `factoringInUniformBQP`) -/
 
-private theorem pb_const (c : Nat) : PolyBounded (fun _ => c) :=
+theorem pb_const (c : Nat) : PolyBounded (fun _ => c) :=
   ⟨c, 0, fun _ => by simp⟩
 
-private theorem pb_id : PolyBounded (fun n => n) :=
+theorem pb_id : PolyBounded (fun n => n) :=
   ⟨1, 1, fun n => by simp⟩
 
 private theorem pb_mono {f g : Nat → Nat} (h : ∀ n, f n ≤ g n) (hg : PolyBounded g) :
@@ -9062,7 +9062,7 @@ private theorem pb_mono {f g : Nat → Nat} (h : ∀ n, f n ≤ g n) (hg : PolyB
   rcases hg with ⟨c, k, hk⟩
   exact ⟨c, k, fun n => Nat.le_trans (h n) (hk n)⟩
 
-private theorem pb_add {f g : Nat → Nat} (hf : PolyBounded f) (hg : PolyBounded g) :
+theorem pb_add {f g : Nat → Nat} (hf : PolyBounded f) (hg : PolyBounded g) :
     PolyBounded (fun n => f n + g n) := by
   rcases hf with ⟨c1, k1, h1⟩
   rcases hg with ⟨c2, k2, h2⟩
@@ -9076,7 +9076,7 @@ private theorem pb_add {f g : Nat → Nat} (hf : PolyBounded f) (hg : PolyBounde
   rw [Nat.add_mul]
   exact Nat.add_le_add hm1 hm2
 
-private theorem pb_mul {f g : Nat → Nat} (hf : PolyBounded f) (hg : PolyBounded g) :
+theorem pb_mul {f g : Nat → Nat} (hf : PolyBounded f) (hg : PolyBounded g) :
     PolyBounded (fun n => f n * g n) := by
   rcases hf with ⟨c1, k1, h1⟩
   rcases hg with ⟨c2, k2, h2⟩
@@ -9086,7 +9086,7 @@ private theorem pb_mul {f g : Nat → Nat} (hf : PolyBounded f) (hg : PolyBounde
     _ = (c1 * c2) * ((n + 1) ^ k1 * (n + 1) ^ k2) := by grind
     _ = (c1 * c2) * (n + 1) ^ (k1 + k2) := by rw [← Nat.pow_add]
 
-private theorem pb_pow {f : Nat → Nat} (hf : PolyBounded f) : ∀ k : Nat, PolyBounded (fun n => f n ^ k)
+theorem pb_pow {f : Nat → Nat} (hf : PolyBounded f) : ∀ k : Nat, PolyBounded (fun n => f n ^ k)
   | 0 => pb_const 1
   | k + 1 => by
     have ih := pb_pow hf k
@@ -9095,30 +9095,30 @@ private theorem pb_pow {f : Nat → Nat} (hf : PolyBounded f) : ∀ k : Nat, Pol
 private theorem pb_sub_le {f g : Nat → Nat} (hf : PolyBounded f) : PolyBounded (fun n => f n - g n) :=
   pb_mono (fun n => Nat.sub_le (f n) (g n)) hf
 
-private theorem pb_lin (a b : Nat) : PolyBounded (fun n => a * n + b) :=
+theorem pb_lin (a b : Nat) : PolyBounded (fun n => a * n + b) :=
   pb_add (pb_mul (pb_const a) pb_id) (pb_const b)
 
-private theorem pb_addc (b : Nat) : PolyBounded (fun n => n + b) :=
+theorem pb_addc (b : Nat) : PolyBounded (fun n => n + b) :=
   pb_add pb_id (pb_const b)
 
-private theorem pb_div2 : PolyBounded (fun n => n / 2) :=
+theorem pb_div2 : PolyBounded (fun n => n / 2) :=
   pb_mono (fun n => Nat.div_le_self n 2) pb_id
 
-private theorem pb_totalCopies : PolyBounded totalCopies := ⟨120, 3, totalCopies_poly⟩
+theorem pb_totalCopies : PolyBounded totalCopies := ⟨120, 3, totalCopies_poly⟩
 
-private theorem pb_roundOracleWires : PolyBounded roundOracleWires :=
+theorem pb_roundOracleWires : PolyBounded roundOracleWires :=
   ⟨50000000, 6, roundOracleWires_poly_bound⟩
 
 private theorem pb_extractWorkSize : PolyBounded extractWorkSize :=
   ⟨1200000, 4, extractWorkSize_poly⟩
 
-private theorem pb_ffR : PolyBounded ffR :=
+theorem pb_ffR : PolyBounded ffR :=
   pb_mono (fun n => by rw [ffR_eq]; exact Nat.le_refl _) (pb_lin 2 6)
 
-private theorem pb_ffW : PolyBounded ffW :=
+theorem pb_ffW : PolyBounded ffW :=
   pb_mono (fun n => by unfold ffW; omega) (pb_lin 1 4)
 
-private theorem pb_ffTotalWires : PolyBounded ffTotalWires := by
+theorem pb_ffTotalWires : PolyBounded ffTotalWires := by
   have h1 : PolyBounded (fun n => (6 * n + 55) * n + 126) :=
     pb_add (pb_mul (pb_lin 6 55) pb_id) (pb_const 126)
   have h2 : PolyBounded (fun n => (5 * n + 64) * n + 206) :=
@@ -9167,7 +9167,7 @@ private theorem pb_sweepKR_h2 : PolyBounded (fun n => sweepKR n (n / 2 + 2)) := 
   unfold sweepKR ampR
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 15 (by omega))
 
-private theorem pb_computeSweepWiresStepCost :
+theorem pb_computeSweepWiresStepCost :
     PolyBounded (fun n => computeSweepWiresStepCost n (n / 2 + 2) (ffTotalWires n)) := by
   have hm := pb_ffTotalWires
   have hW : PolyBounded (fun n => n / 2 + 2) := pb_add pb_div2 (pb_const 2)
@@ -9396,7 +9396,7 @@ private theorem pb_bfsStepDivCost :
     (pb_mul (pb_const 2) (pb_mul hww1 (pb_add (pb_mul (pb_const 768) hm) (pb_const 120)))))
     hwc) hoh) (pb_mul (pb_const 5200) hm)) (pb_const 2600)
 
-private theorem pb_finalCheckCost :
+theorem pb_finalCheckCost :
     PolyBounded (fun n => finalCheckCost (ffW n) (ffTotalWires n)) := by
   have hm := pb_ffTotalWires
   have hww := pb_ffW
@@ -9412,7 +9412,7 @@ private theorem pb_finalCheckCost :
     (pb_mul (pb_sub_le (pb_mul (pb_const 2) hww)) (pb_add (pb_add hfc (pb_mul (pb_const 790) hm)) (pb_const 160)))
     (pb_mul (pb_const 2900) hm)) (pb_const 1500)
 
-private theorem pb_ffRoundStepCost : PolyBounded ffRoundStepCost := by
+theorem pb_ffRoundStepCost : PolyBounded ffRoundStepCost := by
   have hm := pb_ffTotalWires
   unfold ffRoundStepCost; dsimp only
   exact pb_add (pb_add (pb_add (pb_add (pb_add (pb_add (pb_add
@@ -9458,7 +9458,7 @@ private theorem pb_ffGe6Cost : PolyBounded ffGe6Cost := by
     (pb_mul (pb_const 600) hm))
     (pb_mul (pb_const 18000000) (pb_pow (pb_addc 1) 3))) (pb_const 10000000)
 
-private theorem ffWireMap_outWire (n : Nat) :
+theorem ffWireMap_outWire (n : Nat) :
     (ffWireMap n ⟨ffOutWire n, ffOutWire_lt n⟩).val = ffOutWire n - n := by
   unfold ffWireMap
   have hge : ¬ ffOutWire n < n := by have := ffOutWire_sub n; omega

@@ -19,6 +19,7 @@ Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion (including conc
 | `factoringLang_in_nonUniform_BQP : BQP Uniformity.nonUniform FactoringLang` | `Stage4FactoringFamily.lean` | Proved |
 | `factoringFamily_pUniform : PUniformQuantum factoringFamily` | `Stage4RMEmitFactoring.lean` | Proved |
 | `factoringInUniformBQP : FactoringInUniformBQPOpen` | `Stage4RMEmitFactoring.lean` | Proved |
+| `factoring_in_uniform_bqp : UniformBQP PvsBQP.Factoring` | `Stage4FactoringBridge.lean` | Proved |
 | `LogHUniform.sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform` | `LogHUniform.lean` | Proved (unconditional) |
 | `P_eq_BQP_uniform` (`UniformP = UniformBQP`) | `Properties.lean` | **Open** |
 | `SparseHadamardConjecture` (equivalent to `P_eq_BQP_uniform`) | `SparseHadamard.lean` | **Open** |
@@ -26,7 +27,7 @@ Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion (including conc
 | `AncillaFreeObstructionOpen` (ancilla-free parity obstruction; unused) | `Stage4Interface.lean` | Not formalized |
 | `CtrlUInCircuitUnboundedOpen` (unbounded-`j` in-circuit controlled multiplier; unused) | `Stage4InCircuit.lean` | Deferred |
 
-Here `FactoringInUniformBQPOpen` is defined as `BQP Uniformity.pUniform FactoringLang` (`Stage4Interface.lean`), and `PUniformQuantum f` means that `fun n => encodeQuantumCircuit (f n)` is `PolyTimeComputable` (`UniformPvsBQP.lean`). `FactoringLang` is the decision language on the self-delimiting encoding `pairBits N k` (`Stage4Interface.lean`). The language `Factoring` in `Properties.lean` uses a different pair encoding (`encodePairBits`), and no theorem in the repository relates the two encodings.
+Here `FactoringInUniformBQPOpen` is defined as `BQP Uniformity.pUniform FactoringLang` (`Stage4Interface.lean`), and `PUniformQuantum f` means that `fun n => encodeQuantumCircuit (f n)` is `PolyTimeComputable` (`UniformPvsBQP.lean`). `FactoringLang` is the decision language on the self-delimiting encoding `pairBits N k` (`Stage4Interface.lean`). The language `Factoring` in `Properties.lean` uses a different pair encoding (`encodePairBits`, decoded by `decodePairBits`: `N` written with doubled bits `00`/`11`, delimiter `01`, then `K`, with arbitrary trailing `false` bits allowed in both `N` and `K`). The bridge from `Stage4.FactoringLang` to `Properties.Factoring` is closed by `PvsBQP.Stage4.FactoringBridge.factoring_in_uniform_bqp : PvsBQP.UniformBQP PvsBQP.Factoring` (`Stage4FactoringBridge.lean`), which handles those arbitrary trailing `false` bits in both `N` and `K`. Supporting theorems in the same module: `propFactoringFamily_decides`, `propFactoringFamily_ancillas_poly`, `propFactoringFamily_gates_poly`, and `propFactoringFamily_pUniform`.
 
 ## Model & Uniformity
 
@@ -39,18 +40,18 @@ Here `FactoringInUniformBQPOpen` is defined as `BQP Uniformity.pUniform Factorin
 Toolchain: `leanprover/lean4:v4.35.0` (`lean-toolchain`). From the repository root, run the same three commands that CI runs:
 
 ```bash
-lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring
+lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge
 python3 scripts/check_axioms.py
 python3 scripts/check_no_sorry.py
 ```
 
 * **Build:** the targets are named explicitly. `defaultTargets` in `lakefile.toml` omits newer Stage 4 libraries, including `Stage4RMEmitKitaev`, `Stage4RMEmitRecSplit` and `Stage4RMEmitFactoring`, so a bare `lake build` would not build or check the Stage 4 headline results. The named targets pull in their whole import closure.
-* **Axioms:** `scripts/check_axioms.py` checks that the 125 key Stage 4 theorems it lists depend only on axioms within `{propext, Classical.choice, Quot.sound}`.
-* **No sorry:** `scripts/check_no_sorry.py` checks for zero `sorry` / `admit` / `native_decide` in code across all 99 root `*.lean` files.
+* **Axioms:** `scripts/check_axioms.py` checks that the 130 key Stage 4 theorems it lists depend only on axioms within `{propext, Classical.choice, Quot.sound}`.
+* **No sorry:** `scripts/check_no_sorry.py` checks for zero `sorry` / `admit` / `native_decide` in code across all 100 root `*.lean` files.
 
-The CI workflow (`.github/workflows/ci.yml`) runs on pushes and pull requests for the `stage4-modexp` branch, and on `workflow_dispatch`. The latest green run is [CI #51597768911](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51597768911) on `22b7fc5`, which was merged into `main` as `d248020` via PR #23.
+The CI workflow (`.github/workflows/ci.yml`) runs on pushes to, and pull requests targeting, the `stage4-modexp`, `stage4-factoring-bridge` and `main` branches, and on `workflow_dispatch`. An earlier green run is [CI #51597768911](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51597768911) on `22b7fc5`, which was merged into `main` as `d248020` via PR #23.
 
-An independent second-kernel re-check of `factoringInUniformBQP` and `factoringFamily_pUniform` at `9fdb7e2`, using `leanchecker` and `nanoda_lib`, is recorded in [SECOND_KERNEL_VERIFICATION_9fdb7e2.md](SECOND_KERNEL_VERIFICATION_9fdb7e2.md).
+An independent second-kernel re-check of `factoringInUniformBQP` and `factoringFamily_pUniform` at `9fdb7e2`, using `leanchecker` and `nanoda_lib`, is recorded in [SECOND_KERNEL_VERIFICATION_9fdb7e2.md](SECOND_KERNEL_VERIFICATION_9fdb7e2.md). That check covers `Stage4RMEmitFactoring` at `9fdb7e2`; it has not been re-run on `Stage4FactoringBridge`.
 
 ## Stage 4 — Uniform Factoring (`FactoringInUniformBQPOpen` Proved)
 
