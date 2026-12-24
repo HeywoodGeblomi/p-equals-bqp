@@ -51,7 +51,7 @@ python3 scripts/check_no_sorry.py
 
 The CI workflow (`.github/workflows/ci.yml`) runs on pushes to, and pull requests targeting, the `stage4-modexp`, `stage4-factoring-bridge` and `main` branches, and on `workflow_dispatch`. An earlier green run is [CI #51597768911](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51597768911) on `22b7fc5`, which was merged into `main` as `d248020` via PR #23.
 
-An independent second-kernel re-check of `factoringInUniformBQP` and `factoringFamily_pUniform` at `9fdb7e2`, using `leanchecker` and `nanoda_lib`, is recorded in [SECOND_KERNEL_VERIFICATION_9fdb7e2.md](SECOND_KERNEL_VERIFICATION_9fdb7e2.md). That check covers `Stage4RMEmitFactoring` at `9fdb7e2`; it has not been re-run on `Stage4FactoringBridge`.
+Independent second-kernel re-checks, using `leanchecker` and `nanoda_lib`, are recorded in [SECOND_KERNEL_VERIFICATION_9fdb7e2.md](SECOND_KERNEL_VERIFICATION_9fdb7e2.md) (`factoringInUniformBQP` and `factoringFamily_pUniform` in `Stage4RMEmitFactoring` at `9fdb7e2`) and [SECOND_KERNEL_VERIFICATION_724d2e4.md](SECOND_KERNEL_VERIFICATION_724d2e4.md) (the five `Stage4FactoringBridge` headline theorems, including `factoring_in_uniform_bqp : UniformBQP PvsBQP.Factoring`, at `724d2e4`). At `724d2e4`, `Stage4FactoringBridge` passed `leanchecker` (`--fresh` and `--from-export`) and the unmodified `nanoda_bin` 0.4.19 (single-threaded, with the unused standard-library `sorryAx` declaration skipped rather than rejected).
 
 ## Stage 4 — Uniform Factoring (`FactoringInUniformBQPOpen` Proved)
 
