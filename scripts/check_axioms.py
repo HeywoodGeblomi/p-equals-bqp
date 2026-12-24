@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Axiom check for key Stage 4 theorems in HeywoodGeblomi/p-equals-bqp.
+
+Runs `lake env lean --stdin` from the repository root, importing the key
+Stage 4 modules and emitting `#print axioms <fully-qualified name>` for each
+key theorem.  Standard library only (no external dependencies).
+
+Exits nonzero if:
+  * `lake env lean` exits nonzero, or prints an error (e.g. unknown constant);
+  * any expected theorem is missing from the `#print axioms` output;
+  * any theorem depends on an axiom outside {propext, Classical.choice, Quot.sound}
+    (in particular `sorryAx`, or `Lean.ofReduceBool` / `Lean.trustCompiler`
+    introduced by `native_decide`).
+
+Output forms handled:
+  'Foo.bar' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Foo.bar' does not depend on any axioms
+(The axiom list may be wrapped across several lines.)
+
+Usage (from the repo root, after building the modules):
+  python3 scripts/check_axioms.py
+  python3 scripts/check_axioms.py --parse-only OUTPUT.txt   # parse saved output
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+
+IMPORTS = [
+    "Stage4RMEmitPostProcUnified",  # transitively imports Stage4RMEmitPrimePower and Stage4PostProcUnifiedAG
+    "Stage4BaseSelectNA",           # transitively imports Stage4PolySize, Stage4KRun, Stage4BaseSelect
+    "Stage4WidthSweep",             # transitively imports Stage4BaseSelectNA
+    "Stage4KitaevDecodeAG",         # transitively imports Stage4WidthSweep, Stage4PostProcUnifiedAG
+    "Stage4RecSplitAG",             # transitively imports Stage4KitaevDecodeAG
+    "Stage4FactoringFamily",        # transitively imports Stage4RecSplitAG
+    "Stage4RMEmitCtrlU",            # transitively imports Stage4RMEmitModPow, Stage4FactoringFamily
+    "Stage4RMEmitRoundOracle",      # transitively imports Stage4RMEmitCtrlU
+    "Stage4RMEmitKitaev",           # transitively imports Stage4KitaevDecodeAG, Stage4RMEmitGcd
+    "Stage4RMEmitRecSplit",         # transitively imports Stage4RecSplitAG, Stage4FactoringFamily
+    "Stage4RMEmitFactoring",        # transitively imports Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit
+]
+
+PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
+PP = "PvsBQP.Stage4.RMEmitPrimePower."
+AG = "PvsBQP.Stage4.PostProcUnifiedAG."
+AR = "PvsBQP.Stage4.Arith."
+NA = "PvsBQP.Stage4.BaseSelectNA."
+WS = "PvsBQP.Stage4.WidthSweep."
+KD = "PvsBQP.Stage4.KitaevDecodeAG."
+RS = "PvsBQP.Stage4.RecSplitAG."
+FF = "PvsBQP.Stage4.FactoringFamily."
+CU = "PvsBQP.Stage4.RMEmitCtrlU."
+RO = "PvsBQP.Stage4.RMEmitRoundOracle."
+RK = "PvsBQP.Stage4.RMEmitKitaev."
+RR = "PvsBQP.Stage4.RMEmitRecSplit."
+RF = "PvsBQP.Stage4.RMEmitFactoring."
+
+THEOREMS = [
+    PPU + "shorPostProcUnifiedFamily_pUniform",
+    PPU + "emitShorPostProcUnifiedAt_spec",
+    PPU + "ppuPrimePower85_spec",
+    PPU + "ppuPrimePowerRev85_spec",
+    PP + "emitPrimePowerWitnessAt85_spec",
+    PP + "emitPrimePowerWitnessRevAt85_spec",
+    AG + "shorPostProcUnifiedG_sound",
+    AG + "shorPostProcUnifiedG_complete",
+    AR + "stage4_krun_amplified_factoring",
+    AR + "stage4_random_base_single_run",
+    NA + "ctrlUICReg_eq_wrap_NA",
+    NA + "buildK_conj_NA",
+    NA + "baseSelectStateNA_eq",
+    NA + "kRunStateNA_eq_pack",
+    NA + "jointLawANA_eq",
+    NA + "kJointLawNA_eq",
+    NA + "stage4_random_base_single_run_NA",
+    NA + "stage4_krunNA_amplified_factoring",
+    NA + "baseSelectCircuitNA_length_poly",
+    NA + "kRunCircuitNA_length_poly",
+    NA + "baseSelectCircuitNA_countH",
+    NA + "kRunCircuitNA_countH",
+    WS + "ne_two_pow_of_coprime_factors",
+    WS + "tight_params",
+    WS + "tight_width_mem_candWidths",
+    WS + "sweepS_spec",
+    WS + "sweepStateFrom_eq_tensor",
+    WS + "margWeightFrom_sweepState",
+    WS + "widthSweepLaw_eq_kJointLawNA",
+    WS + "widthSweepCircuit_factoring_ge_two_thirds",
+    WS + "widthSweepCircuit_factoring_ge_two_thirds_pairBits",
+    WS + "widthSweepWires_poly",
+    WS + "widthSweepCircuit_length_poly",
+    WS + "widthSweepCircuit_countH",
+    KD + "kitaevDecodeNat_eq_decode",
+    KD + "kitaevDecodeG_spec",
+    KD + "kitaevDecodeG_eq_decode",
+    KD + "selectTightWidthG_spec",
+    KD + "convergent_in_euIter",
+    KD + "kitSuccess_to_cfDenom",
+    KD + "factorSuccess_to_unifiedShorWitness_singleSplit",
+    KD + "factorSuccess_to_unifiedShorWitness_of_le_k",
+    RS + "composite_split_dichotomy",
+    RS + "findSplitDivisor_sound",
+    RS + "findSplitDivisor_ne_zero_iff_unified",
+    RS + "recSplitAccept_sound",
+    RS + "recSplitAccept_complete",
+    RS + "stage4_krunNA_amplified_factoring_R",
+    RS + "recSplit_yes_ge_two_thirds",
+    RS + "recSplit_no_eq_zero",
+    RS + "findSplitDivisorG_spec",
+    RS + "findSplitDivisorG_spec_unclamped",
+    RS + "recSplitG_spec",
+    RS + "recSplitG_sound",
+    RS + "recSplitG_complete",
+    RS + "findSplitDivisorSize_poly",
+    RS + "length_findSplitDivisorG_poly",
+    RS + "recSplitSize_poly",
+    RS + "length_recSplitG_poly",
+    FF + "acceptWeight_step_decomp",
+    FF + "roundOracle_factoring_ge",
+    FF + "factoringFamily_no_acceptWeight_zero",
+    FF + "factoringFamily_decides",
+    FF + "ffTotalWires_poly",
+    FF + "factoringFamily_ancillas_poly",
+    FF + "ffFullGates_length_poly",
+    FF + "factoringFamily_gates_poly",
+    FF + "factoringFamily_uniform_implies_open",
+    FF + "factoringLang_in_nonUniform_BQP",
+    CU + "shiftAG_toQ",
+    CU + "shiftAG_compile",
+    CU + "shiftAG_setupICRegNA",
+    CU + "shiftAG_mulLICRegNA",
+    CU + "emitPowClean37_spec",
+    CU + "emitInvClean37_spec",
+    CU + "emitSetMG37_spec",
+    CU + "emitCore37_spec",
+    CU + "emitSetupICRegNA49_spec",
+    CU + "emitMulLICRegNA49_spec",
+    CU + "loadICAddrs49_spec",
+    CU + "zeroICAddrs49_spec",
+    CU + "emitCtrlUICRegNA49_spec",
+    CU + "emitCtrlUICRegNAAt49_spec",
+    CU + "ctrlUICRegNAFamily_pUniform",
+    RO + "embedRange_liftGate",
+    RO + "embedRange_liftN",
+    RO + "embedRange_embedLeft",
+    RO + "embedRange_comp",
+    RO + "hadamardA_embedRange",
+    RO + "swapGates_embedRange",
+    RO + "testGates_cos_embedRange",
+    RO + "testGates_sin_embedRange",
+    RO + "buildK_embedRange_eq_buildKAt",
+    RO + "packCircuit_embedRange",
+    RO + "sweepCircuitR_embedRange",
+    RO + "emitCtrlUCall65_spec",
+    RO + "emitTestStep65_spec",
+    RO + "emitTestBlock65_spec",
+    RO + "emitKitBlocks65_spec",
+    RO + "emitHadamardA65_spec",
+    RO + "emitBaseSelectAt65_spec",
+    RO + "emitKRunAdvance65_spec",
+    RO + "emitSweepRange65_spec",
+    RO + "emitRoundOracleAdvance65_spec",
+    RO + "emitRoundOracleAdvance65_ffRoundQ",
+    RO + "roundOracleWires_poly_bound",
+    RO + "roundOracleFamily_pUniform",
+    RK + "emitKitaevBaseLevelAt37_spec",
+    RK + "emitKitaevStepLevelAt37_spec",
+    RK + "emitKitaevDecodeLoopFwd37_spec",
+    RK + "emitKitaevDecodeLoopRev37_spec",
+    RK + "emitKitaevDecodeAt37_spec",
+    RK + "emitKitaevDecodeRevAt37_spec",
+    RR + "emitFindSplitDivisorFwd77_spec",
+    RR + "emitFindSplitDivisor77_spec",
+    RR + "emitBfsStepDiv61_spec",
+    RR + "emitFinalCheck61_spec",
+    RF + "embedRange_mapQGate_ffWireMap",
+    RF + "emitParsePairMapped20_spec",
+    RF + "emitLoadRoundOracle85_spec",
+    RF + "emitExtKitaev95_spec",
+    RF + "emitExtFsd95_spec",
+    RF + "emitExtractDivisor95_spec",
+    RF + "factoringFamily_pUniform",
+    RF + "factoringInUniformBQP",
+]
+
+DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
+NONE_RE = re.compile(r"^'([^']+)' does not depend on any axioms\s*$")
+ERROR_RE = re.compile(r"(^|\s)error(\(|:)", re.M)
+
+
+def lean_source():
+    lines = ["import " + m for m in IMPORTS]
+    lines += ["#print axioms " + t for t in THEOREMS]
+    return "\n".join(lines) + "\n"
+
+
+def records(output):
+    """Yield logical records, joining wrapped axiom lists."""
+    buf = None
+    for raw in output.splitlines():
+        if buf is None:
+            if DEPENDS_RE.match(raw) and "]" not in raw:
+                buf = raw
+                continue
+            yield raw
+        else:
+            buf += " " + raw.strip()
+            if "]" in raw:
+                yield buf
+                buf = None
+    if buf is not None:
+        yield buf
+
+
+def parse(output):
+    """Return ({name: [axioms]}, [unparsed 'depends on axioms' lines])."""
+    found, bad = {}, []
+    for rec in records(output):
+        rec = rec.strip()
+        m = NONE_RE.match(rec)
+        if m:
+            found[m.group(1)] = []
+            continue
+        m = DEPENDS_RE.match(rec)
+        if m:
+            name, rest = m.group(1), m.group(2)
+            if "]" not in rest:
+                bad.append(rec)
+                continue
+            body = rest[: rest.index("]")]
+            found[name] = [a.strip() for a in body.split(",") if a.strip()]
+    return found, bad
+
+
+def check(output, lean_rc):
+    ok = True
+    if lean_rc != 0:
+        print(f"FAIL: lake env lean exited with code {lean_rc}")
+        ok = False
+    if ERROR_RE.search(output):
+        print("FAIL: Lean reported an error")
+        ok = False
+    found, bad = parse(output)
+    for rec in bad:
+        print(f"FAIL: could not parse axiom record: {rec}")
+        ok = False
+    for t in THEOREMS:
+        if t not in found:
+            print(f"FAIL: no #print axioms output for {t}")
+            ok = False
+            continue
+        axioms = found[t]
+        extra = sorted(set(axioms) - ALLOWED)
+        status = "OK  " if not extra else "FAIL"
+        print(f"{status} {t}: [{', '.join(axioms)}]")
+        if extra:
+            print(f"     disallowed axiom(s): {', '.join(extra)}")
+            ok = False
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--parse-only", metavar="FILE",
+                    help="parse saved #print axioms output instead of running Lean")
+    ap.add_argument("--repo", default=None,
+                    help="repository root (default: parent of this script's directory)")
+    args = ap.parse_args()
+
+    if args.parse_only:
+        with open(args.parse_only, encoding="utf-8") as f:
+            output = f.read()
+        rc = 0
+    else:
+        repo = args.repo or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        try:
+            proc = subprocess.run(["lake", "env", "lean", "--stdin"], input=lean_source(),
+                                  capture_output=True, text=True, cwd=repo)
+        except FileNotFoundError:
+            print("FAIL: 'lake' not found on PATH")
+            return 1
+        output = proc.stdout + proc.stderr
+        rc = proc.returncode
+        print(output.rstrip())
+        print("---")
+
+    ok = check(output, rc)
+    n = len(THEOREMS)
+    if ok:
+        print(f"PASS: all {n} key theorems depend only on axioms within "
+              "{propext, Classical.choice, Quot.sound}")
+        return 0
+    print("FAIL: axiom check failed")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

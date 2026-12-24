@@ -1,0 +1,78 @@
+# Lightweight CI for HeywoodGeblomi/p-equals-bqp, branch stage4-modexp.
+#
+# 1. Builds the key Stage 4 targets (NOT bare `lake build`).
+#    `defaultTargets` in lakefile.toml lists 55 of the 90+ [[lean_lib]] entries and
+#    omits newer Stage 4 libraries, including Stage4KRun, Stage4PolySize,
+#    Stage4PostProcUnifiedAG, Stage4RMEmitPrimePower, Stage4RMEmitPostProcUnified,
+#    Stage4BaseSelectNA, Stage4WidthSweep, Stage4KitaevDecodeAG, Stage4RecSplitAG, Stage4FactoringFamily, Stage4RMEmitCtrlU, Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit, and Stage4RMEmitFactoring.  A bare `lake build` would therefore
+#    NOT build or check the Stage 4 headline results, so the targets are named
+#    explicitly.  Building these targets pulls in their whole import closure
+#    (the RM emitter chain, the AG post-processing modules, the Kitaev /
+#    base-select chain, and the n-indexed width-sweep wrapper), which covers
+#    every theorem checked in step 2.
+# 2. Axiom check: every key Stage 4 theorem depends only on axioms within
+#    {propext, Classical.choice, Quot.sound}  (scripts/check_axioms.py).
+# 3. Zero sorry / admit / native_decide in code across all root *.lean files
+#    (scripts/check_no_sorry.py, pinned stdlib-only scanner).
+#
+# Dependencies: lakefile.toml has no `require` entries (no external packages),
+# and lake-manifest.json is not committed (it is untracked locally and is never
+# added).  On CI runners the manifest is therefore absent; Lake regenerates an
+# empty-package manifest from lakefile.toml.  The cache key puts lean-toolchain
+# first so adding a new [[lean_lib]] entry to lakefile.toml still restores the
+# warm .lake cache from the same Lean toolchain via the second restore-key.
+
+name: CI
+
+on:
+  push:
+    branches: [stage4-modexp]
+  pull_request:
+    branches: [stage4-modexp]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    name: Build, axioms, no-sorry
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache .lake
+        uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lakefile.toml', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lakefile.toml', 'lake-manifest.json') }}-
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-
+
+      - name: Install elan (toolchain from lean-toolchain)
+        run: |
+          set -euo pipefail
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh \
+            | sh -s -- -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          # elan reads ./lean-toolchain (leanprover/lean4:v4.35.0) for the project.
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+          lake --version
+
+      - name: Build key Stage 4 targets
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring
+
+      - name: Axiom check
+        run: python3 scripts/check_axioms.py
+
+      - name: Zero sorry / admit / native_decide check
+        run: python3 scripts/check_no_sorry.py

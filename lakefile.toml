@@ -1,6 +1,6 @@
 name = "p-equals-bqp"
 version = "0.1.0"
-defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd", "CoprimeDensity", "Stage3Amplified", "Stage4Interface", "Stage3Clean", "Stage3CleanWitness", "Stage4Arith", "Stage4ModAdd", "Stage4ModMul", "Stage4MulCircuit", "Stage4Pow", "Stage4Div", "Stage4Euclid", "Stage4EuLoop", "Stage4Inv", "Stage4InCircuit", "Stage4InCircCtrl", "Stage4SetupFrame"]
+defaultTargets = ["PvsBQP", "UniformPvsBQP", "Properties", "DeferredMeasurement", "ShorNumberTheory", "ShorSplitting", "ShorDensity", "ClassicalSimulation", "SparseHadamard", "SimAcceptGap", "LogHadamardCompiler", "RMCore", "RegisterMachine", "RMLib", "RMExpr", "RMGate", "RMScan", "RMEmit", "RMPair","RMStage","RMBranch","RMTop","LogHUniform", "Forrelation", "RealEncoding", "ShorAnalytic", "KitaevTest", "KitaevDecode", "KitaevClosure", "Hoeffding", "TrigCircle", "CircleConstruct", "CReal", "KitaevCompose", "KitaevJoint", "KitaevEndToEnd", "CoprimeDensity", "Stage3Amplified", "Stage4Interface", "Stage3Clean", "Stage3CleanWitness", "Stage4Arith", "Stage4ModAdd", "Stage4ModMul", "Stage4MulCircuit", "Stage4Pow", "Stage4Div", "Stage4Euclid", "Stage4EuLoop", "Stage4Inv", "Stage4InCircuit", "Stage4InCircCtrl", "Stage4SetupFrame", "Stage4RegA", "Stage4BaseSelect"]
 
 [[lean_lib]]
 name = "PvsBQP"
@@ -160,3 +160,141 @@ name = "Stage4InCircCtrl"
 
 [[lean_lib]]
 name = "Stage4SetupFrame"
+
+[[lean_lib]]
+name = "Stage4RegA"
+
+[[lean_lib]]
+name = "Stage4BaseSelect"
+
+[[lean_lib]]
+name = "Stage4KRun"
+
+[[lean_lib]]
+name = "Stage4PolySize"
+
+[[lean_lib]]
+name = "Stage4PostProc"
+
+[[lean_lib]]
+name = "Stage4RMEmit"
+
+[[lean_lib]]
+name = "Stage4DivVerify"
+
+[[lean_lib]]
+name = "Stage4RMEmitAG"
+
+[[lean_lib]]
+name = "Stage4ParseAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitAnd"
+
+[[lean_lib]]
+name = "Stage4GcdAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitParse"
+
+[[lean_lib]]
+name = "Stage4CFAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitArith"
+
+[[lean_lib]]
+name = "Stage4OrderAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitDiv"
+
+[[lean_lib]]
+name = "Stage4SweepAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitParseFull"
+
+[[lean_lib]]
+name = "Stage4PrimePowerAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitDivFull"
+
+[[lean_lib]]
+name = "Stage4PostProcUnifiedAG"
+
+[[lean_lib]]
+name = "Stage4RMEmitDivCheck"
+
+[[lean_lib]]
+name = "Stage4RMEmitDivCheckFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcd"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdEuclid"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdClean"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdWitness"
+
+[[lean_lib]]
+name = "Stage4RMEmitGcdWitnessFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitCF"
+
+[[lean_lib]]
+name = "Stage4RMEmitModPow"
+
+[[lean_lib]]
+name = "Stage4RMEmitModPowFull"
+
+[[lean_lib]]
+name = "Stage4RMEmitSweep"
+
+[[lean_lib]]
+name = "Stage4RMEmitSweepCore"
+
+[[lean_lib]]
+name = "Stage4RMEmitPrimePower"
+
+[[lean_lib]]
+name = "Stage4RMEmitPostProcUnified"
+
+[[lean_lib]]
+name = "Stage4BaseSelectNA"
+
+[[lean_lib]]
+name = "Stage4WidthSweep"
+
+[[lean_lib]]
+name = "Stage4KitaevDecodeAG"
+
+[[lean_lib]]
+name = "Stage4RecSplitAG"
+
+[[lean_lib]]
+name = "Stage4FactoringFamily"
+
+[[lean_lib]]
+name = "Stage4RMEmitCtrlU"
+
+[[lean_lib]]
+name = "Stage4RMEmitRoundOracle"
+
+[[lean_lib]]
+name = "Stage4RMEmitKitaev"
+
+[[lean_lib]]
+name = "Stage4RMEmitRecSplit"
+
+[[lean_lib]]
+name = "Stage4RMEmitFactoring"
