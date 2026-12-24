@@ -49,6 +49,9 @@ python3 scripts/check_no_sorry.py
 * **No sorry:** `scripts/check_no_sorry.py` checks for zero `sorry` / `admit` / `native_decide` in code across all 99 root `*.lean` files.
 
 The CI workflow (`.github/workflows/ci.yml`) runs on pushes and pull requests for the `stage4-modexp` branch, and on `workflow_dispatch`. The latest green run is [CI #51597768911](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51597768911) on `22b7fc5`, which was merged into `main` as `d248020` via PR #23.
+
+An independent second-kernel re-check of `factoringInUniformBQP` and `factoringFamily_pUniform` at `9fdb7e2`, using `leanchecker` and `nanoda_lib`, is recorded in [SECOND_KERNEL_VERIFICATION_9fdb7e2.md](SECOND_KERNEL_VERIFICATION_9fdb7e2.md).
+
 ## Stage 4 — Uniform Factoring (`FactoringInUniformBQPOpen` Proved)
 
 Stage 4 builds Shor's factoring algorithm as an explicit P-uniform quantum circuit family. `Stage4RMEmitFactoring.factoringInUniformBQP : FactoringInUniformBQPOpen` proves that the decision version of factoring (`FactoringLang`) is in `BQP Uniformity.pUniform`. This does **not** prove `P = BQP`.
