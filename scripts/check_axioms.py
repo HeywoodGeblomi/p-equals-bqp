@@ -36,6 +36,7 @@ IMPORTS = [
     "Stage4KitaevDecodeAG",         # transitively imports Stage4WidthSweep, Stage4PostProcUnifiedAG
     "Stage4RecSplitAG",             # transitively imports Stage4KitaevDecodeAG
     "Stage4FactoringFamily",        # transitively imports Stage4RecSplitAG
+    "Stage4RMEmitCtrlU",            # transitively imports Stage4RMEmitModPow, Stage4FactoringFamily
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -47,6 +48,7 @@ WS = "PvsBQP.Stage4.WidthSweep."
 KD = "PvsBQP.Stage4.KitaevDecodeAG."
 RS = "PvsBQP.Stage4.RecSplitAG."
 FF = "PvsBQP.Stage4.FactoringFamily."
+CU = "PvsBQP.Stage4.RMEmitCtrlU."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -118,6 +120,21 @@ THEOREMS = [
     FF + "factoringFamily_gates_poly",
     FF + "factoringFamily_uniform_implies_open",
     FF + "factoringLang_in_nonUniform_BQP",
+    CU + "shiftAG_toQ",
+    CU + "shiftAG_compile",
+    CU + "shiftAG_setupICRegNA",
+    CU + "shiftAG_mulLICRegNA",
+    CU + "emitPowClean37_spec",
+    CU + "emitInvClean37_spec",
+    CU + "emitSetMG37_spec",
+    CU + "emitCore37_spec",
+    CU + "emitSetupICRegNA49_spec",
+    CU + "emitMulLICRegNA49_spec",
+    CU + "loadICAddrs49_spec",
+    CU + "zeroICAddrs49_spec",
+    CU + "emitCtrlUICRegNA49_spec",
+    CU + "emitCtrlUICRegNAAt49_spec",
+    CU + "ctrlUICRegNAFamily_pUniform",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
