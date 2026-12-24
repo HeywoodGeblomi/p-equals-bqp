@@ -4,7 +4,7 @@
 #    `defaultTargets` in lakefile.toml lists 55 of the 90+ [[lean_lib]] entries and
 #    omits newer Stage 4 libraries, including Stage4KRun, Stage4PolySize,
 #    Stage4PostProcUnifiedAG, Stage4RMEmitPrimePower, Stage4RMEmitPostProcUnified,
-#    Stage4BaseSelectNA, Stage4WidthSweep, Stage4KitaevDecodeAG, Stage4RecSplitAG, Stage4FactoringFamily, Stage4RMEmitCtrlU, and Stage4RMEmitRoundOracle.  A bare `lake build` would therefore
+#    Stage4BaseSelectNA, Stage4WidthSweep, Stage4KitaevDecodeAG, Stage4RecSplitAG, Stage4FactoringFamily, Stage4RMEmitCtrlU, Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit, and Stage4RMEmitFactoring.  A bare `lake build` would therefore
 #    NOT build or check the Stage 4 headline results, so the targets are named
 #    explicitly.  Building these targets pulls in their whole import closure
 #    (the RM emitter chain, the AG post-processing modules, the Kitaev /
@@ -69,7 +69,7 @@ jobs:
           lake --version
 
       - name: Build key Stage 4 targets
-        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring
 
       - name: Axiom check
         run: python3 scripts/check_axioms.py

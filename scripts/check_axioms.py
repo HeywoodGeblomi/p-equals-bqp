@@ -38,6 +38,9 @@ IMPORTS = [
     "Stage4FactoringFamily",        # transitively imports Stage4RecSplitAG
     "Stage4RMEmitCtrlU",            # transitively imports Stage4RMEmitModPow, Stage4FactoringFamily
     "Stage4RMEmitRoundOracle",      # transitively imports Stage4RMEmitCtrlU
+    "Stage4RMEmitKitaev",           # transitively imports Stage4KitaevDecodeAG, Stage4RMEmitGcd
+    "Stage4RMEmitRecSplit",         # transitively imports Stage4RecSplitAG, Stage4FactoringFamily
+    "Stage4RMEmitFactoring",        # transitively imports Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -51,6 +54,9 @@ RS = "PvsBQP.Stage4.RecSplitAG."
 FF = "PvsBQP.Stage4.FactoringFamily."
 CU = "PvsBQP.Stage4.RMEmitCtrlU."
 RO = "PvsBQP.Stage4.RMEmitRoundOracle."
+RK = "PvsBQP.Stage4.RMEmitKitaev."
+RR = "PvsBQP.Stage4.RMEmitRecSplit."
+RF = "PvsBQP.Stage4.RMEmitFactoring."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -160,6 +166,24 @@ THEOREMS = [
     RO + "emitRoundOracleAdvance65_ffRoundQ",
     RO + "roundOracleWires_poly_bound",
     RO + "roundOracleFamily_pUniform",
+    RK + "emitKitaevBaseLevelAt37_spec",
+    RK + "emitKitaevStepLevelAt37_spec",
+    RK + "emitKitaevDecodeLoopFwd37_spec",
+    RK + "emitKitaevDecodeLoopRev37_spec",
+    RK + "emitKitaevDecodeAt37_spec",
+    RK + "emitKitaevDecodeRevAt37_spec",
+    RR + "emitFindSplitDivisorFwd77_spec",
+    RR + "emitFindSplitDivisor77_spec",
+    RR + "emitBfsStepDiv61_spec",
+    RR + "emitFinalCheck61_spec",
+    RF + "embedRange_mapQGate_ffWireMap",
+    RF + "emitParsePairMapped20_spec",
+    RF + "emitLoadRoundOracle85_spec",
+    RF + "emitExtKitaev95_spec",
+    RF + "emitExtFsd95_spec",
+    RF + "emitExtractDivisor95_spec",
+    RF + "factoringFamily_pUniform",
+    RF + "factoringInUniformBQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
