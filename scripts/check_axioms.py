@@ -37,6 +37,7 @@ IMPORTS = [
     "Stage4RecSplitAG",             # transitively imports Stage4KitaevDecodeAG
     "Stage4FactoringFamily",        # transitively imports Stage4RecSplitAG
     "Stage4RMEmitCtrlU",            # transitively imports Stage4RMEmitModPow, Stage4FactoringFamily
+    "Stage4RMEmitRoundOracle",      # transitively imports Stage4RMEmitCtrlU
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -49,6 +50,7 @@ KD = "PvsBQP.Stage4.KitaevDecodeAG."
 RS = "PvsBQP.Stage4.RecSplitAG."
 FF = "PvsBQP.Stage4.FactoringFamily."
 CU = "PvsBQP.Stage4.RMEmitCtrlU."
+RO = "PvsBQP.Stage4.RMEmitRoundOracle."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -135,6 +137,29 @@ THEOREMS = [
     CU + "emitCtrlUICRegNA49_spec",
     CU + "emitCtrlUICRegNAAt49_spec",
     CU + "ctrlUICRegNAFamily_pUniform",
+    RO + "embedRange_liftGate",
+    RO + "embedRange_liftN",
+    RO + "embedRange_embedLeft",
+    RO + "embedRange_comp",
+    RO + "hadamardA_embedRange",
+    RO + "swapGates_embedRange",
+    RO + "testGates_cos_embedRange",
+    RO + "testGates_sin_embedRange",
+    RO + "buildK_embedRange_eq_buildKAt",
+    RO + "packCircuit_embedRange",
+    RO + "sweepCircuitR_embedRange",
+    RO + "emitCtrlUCall65_spec",
+    RO + "emitTestStep65_spec",
+    RO + "emitTestBlock65_spec",
+    RO + "emitKitBlocks65_spec",
+    RO + "emitHadamardA65_spec",
+    RO + "emitBaseSelectAt65_spec",
+    RO + "emitKRunAdvance65_spec",
+    RO + "emitSweepRange65_spec",
+    RO + "emitRoundOracleAdvance65_spec",
+    RO + "emitRoundOracleAdvance65_ffRoundQ",
+    RO + "roundOracleWires_poly_bound",
+    RO + "roundOracleFamily_pUniform",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
