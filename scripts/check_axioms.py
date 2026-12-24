@@ -41,6 +41,7 @@ IMPORTS = [
     "Stage4RMEmitKitaev",           # transitively imports Stage4KitaevDecodeAG, Stage4RMEmitGcd
     "Stage4RMEmitRecSplit",         # transitively imports Stage4RecSplitAG, Stage4FactoringFamily
     "Stage4RMEmitFactoring",        # transitively imports Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit
+    "Stage4FactoringBridge",        # bridges Stage4 factoring stack to Properties.Factoring (UniformBQP PvsBQP.Factoring)
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -57,6 +58,7 @@ RO = "PvsBQP.Stage4.RMEmitRoundOracle."
 RK = "PvsBQP.Stage4.RMEmitKitaev."
 RR = "PvsBQP.Stage4.RMEmitRecSplit."
 RF = "PvsBQP.Stage4.RMEmitFactoring."
+FB = "PvsBQP.Stage4.FactoringBridge."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -184,6 +186,11 @@ THEOREMS = [
     RF + "emitExtractDivisor95_spec",
     RF + "factoringFamily_pUniform",
     RF + "factoringInUniformBQP",
+    FB + "propFactoringFamily_decides",
+    FB + "propFactoringFamily_ancillas_poly",
+    FB + "propFactoringFamily_gates_poly",
+    FB + "propFactoringFamily_pUniform",
+    FB + "factoring_in_uniform_bqp",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
