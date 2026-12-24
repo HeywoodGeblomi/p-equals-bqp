@@ -289,3 +289,12 @@ name = "Stage4RMEmitCtrlU"
 
 [[lean_lib]]
 name = "Stage4RMEmitRoundOracle"
+
+[[lean_lib]]
+name = "Stage4RMEmitKitaev"
+
+[[lean_lib]]
+name = "Stage4RMEmitRecSplit"
+
+[[lean_lib]]
+name = "Stage4RMEmitFactoring"
