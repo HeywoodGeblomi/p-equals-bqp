@@ -286,3 +286,6 @@ name = "Stage4FactoringFamily"
 
 [[lean_lib]]
 name = "Stage4RMEmitCtrlU"
+
+[[lean_lib]]
+name = "Stage4RMEmitRoundOracle"
