@@ -1,28 +1,78 @@
+# p-equals-bqp
 
-## Stage 2 (splitting / density) — CLOSED
+Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion (including concrete P-uniformity) and of Shor's factoring algorithm, culminating in an unconditional proof that the decision version of factoring is in P-uniform `BQP` (`factoringInUniformBQP : FactoringInUniformBQPOpen`). It also states the open question `P_eq_BQP_uniform` formally. The development has zero external dependencies and zero `sorry`, and uses only the standard axioms `{propext, Classical.choice, Quot.sound}`.
 
-`ShorSplitting.lean` + `ShorDensity.lean`:
+**No `P = BQP` claim is made.** `P_eq_BQP_uniform` remains open.
 
-**Proved:** CRT, orders (`ord_eq_lcm`), odd-prime-power square-root uniqueness,
-good-base splitting, perfect powers / even case, decide counts for N=15,21,35;
-Miller–Rabin ψ route culminating in `good_base_density`:
-`unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
-No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
+## Status at a Glance
 
-## Stage 4 (modular exponentiation, uniform family) — STARTED, NOT closed
+| Statement | Module | Status |
+|---|---|---|
+| `p_subset_bqp : P U ⊆ BQP U` for every `Uniformity` | `PvsBQP.lean` | Proved |
+| `uniform_p_subset_bqp : UniformP ⊆ UniformBQP` | `UniformPvsBQP.lean` | Proved |
+| `good_base_density : unitCount N ≤ 2 * goodCount N` (Stage 2) | `ShorDensity.lean` | Proved |
+| `stage3_amplified : Stage3AmplifiedOpen` (Stage 3, abstract `U`) | `Stage3Amplified.lean` | Proved |
+| `stage3_amplified_clean` (Stage 3 against the clean-ancilla spec) | `Stage3Clean.lean` | Proved |
+| `modMulCircuit : ModMulCircuitOpen` (general-`N` modular multiplier) | `Stage4MulCircuit.lean` | Proved |
+| `stage4_random_base_single_run` (random-base single-run factoring bound) | `Stage4BaseSelect.lean` | Proved |
+| `factoringFamily_decides : DecidesQuantum factoringFamily FactoringLang` | `Stage4FactoringFamily.lean` | Proved |
+| `factoringLang_in_nonUniform_BQP : BQP Uniformity.nonUniform FactoringLang` | `Stage4FactoringFamily.lean` | Proved |
+| `factoringFamily_pUniform : PUniformQuantum factoringFamily` | `Stage4RMEmitFactoring.lean` | Proved |
+| `factoringInUniformBQP : FactoringInUniformBQPOpen` | `Stage4RMEmitFactoring.lean` | Proved |
+| `LogHUniform.sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform` | `LogHUniform.lean` | Proved (unconditional) |
+| `P_eq_BQP_uniform` (`UniformP = UniformBQP`) | `Properties.lean` | **Open** |
+| `SparseHadamardConjecture` (equivalent to `P_eq_BQP_uniform`) | `SparseHadamard.lean` | **Open** |
+| `ForrelationClassicalSimulationHard`, `ForrelationNoPolySizeSimulation` | `Forrelation.lean` | **Open** (statement drafts, nothing proved) |
+| `AncillaFreeObstructionOpen` (ancilla-free parity obstruction; unused) | `Stage4Interface.lean` | Not formalized |
+| `CtrlUInCircuitUnboundedOpen` (unbounded-`j` in-circuit controlled multiplier; unused) | `Stage4InCircuit.lean` | Deferred |
+
+Here `FactoringInUniformBQPOpen` is defined as `BQP Uniformity.pUniform FactoringLang` (`Stage4Interface.lean`), and `PUniformQuantum f` means that `fun n => encodeQuantumCircuit (f n)` is `PolyTimeComputable` (`UniformPvsBQP.lean`). `FactoringLang` is the decision language on the self-delimiting encoding `pairBits N k` (`Stage4Interface.lean`). The language `Factoring` in `Properties.lean` uses a different pair encoding (`encodePairBits`), and no theorem in the repository relates the two encodings.
+
+## Model & Uniformity
+
+* **Classical circuits (`P`)**: Uniform polynomial-size families of NAND-style reversible-ready gates (`ClassicalGate`) over `n` input wires plus polynomially many zero-initialized ancillas.
+* **Quantum circuits (`BQP`)**: Uniform polynomial-size families over the universal `{X, CNOT, Toffoli, H}` gate set (Shi 2002 / Aharonov 2003), with exact dyadic amplitudes `amp / (√2)^hadamards` and bounded-error acceptance thresholds (`≥ 2/3` / `≤ 1/3`) expressed in exact integer arithmetic.
+* **Uniformity (`Uniformity`)**: Parameterized uniformity interface. `Uniformity.pUniform` is concrete P-uniformity: a finite-state multi-tape DTM over standard 3-symbol work tapes (`Option Bool`) outputs the canonical encoding of the circuit `f n` from unary `1^n` in polynomially many steps. Compiling a classical family to a quantum family (`NAND ↦ [Toffoli, X]`) is realized by `compileMachine`, a proved `(k + 1)`-tape wrapper that preserves this uniformity. `Uniformity.nonUniform` (every family allowed) instantiates `P/poly ⊆ BQP/poly`.
+
+## How to Verify
+
+Toolchain: `leanprover/lean4:v4.35.0` (`lean-toolchain`). From the repository root, run the same three commands that CI runs:
+
+```bash
+lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring
+python3 scripts/check_axioms.py
+python3 scripts/check_no_sorry.py
+```
+
+* **Build:** the targets are named explicitly. `defaultTargets` in `lakefile.toml` omits newer Stage 4 libraries, including `Stage4RMEmitKitaev`, `Stage4RMEmitRecSplit` and `Stage4RMEmitFactoring`, so a bare `lake build` would not build or check the Stage 4 headline results. The named targets pull in their whole import closure.
+* **Axioms:** `scripts/check_axioms.py` checks that the 125 key Stage 4 theorems it lists depend only on axioms within `{propext, Classical.choice, Quot.sound}`.
+* **No sorry:** `scripts/check_no_sorry.py` checks for zero `sorry` / `admit` / `native_decide` in code across all 99 root `*.lean` files.
+
+The CI workflow (`.github/workflows/ci.yml`) runs on pushes and pull requests for the `stage4-modexp` branch, and on `workflow_dispatch`. The latest green run is [CI #51597768911](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51597768911) on `22b7fc5`, which was merged into `main` as `d248020` via PR #23.
+## Stage 4 — Uniform Factoring (`FactoringInUniformBQPOpen` Proved)
+
+Stage 4 builds Shor's factoring algorithm as an explicit P-uniform quantum circuit family. `Stage4RMEmitFactoring.factoringInUniformBQP : FactoringInUniformBQPOpen` proves that the decision version of factoring (`FactoringLang`) is in `BQP Uniformity.pUniform`. This does **not** prove `P = BQP`.
+
+The subsections below follow the order of the work: the interface and the ancilla-free obstruction, the clean-ancilla fix, the general-`N` modular multiplier, in-circuit powering, the random base and amplification steps, the post-processing circuits and their register-machine emitters, the circuit-side gaps A1–A4, and the uniformity gaps B1–B3.
+
+### Interface, parity obstruction, and clean-ancilla fix
 
 `Stage4Interface.lean`, `Stage3Clean.lean`, `Stage3CleanWitness.lean`, `Stage4Arith.lean`,
-`Stage4ModAdd.lean`, `Stage4ModMul.lean`, `Stage4MulCircuit.lean`.  **Proved:** `ImplementsCtrl` forces an `H`-free circuit
+`Stage4ModAdd.lean`, `Stage4ModMul.lean`, `Stage4MulCircuit.lean`.
+
+- **Proved:** `ImplementsCtrl` forces an `H`-free circuit
 (`implementsCtrl_hfree`); `H`-free circuits act by a classical bit map (`evalC_perm`); and
 `implementsCtrl_of_forward` reduces `ImplementsCtrl` to a classical statement about the
 circuit's forward bit action — Stage 4's arithmetic is classical reversible-circuit work.
 
-**Flagged:** with no ancillas, `ImplementsCtrl … (mulInvPerm N a j w)` is unsatisfiable in
+- **Flagged:** with no ancillas, `ImplementsCtrl … (mulInvPerm N a j w)` is unsatisfiable in
 general (gates are even permutations on `≥ 4` wires; `mulInvPerm 21 11 0 5` is odd), so
 `stage3_single_run` / `stage3_amplified` are vacuous for such instances.  (The unsatisfiability
 itself is not formalised: `AncillaFreeObstructionOpen`.)
 
-**Fixed — Stage 3 restated against a clean-ancilla, orbit-restricted spec** (`Stage3Clean.lean`,
+### Clean-ancilla, orbit-restricted spec
+
+- **Fixed — Stage 3 restated against a clean-ancilla, orbit-restricted spec** (`Stage3Clean.lean`,
 `Stage3CleanWitness.lean`, all proved, no `sorry`, axioms `⊆ {propext, Classical.choice,
 Quot.sound}`):
 `ImplementsCtrlOn` (controlled-`U` required only on states supported on the orbit of `x₁`);
@@ -37,7 +87,9 @@ wires, `k = 6`) meeting `ModMulCleanSpec 21 11 5 6 j` for every `j`, checked by 
 `H`-free, as every exact controlled-permutation circuit in this model must be
 (`implementsCtrl_hfree`): the parity obstruction is avoided by the orbit restriction, not by `H`.
 
-**General-`N` modular multiplier — `ModMulCircuitOpen` PROVED** (`Stage4Arith.lean`,
+### General-`N` modular multiplier
+
+- **General-`N` modular multiplier — `ModMulCircuitOpen` PROVED** (`Stage4Arith.lean`,
 `Stage4ModAdd.lean`, `Stage4ModMul.lean`, `Stage4MulCircuit.lean`; no `sorry`, axioms
 `⊆ {propext, Classical.choice, Quot.sound}`).  A small gate language on `Nat` wires
 (`X`/`CX`/`CCX`) compiled to `QGate m` (`envOf_forward_compile`, `hfree_compile`), locality and
@@ -56,12 +108,25 @@ depend only on `w`); `ctrlU_length : (ctrlU N a j w).length ≤ 200 (w + j + 1)^
 for every `N`, good base `a`, with these explicit circuits).  Scope of that witness: the two
 constants are still computed outside the circuit (as `ModMulCircuitOpen`'s docstring says).
 
-**In-circuit powering (partial, branch `stage4-modexp`):** Pieces 1–2 CLOSED
-(`powClean_spec`, `invA_spec`, `invA_length_poly`).  Piece 3 rewire IN PROGRESS
-(`Stage4InCircCtrl.lean`): Part 1 geometry + `invClean_spec` CLOSED; Part 2
-`setupIC`/`mulLIC`/`ctrlUIC`/`setupIC_valid`/`powCleanG_*`/`setupIC_frame`/`ctrlUIC_spec`/`stage3_amplified_inCircuit` CLOSED (Stage4SetupFrame; zero classical C/C⁻¹; `j ≤ jBudget`); `CtrlUInCircuitUnboundedOpen` deferred; GATE held; no P=BQP claim
+### In-circuit powering and setup (constants computed inside the circuit)
 
-Stage 4 Step 1 CLOSED locally (`Stage4RegA.lean`, `Stage4BaseSelect.lean`): (a) register-sourced `a` (`ctrlUICReg`, classical `a` removed, `icAb` read-only via `mulLICReg_no_write_Ab`, `setupICReg_frame`, `ctrlUICReg_spec`, `stage3_single_run_inCircuit_reg_invlog`, `stage3_amplified_inCircuit_reg`); (b) tight-width `2^(w-1) < N` threaded explicitly; (c) Hadamard base selection (`baseSelectCircuit`), zero-interference branch law (`jointLawA_eq_unif_mul_runLawReg`), three-way split (out-of-range / lucky non-coprime / coprime), and single-run factoring bound `(5/24) / (Nat.log2 N + 1)` (`stage4_random_base_single_run`). Stage 4 Step 2 (K-run amplification) CLOSED locally (`Stage4KRun.lean`): `kRunCircuit N w S K` packs `K = 10 * (Nat.log2 N + 1)` disjoint copies of `baseSelectCircuit` into a single `QGate` circuit (`evalQGates_tensor`, `evalQGates_packCircuit`, `kJointLaw_eq_prod`) and achieves `≥ 2/3` factor-finding probability (`stage4_krun_amplified_factoring`) with divisor soundness. Stage 4 Step 3A/3B CLOSED (`Stage4PolySize.lean`): explicit polynomial wire/gate bounds for `kRunCircuit` (`kIC_le`, `step1Wires_le`, `kRunWires_polyBounded` O(w^4), `ctrlUICReg_length_poly`, `baseSelectCircuit_length_poly`, `kRunCircuit_length_poly`, `kRunCircuit_polyBounded` O(w^6)), exact Hadamard count `K * (w + 6 * numLevels N * S)` (`kRunCircuit_countH`), standalone zero-input `RM.Stmt -> PolyTimeComputable` bridge (`polyTime_of_rm`), and classical-`N`-and-`a`-independent controlled multiplier `ctrlUICRegNA` (`mulLICRegNA_spec`, `ctrlUICRegNA_length_poly`). Stage 4 Step 3C/3D foundations CLOSED (`Stage4PostProc.lean`, `Stage4RMEmit.lean`): canonical `pairBits` round-trip parser (`parsePairBits_eq_some_iff`, `pairBits_inj`, `pairBits_bounds`), general `H`-free quantum post-processing bridge (`evalQGates_hfree`, `sumOver_pullback`, `acceptWeight_hfree_postproc`, `accepts_hfree_postproc`, `rejects_hfree_postproc`, `rejects_of_sound_postproc`), clean-ancilla reversible `AG` zero test (`andChainAux`, `isZeroG`, `isZeroG_spec`) and witness soundness (`evenFactor_sound`, `divisorWitness_sound`), plus a proved `RM` quantum-gate emitter library (`emitQHeader`, `emitQX`, `emitQH`, `emitQCNOT`, `emitQToffoli`, `emitHRange`) with end-to-end `PUniformQuantum` proof via `polyTime_of_rm` (`hadamardPrepFamily_pUniform`). Stage 4 Step 3C/3D advancement (`Stage4DivVerify.lean`, `Stage4RMEmitAG.lean`): clean-ancilla reversible `AG` divisor-witness verifier `divCheckG` (`divCheckSize_le` O(w^2), `length_divCheckG_poly` ≤ 141*(w+1)^2, `divCheckG_valid`, `divCheckG_spec` XORing `decide (2 ≤ g ∧ g ≤ k ∧ g < N ∧ N % g = 0)` into `out` and restoring all other wires), complete classical `FactoringLang` decision-problem reduction (`pairBits_mem_FactoringLang_iff`, `factoringLang_iff_prime_divisor`, `factoringLang_trivial_false`, `factoringLang_even_iff`, `factoringLang_prime_false`, `factoringLang_primePower_iff`, `split_depth_le_log2`), plus compositional `AG.compile` encoding laws (`encodeQuantumGates_append`, `encodeQuantumGates_compile_append`, `encodeQuantumGates_compile_{x,cx,ccx}`), proved `RM.Stmt` loop emitters for `AG` primitives (`emitNotG_spec`, `emitCopyG_spec`, `emitCCopyG_spec`), and end-to-end `PUniformQuantum` proof for a multi-layer `AG`-compiled circuit family (`agCopyNotFamily_pUniform` via `polyTime_of_rm`). Stage 4 Step 3C/3D parser & Bennett-uncomputation RM emission (`Stage4ParseAG.lean`, `Stage4RMEmitAnd.lean`): clean-ancilla reversible `AG` parser `parsePairG` compiling `Stage4PostProc.parsePairBits` with linear workspace (`parsePairSize n = 2*n+8` reused across all `s < n/2` via Bennett uncomputation), quadratic gate bound (`length_parsePairG_poly` ≤ 12*(n+1)^2), split-index characterization (`splitPred_unique`, `pairBits_splitPred`, `eq_pairBits_of_splitPred`), public `andChainAux_eq_decide`, `parsePairG_valid`, `parsePairStepG_spec`, and `parsePairG_spec`; plus proved `RM.Stmt` emitters for forward and Bennett-reverse Toffoli AND-chains (`andChainAux_eq_cx_append_tail`, `andChainAux_reverse_eq`, `emitAndChainTail_spec`, `emitAndChainTailRev_spec`) and end-to-end `PUniformQuantum` proof for the full 5-stage Bennett compute–copy–uncompute `isZeroG` circuit family (`isZeroFamily_pUniform` via `polyTime_of_rm`). Remaining residuals to `FactoringInUniformBQPOpen` (`BQP Uniformity.pUniform FactoringLang`): (1) reversible `AG` compilation of prime-power check, continued-fraction + GCD decoding, and recursive splitting (calling `parsePairG`, `divCheckG`, and `kRunCircuit` / `ctrlUICRegNA`) into a single `QuantumFamily` deciding `FactoringLang`; (2) full `RM.Stmt` emitter for that factoring `QuantumFamily` composed from `Stage4RMEmit` + `Stage4RMEmitAG` + `Stage4RMEmitAnd` primitives feeding `polyTime_of_rm`. No P=BQP claim.
+- **Pieces 1–2 — closed:** clean repeated squaring `powClean_spec` (`Stage4Pow.lean`), and modular inverse `invA_spec` with polynomial length `invA_length_poly` (`Stage4Inv.lean`, `Stage4InCircuit.lean`).
+- **Piece 3 rewire — closed** (`Stage4InCircCtrl.lean`, `Stage4SetupFrame.lean`): Part 1, geometry and `invClean_spec`. Part 2, `setupIC` / `mulLIC` / `ctrlUIC`, `setupIC_valid`, `powCleanG_*`, `setupIC_frame`, `ctrlUIC_spec` and `stage3_amplified_inCircuit` (zero classical `C` / `C⁻¹`; `j ≤ jBudget`).
+- **Earlier residuals, now closed:** `SetupICFrameOpen` (setup on `inp` leaves `(N, C, C⁻¹)` plus clean core work) is proved as `SetupICFrameOpen_holds`, and `CtrlUICSpecOpen` as `CtrlUICSpecOpen_holds` (`Stage4SetupFrame.lean`). `CtrlUInCircSpecOpen` is closed as `ctrlUInCirc_spec`, and `Stage3AmplifiedInCircuitOpen` is defined as `CtrlUInCircSpecOpen` (`Stage4InCircuit.lean`).
+- **Deferred:** `CtrlUInCircuitUnboundedOpen` (the same in-circuit controlled multiplier for unbounded `j`, with ancillas depending only on `w`) stays deferred. It is unused, and nothing below depends on it.
+### Random base, K-run amplification, polynomial size, and post-processing foundations
+
+- Stage 4 Step 1 CLOSED (`Stage4RegA.lean`, `Stage4BaseSelect.lean`): (a) register-sourced `a` (`ctrlUICReg`, classical `a` removed, `icAb` read-only via `mulLICReg_no_write_Ab`, `setupICReg_frame`, `ctrlUICReg_spec`, `stage3_single_run_inCircuit_reg_invlog`, `stage3_amplified_inCircuit_reg`); (b) tight-width `2^(w-1) < N` threaded explicitly; (c) Hadamard base selection (`baseSelectCircuit`), zero-interference branch law (`jointLawA_eq_unif_mul_runLawReg`), three-way split (out-of-range / lucky non-coprime / coprime), and single-run factoring bound `(5/24) / (Nat.log2 N + 1)` (`stage4_random_base_single_run`).
+- Stage 4 Step 2 (K-run amplification) CLOSED (`Stage4KRun.lean`): `kRunCircuit N w S K` packs `K = 10 * (Nat.log2 N + 1)` disjoint copies of `baseSelectCircuit` into a single `QGate` circuit (`evalQGates_tensor`, `evalQGates_packCircuit`, `kJointLaw_eq_prod`) and achieves `≥ 2/3` factor-finding probability (`stage4_krun_amplified_factoring`) with divisor soundness.
+- Stage 4 Step 3A/3B CLOSED (`Stage4PolySize.lean`): explicit polynomial wire/gate bounds for `kRunCircuit` (`kIC_le`, `step1Wires_le`, `kRunWires_polyBounded` O(w^4), `ctrlUICReg_length_poly`, `baseSelectCircuit_length_poly`, `kRunCircuit_length_poly`, `kRunCircuit_polyBounded` O(w^6)), exact Hadamard count `K * (w + 6 * numLevels N * S)` (`kRunCircuit_countH`), standalone zero-input `RM.Stmt -> PolyTimeComputable` bridge (`polyTime_of_rm`), and classical-`N`-and-`a`-independent controlled multiplier `ctrlUICRegNA` (`mulLICRegNA_spec`, `ctrlUICRegNA_length_poly`).
+- Stage 4 Step 3C/3D foundations CLOSED (`Stage4PostProc.lean`, `Stage4RMEmit.lean`): canonical `pairBits` round-trip parser (`parsePairBits_eq_some_iff`, `pairBits_inj`, `pairBits_bounds`), general `H`-free quantum post-processing bridge (`evalQGates_hfree`, `sumOver_pullback`, `acceptWeight_hfree_postproc`, `accepts_hfree_postproc`, `rejects_hfree_postproc`, `rejects_of_sound_postproc`), clean-ancilla reversible `AG` zero test (`andChainAux`, `isZeroG`, `isZeroG_spec`) and witness soundness (`evenFactor_sound`, `divisorWitness_sound`), plus a proved `RM` quantum-gate emitter library (`emitQHeader`, `emitQX`, `emitQH`, `emitQCNOT`, `emitQToffoli`, `emitHRange`) with end-to-end `PUniformQuantum` proof via `polyTime_of_rm` (`hadamardPrepFamily_pUniform`).
+- Stage 4 Step 3C/3D advancement (`Stage4DivVerify.lean`, `Stage4RMEmitAG.lean`): clean-ancilla reversible `AG` divisor-witness verifier `divCheckG` (`divCheckSize_le` O(w^2), `length_divCheckG_poly` ≤ 141*(w+1)^2, `divCheckG_valid`, `divCheckG_spec` XORing `decide (2 ≤ g ∧ g ≤ k ∧ g < N ∧ N % g = 0)` into `out` and restoring all other wires), complete classical `FactoringLang` decision-problem reduction (`pairBits_mem_FactoringLang_iff`, `factoringLang_iff_prime_divisor`, `factoringLang_trivial_false`, `factoringLang_even_iff`, `factoringLang_prime_false`, `factoringLang_primePower_iff`, `split_depth_le_log2`), plus compositional `AG.compile` encoding laws (`encodeQuantumGates_append`, `encodeQuantumGates_compile_append`, `encodeQuantumGates_compile_{x,cx,ccx}`), proved `RM.Stmt` loop emitters for `AG` primitives (`emitNotG_spec`, `emitCopyG_spec`, `emitCCopyG_spec`), and end-to-end `PUniformQuantum` proof for a multi-layer `AG`-compiled circuit family (`agCopyNotFamily_pUniform` via `polyTime_of_rm`).
+- Stage 4 Step 3C/3D parser & Bennett-uncomputation RM emission (`Stage4ParseAG.lean`, `Stage4RMEmitAnd.lean`): clean-ancilla reversible `AG` parser `parsePairG` compiling `Stage4PostProc.parsePairBits` with linear workspace (`parsePairSize n = 2*n+8` reused across all `s < n/2` via Bennett uncomputation), quadratic gate bound (`length_parsePairG_poly` ≤ 12*(n+1)^2), split-index characterization (`splitPred_unique`, `pairBits_splitPred`, `eq_pairBits_of_splitPred`), public `andChainAux_eq_decide`, `parsePairG_valid`, `parsePairStepG_spec`, and `parsePairG_spec`; plus proved `RM.Stmt` emitters for forward and Bennett-reverse Toffoli AND-chains (`andChainAux_eq_cx_append_tail`, `andChainAux_reverse_eq`, `emitAndChainTail_spec`, `emitAndChainTailRev_spec`) and end-to-end `PUniformQuantum` proof for the full 5-stage Bennett compute–copy–uncompute `isZeroG` circuit family (`isZeroFamily_pUniform` via `polyTime_of_rm`).
+
+At the time of that log, two residuals to `FactoringInUniformBQPOpen` remained: (1) reversible `AG` compilation of the prime-power check, continued-fraction + GCD decoding, and recursive splitting into a single `QuantumFamily` deciding `FactoringLang`; (2) a full `RM.Stmt` emitter for that family feeding `polyTime_of_rm`. Both were closed afterwards, by Gaps A1–A4 and B1–B3 below.
+
+### Post-processing circuits and register-machine emitters, module by module
+
 - `Stage4GcdAG.lean` (`PvsBQP.Stage4.GcdAG`): Clean-ancilla Bennett reversible `AG` post-processing primitives:
   - `euStep_gcd`, `euIter_gcd`, `eu_gcd`: unconditional Euclidean GCD via `euIter` (no coprimality assumption).
   - `gcdCleanG` (`gcdCleanG_spec`, `gcdCleanG_valid`, `length_gcdCleanG_poly`): Bennett wrapper around `invInitG ++ euLoopG` XORing `Nat.gcd N a` into `Tb` with `gcdSize w ≤ 80 * (w + 1) ^ 3` scratch and `≤ 6000 * (w + 1) ^ 3` `AG` gates.
@@ -92,24 +157,111 @@ Stage 4 Step 1 CLOSED locally (`Stage4RegA.lean`, `Stage4BaseSelect.lean`): (a) 
 - `Stage4PostProcUnifiedAG.lean` (`PvsBQP.Stage4.PostProcUnifiedAG`): Unified `H`-free clean-ancilla reversible `AG` Shor post-processing circuit `shorPostProcUnifiedG`, OR-composing `evenOrGcdWitnessG` (`Stage4CFAG`), `primePowerWitnessG` (`Stage4PrimePowerAG`) and `cfSweepWitnessG` (`Stage4SweepAG`) into one output `out` with all scratch restored: `length_shorPostProcUnifiedG_poly` (≤ 6400*(T+1)^2*(w+1)^2 + 64000*(T+1)*(w+1)^3 + 3200*(w+2)^5 + 60600*(w+1)^3 + 20*(w+1) + 8*T + 18), `shorPostProcUnifiedG_valid`, `shorPostProcUnifiedG_touch`, `shorPostProcUnifiedG_spec` (XORs `decide (isUnifiedShorWitness N k a Q c w T)` into `out`), `shorPostProcUnifiedG_sound` (witness ⇒ `FactoringLang (pairBits N k)`), and completeness `shorPostProcUnifiedG_complete_{even,gcd,primePower,cf}` / `shorPostProcUnifiedG_complete`.
 - `Stage4RMEmitDivCheck.lean` (`PvsBQP.Stage4.RMEmitDivCheck`): Register-machine emitter components for the `divCheckG` divisor-witness verifier family `divCheckFamily` (`dcTotal n = 5 * n ^ 2 + 37 * n + 66` wires): reverse emitters (`emitNotGRev`, `emitCopyGRev`, `emitCCopyGRev`, `emitAddGRev`, `emitSelGRev`), `emitDCHeader` (`emitDCHeader_spec`), `isZeroG` forward/reverse emitters (`emitDCIsZero_spec`, `emitDCIsZeroRev_spec`), and the forward restoring-division emitter `emitDCDivFwd` (`emitDCDivFwd_spec`, quartic RM step bound ≤ 1200000*(n+1)^4 + 1000000*(n+1)^3 + 300000*(n+1)^2 + 100000). Closed end-to-end in `Stage4RMEmitDivCheckFull.lean`.
 - `Stage4RMEmitDivCheckFull.lean` (`PvsBQP.Stage4.RMEmitDivCheckFull`): Completes the `divCheckG` register-machine emitter: reverse restoring-division loop `emitDCDivRev` (`emitDCDivRev_spec`, ≤ 1400000*(n+1)^4 + 900000*(n+1)^3 + 200000*(n+1)^2 + 100000), forward-check assembly `emitDCFwdCheck` (`emitDCFwdCheck_spec`), full Bennett reverse `emitDCRevCheck` (`emitDCRevCheck_spec`), and `emitDivCheckFamily : RM.Stmt 16`, proving end-to-end `divCheckFamily_pUniform : PUniformQuantum divCheckFamily` via `Stage4PolySize.polyTime_of_rm` in ≤ 2600000*(n+1)^4 + 2300000*(n+1)^3 + 3500000*(n+1)^2 + 1500000 (≤ 10000000*(n+1)^4) RM steps.
-- `Stage4RMEmitGcd.lean` (`PvsBQP.Stage4.RMEmitGcd` + `PvsBQP.Stage4.RMEmitEven`): Register-machine emitter `emitEvenFactorCheckFamily : Stmt 25` for the clean-ancilla reversible even-factor check family `evenFactorCheckFamily` (`evenFactorCheckG 0 (n+3) (2*n+6) (n+2) (2*n+7)`, `ecTotal n = 10*n + 39` wires), with forward/reverse even-check emitters (`emitEvenCheckFwdAt_spec`, `emitEvenCheckRevAt_spec`), proving end-to-end `evenFactorCheckFamily_pUniform : PUniformQuantum evenFactorCheckFamily` via `Stage4PolySize.polyTime_of_rm` in `≤ 2000000 * (n + 1) ^ 2` RM steps. Also builds a 3-tier state-preserving `Stmt 25` emitter library (26 registers: `0` input, `1..6` Tier 1, `7..13` Tier 2, `14..21` leaf scratch, `22..25` gate-emitter scratch; every block restores its scratch and returns the caller state) with linear-offset (`ρ rB + c * (ρ rW + 1) + d`) forward and reverse emitters: `loadLin_spec`, `emitCopyLin_spec`/`emitCopyLinRev_spec`, `emitNotLin_spec`/`emitNotLinRev_spec`, `emitCCopyLin_spec`/`emitCCopyLinRev_spec`, `emitSelLin_spec`/`emitSelLinRev_spec`, `emitModAddAt_spec`/`emitModAddRevAt_spec`, `emitGeqLin_spec`/`emitGeqLinRev_spec`, and the restoring-division step `emitDivStepAt_spec`/`emitDivStepRevAt_spec`.
+- `Stage4RMEmitGcd.lean` (`PvsBQP.Stage4.RMEmitGcd`): Register-machine emitter `emitEvenFactorCheckFamily : Stmt 25` for the clean-ancilla reversible even-factor check family `evenFactorCheckFamily` (`evenFactorCheckG 0 (n+3) (2*n+6) (n+2) (2*n+7)`, `ecTotal n = 10*n + 39` wires), with forward/reverse even-check emitters (`emitEvenCheckFwdAt_spec`, `emitEvenCheckRevAt_spec`), proving end-to-end `evenFactorCheckFamily_pUniform : PUniformQuantum evenFactorCheckFamily` via `Stage4PolySize.polyTime_of_rm` in `≤ 2000000 * (n + 1) ^ 2` RM steps. Also builds a 3-tier state-preserving `Stmt 25` emitter library (26 registers: `0` input, `1..6` Tier 1, `7..13` Tier 2, `14..21` leaf scratch, `22..25` gate-emitter scratch; every block restores its scratch and returns the caller state) with linear-offset (`ρ rB + c * (ρ rW + 1) + d`) forward and reverse emitters: `loadLin_spec`, `emitCopyLin_spec`/`emitCopyLinRev_spec`, `emitNotLin_spec`/`emitNotLinRev_spec`, `emitCCopyLin_spec`/`emitCCopyLinRev_spec`, `emitSelLin_spec`/`emitSelLinRev_spec`, `emitModAddAt_spec`/`emitModAddRevAt_spec`, `emitGeqLin_spec`/`emitGeqLinRev_spec`, and the restoring-division step `emitDivStepAt_spec`/`emitDivStepRevAt_spec`.
 - `Stage4RMEmitGcdFull.lean` (`PvsBQP.Stage4.RMEmitGcdFull`): Tier-2 loop emitters on top of `Stage4RMEmitGcd`: `subOne_spec`, `subCopies_spec`, `zeroTier2_spec` (zeroes Tier-2 registers `7..13` in `≤ 42*B + 14` steps), forward restoring-division loop `emitDivLoopFwd_spec` (`≤ cnt * ((ρ rW + 1) * (2880*m + 470) + 3100*m + 1800) + 2` steps), state-preserving forward `divG` emitter `emitDivAt_spec` (`≤ (ρ rW + 1) * ((ρ rW + 1) * (2880*m + 470) + 3100*m + 1800) + 300*m + 200` steps), `divLoopG_snoc_shift`, reverse division-loop tail `emitDivLoopRevTail_spec` (`≤ k * ((ρ rW + 1) * (2880*m + 520) + 3300*m + 2300) + 2` steps), and full state-preserving reverse `divG` emitter `emitDivRevAt_spec` (`emitDivRevSetup_spec`, `emitDivRevPost_spec`, `emitDivRevAt_spec` in `≤ (ρ rW + 1) * ((ρ rW + 1) * (2880*m + 520) + 3400*m + 2400) + 3100*m + 2300` steps).
 - `Stage4RMEmitGcdEuclid.lean` (`PvsBQP.Stage4.RMEmitGcdEuclid`): State-preserving forward and reverse RM emitters for `mulLoopG` and `euStepG` on top of `Stage4RMEmitGcdFull`: closed-form/snoc lemmas (`divRem_eq_succ`, `divR_eq_succ`, `mulRes_eq_succ`, `euBase_eq_succ`, `mulLoopG_snoc_shift`, `euLoopG_snoc_shift`), loop/counter helpers (`incN_spec`, `decN_spec`, `addMulLinLoop_spec`), forward/reverse `mulLoopG` (`emitMulLoopFwd_spec`, `emitMulStepRevEmit_spec`, `emitMulLoopRevTail_spec`), and full state-preserving forward & reverse Euclidean step emitters `emitEuStepAt_spec` (`≤ (ρ rW + 1) * ((ρ rW + 1) * (12192*m + 2076) + 15600*m + 7750) + 9900*m + 6550` steps, decomposed into `emitEuStepA_spec`, `emitEuStepB_spec`, `emitEuStepC_spec`) and `emitEuStepRevAt_spec` (`≤ (ρ rW + 1) * ((ρ rW + 1) * (12192*m + 2130) + 16000*m + 8150) + 17400*m + 11100` steps, decomposed into `emitEuStepCRev_spec`, `emitEuStepBRev_spec`, `emitEuStepARev_spec`).
 - `Stage4RMEmitGcdClean.lean` (`PvsBQP.Stage4.RMEmitGcdClean`): Forward and reverse RM emitters for `euLoopG` and `invInitG` on top of `Stage4RMEmitGcdEuclid`: closed-form step-pointer lemmas (`eS_closed`, `euSize_closed`, `eS_add_state_eq`), forward `euLoopG` emitter `emitEuLoopFwd_spec` (`≤ k * ((ρ 1 + 1) * ((ρ 1 + 1) * (12192*m + 2076) + 15600*m + 8200) + 11500*m + 7500) + 2` steps), reverse `euLoopG` tail emitter `emitEuLoopRevTail_spec` (`≤ k * ((ρ 1 + 1) * ((ρ 1 + 1) * (12192*m + 2130) + 16000*m + 8600) + 19000*m + 12000) + 2` steps), and state-preserving forward/reverse `invInitG` emitters `emitInvInitAt_spec` (`≤ ρ rW1 * (512*m + 64) + 1200*m + 600` steps) and `emitInvInitRevAt_spec` (`≤ ρ rW1 * (512*m + 100) + 1200*m + 600` steps). Also provides generic `shiftStmt` / `exec_shiftStmt` / `runs_shiftStmt` register-shifting combinators and state-preserving forward/reverse `gcdCleanG` emitters (`emitGcdCleanAt_spec`, `emitGcdCleanRevAt_spec` on `Stmt 37`, Tier 0 = `0..11`, `≤ (ρ rW + 1) * ((ρ rW + 1) * ((ρ rW + 1) * (48768*m + 8412) + 64400*m + 32600) + 57800*m + 37000) + 3400*m + 2100` steps).
 - `Stage4RMEmitGcdWitness.lean` (`PvsBQP.Stage4.RMEmitGcdWitness`): Palindrome lemmas (`evenFactorCheckG_reverse`, `divCheckG_reverse`, `gcdWitnessCheckG_reverse`), closed-form size lemmas (`loadG_two`, `divR_add_eq`, `divSize_closed`, `evenCheckSize_closed`), state-preserving forward/reverse `andChainAux` and `isZeroG` emitters on `Stmt 25` (`emitAndChainAt_spec`, `emitAndChainRevAt_spec`, `emitIsZeroAt_spec`, `emitIsZeroRevAt_spec`), and state-preserving `divCheckG` emitter `emitDivCheckAt_spec` on `Stmt 37` (Tier 0 = `0..11`, `≤ (ρ rW + 1) * ((ρ rW + 1) * (5760*m + 990) + 21900*m + 7760) + 23500*m + 12000` steps).
-- `Stage4RMEmitGcdWitnessFull.lean` (`PvsBQP.Stage4.RMEmitGcdWitnessFull`): Closes the `Stage4GcdAG` / `evenOrGcdWitnessG` RM-emitter layer on `Stmt 37`: state-preserving `gcdWitnessCheckG` emitter `emitGcdWitnessAt_spec` (Tier 0 = `0..9`, `≤ (ρ rW + 1) * ((ρ rW + 1) * ((ρ rW + 1) * (97536*m + 16824) + 134560*m + 66190) + 138000*m + 82100) + 31000*m + 17000` steps), state-preserving `evenFactorCheckG` (`emitEvenFactorCheckAt_spec`) and `orAccumG` (`emitOrAccumAt_spec`) emitters, state-preserving `evenOrGcdWitnessG` emitter `emitEvenOrGcdWitnessAt_spec` (Tier 0 = `0..7`, `≤ (ρ rW + 1) * ((ρ rW + 1) * ((ρ rW + 1) * (195072*m + 33648) + 269120*m + 132380) + 292896*m + 167200) + 90000*m + 49000` steps), and end-to-end `PUniformQuantum` theorems via `Stage4PolySize.polyTime_of_rm`: `gcdWitnessCheckFamily_pUniform` (`≤ 2000000000 * (n + 1) ^ 6` steps) and `evenOrGcdWitnessFamily_pUniform` (`≤ 40000000000 * (n + 1) ^ 6` steps). Remaining post-processing RM emitters: CF sweep, prime-power, and order/half-witness (`shorPostProcUnifiedG`).
-residual **`SetupICFrameOpen`** (exact: setup on `inp` leaves `(N,C,C⁻¹)` + clean
-core-work; blocker: layout/`omega` on `ic*` offsets through load→pow→inv).  That
-blocks **`CtrlUICSpecOpen`** / `CtrlUInCircSpecOpen` and stage3 in-circuit rewire.
-`CtrlUInCircuitUnboundedOpen` deferred.  `maxHeartbeats` 4000000 on `invClean_spec`
-(and prior).  GATE held.  No P=BQP / factoring-in-BQP claim.
+- `Stage4RMEmitGcdWitnessFull.lean` (`PvsBQP.Stage4.RMEmitGcdWitnessFull`): Closes the `Stage4GcdAG` / `evenOrGcdWitnessG` RM-emitter layer on `Stmt 37`: state-preserving `gcdWitnessCheckG` emitter `emitGcdWitnessAt_spec` (Tier 0 = `0..9`, `≤ (ρ rW + 1) * ((ρ rW + 1) * ((ρ rW + 1) * (97536*m + 16824) + 134560*m + 66190) + 138000*m + 82100) + 31000*m + 17000` steps), state-preserving `evenFactorCheckG` (`emitEvenFactorCheckAt_spec`) and `orAccumG` (`emitOrAccumAt_spec`) emitters, state-preserving `evenOrGcdWitnessG` emitter `emitEvenOrGcdWitnessAt_spec` (Tier 0 = `0..7`, `≤ (ρ rW + 1) * ((ρ rW + 1) * ((ρ rW + 1) * (195072*m + 33648) + 269120*m + 132380) + 292896*m + 167200) + 90000*m + 49000` steps), and end-to-end `PUniformQuantum` theorems via `Stage4PolySize.polyTime_of_rm`: `gcdWitnessCheckFamily_pUniform` (`≤ 2000000000 * (n + 1) ^ 6` steps) and `evenOrGcdWitnessFamily_pUniform` (`≤ 40000000000 * (n + 1) ^ 6` steps). The remaining post-processing RM emitters (CF sweep, prime-power, and the unified `shorPostProcUnifiedG`) were completed later in `Stage4RMEmitSweep`, `Stage4RMEmitSweepCore`, `Stage4RMEmitPrimePower` and `Stage4RMEmitPostProcUnified`, which prove `shorPostProcUnifiedFamily_pUniform`.
 
-**Open (unused `Prop`s):** `AncillaFreeObstructionOpen`,
-`FactoringInUniformBQPOpen`, `CtrlUInCircSpecOpen`, `Stage3AmplifiedInCircuitOpen`,
-`CtrlUInCircuitUnboundedOpen`.  Factoring is NOT shown to be in `BQP`; nothing here
-proves `P = BQP`.
+### Later post-processing emitters (unified Shor post-processing)
 
-## Stage 3 (Kitaev phase estimation, real encoding) — PROVED end to end against abstract `U` (distribution level)
+- `Stage4RMEmitSweep.lean` (`PvsBQP.Stage4.RMEmitSweep`): register-machine emitters for the order/half-witness and continued-fraction sweep layers, proving `shorHalfWitnessFamily_pUniform` and `cfSweepWitnessFamily_pUniform`.
+- `Stage4RMEmitSweepCore.lean` (`PvsBQP.Stage4.RMEmitSweepCore`): shared sweep-emitter core used by the unified post-processing emitter.
+- `Stage4RMEmitPrimePower.lean` (`PvsBQP.Stage4.RMEmitPrimePower`): tiered register-machine emitters for the `Stage4PrimePowerAG` circuits (`cappedMulCleanG`, `cappedPowLeG`, `nthRootCleanG`, `ppStepWitnessG`, `primePowerWitnessG`), forward and reverse, including `emitPrimePowerWitnessAt85_spec` and `emitPrimePowerWitnessRevAt85_spec`.
+- `Stage4RMEmitPostProcUnified.lean` (`PvsBQP.Stage4.RMEmitPostProcUnified`): lifts the `emitEvenOrGcdWitnessAt` / `RevAt`, `emitPrimePowerWitnessAt85` / `RevAt85`, and `emitCfSweepWitnessAt` / `RevAt` emitters into one state-preserving emitter for `shorPostProcUnifiedG`, proving `emitShorPostProcUnifiedAt_spec` and `shorPostProcUnifiedFamily_pUniform : PUniformQuantum shorPostProcUnifiedFamily`.
+
+### Removing the classical `N` dependence
+
+- `Stage4BaseSelectNA.lean` (`PvsBQP.Stage4.BaseSelectNA`): lifts the register-sourced `N` into the circuits. `ctrlUICReg_eq_wrap_NA` writes `ctrlUICReg N j w` as `loadNrQ N w ++ ctrlUICRegNA j w ++ (loadNrQ N w).reverse`, and `buildK_conj_NA` shows that conjugating `buildK (ctrlUICRegNA)` by the lifted `icNr w` loader reproduces `buildK (ctrlUICReg N)`. The resulting `baseSelectCircuitNA w L S` and `kRunCircuitNA w L S K` depend only on `(w, L, S)` and `(w, L, S, K)`, with zero classical `N` and zero classical `a`. `baseSelectStateNA_eq`, `jointLawANA_eq` and `kJointLawNA_eq` give exact state and Born-rule equivalence at `L = numLevels N`, so `stage4_random_base_single_run_NA` (`≥ (5 / 24) / (log2 N + 1)`) and `stage4_krunNA_amplified_factoring` (`≥ 2 / 3`) carry over. `baseSelectCircuitNA_length_poly`, `kRunCircuitNA_length_poly`, `baseSelectCircuitNA_countH` and `kRunCircuitNA_countH` give polynomial gate bounds and exact Hadamard counts independent of `N`.
+
+### Gaps A1–A4 (the circuit side: one `QuantumFamily` deciding `FactoringLang`)
+
+- **Gap A1 — width sweep** (`Stage4WidthSweep.lean`, `PvsBQP.Stage4.WidthSweep`): `kRunCircuitNA w L S K` still had parameters `w`, `L = numLevels N`, `S`, `K` depending on `N`. This module computes every parameter from the input bit-length `n` and a candidate width `w'`: `sweepL w' = 2 w' + 1`, `sweepS n = 6144 * (2 n + 3)`, `sweepK w' = 10 * w'`. `widthSweepCircuit n` runs, in disjoint parallel, one `kRunCircuitNA w' (sweepL w') (sweepS n) (sweepK w')` block for every candidate width `w' ∈ [2, n]` (`candWidths`). Key results: `ne_two_pow_of_coprime_factors`, `tight_params`, `tight_width_mem_candWidths`, `sweepS_spec`, `sweepStateFrom_eq_tensor`, `margWeightFrom_sweepState`, `widthSweepLaw_eq_kJointLawNA`, `widthSweepCircuit_factoring_ge_two_thirds` and `widthSweepCircuit_factoring_ge_two_thirds_pairBits`, plus `widthSweepWires_poly`, `widthSweepCircuit_length_poly` and `widthSweepCircuit_countH`.
+- **Gap A2 — reversible Kitaev decoder** (`Stage4KitaevDecodeAG.lean`, `PvsBQP.Stage4.KitaevDecodeAG`): an exact `Nat` Kitaev decoder and a clean-ancilla reversible `AG` circuit `kitaevDecodeG` (`kitaevDecodeNat_eq_decode`, `kitaevDecodeG_spec`, `kitaevDecodeG_eq_decode`), the tight-width selector `selectTightWidthG` (`selectTightWidthG_spec`), and the bridge from a successful Kitaev run to the unified Shor witness (`convergent_in_euIter`, `kitSuccess_to_cfDenom`, `factorSuccess_to_unifiedShorWitness_singleSplit`, `factorSuccess_to_unifiedShorWitness_of_le_k`).
+- **Gap A3 — recursive splitting** (`Stage4RecSplitAG.lean`, `PvsBQP.Stage4.RecSplitAG`):
+  - `composite_split_dichotomy`: every `M ≥ 2` is prime, an even composite, a perfect power, or an odd coprime composite.
+  - `findSplitDivisor`: a deterministic single-node divisor extractor scanning the four Shor branches (even, direct GCD, `e`-th root for `2 ≤ e ≤ w`, and `T` continued-fraction convergents), with `findSplitDivisor_sound` and `findSplitDivisor_ne_zero_iff_unified`.
+  - `recSplitAccept` over a write-once BFS splitting tree (`2*w - 2` steps, at most `w - 1` splits), with `recSplitAccept_sound` and `recSplitAccept_complete`.
+  - Amplification: `stage4_krunNA_amplified_factoring_R` (`K = 15 * R * (Nat.log2 N + 1)` gives success `≥ 1 - 1 / (3 * R)`) and an adaptive union bound over `R` rounds, giving `recSplit_yes_ge_two_thirds` (`≥ 2/3` on YES) and `recSplit_no_eq_zero` (`= 0` on NO).
+  - Circuits: `findSplitDivisorG_spec`, `findSplitDivisorG_spec_unclamped`, `recSplitG_spec`, `recSplitG_sound`, `recSplitG_complete`, and polynomial size bounds `findSplitDivisorSize_poly`, `length_findSplitDivisorG_poly`, `recSplitSize_poly`, `length_recSplitG_poly`.
+- **Gap A4 — top-level family** (`Stage4FactoringFamily.lean`, `PvsBQP.Stage4.FactoringFamily`):
+  - The amplified width-sweep round oracle `roundOracleCircuit n` over candidate widths `w' ∈ [2, n/2]`, with `K(w') = 30 * (n + 4) * w'` independent copies per width and per-round odd-composite factoring probability `≥ 1 - 1 / (6 * (n + 4))`.
+  - The range embedding `embedRange` and the deferred-measurement step decomposition `acceptWeight_step_decomp`, reducing `R = 2 * (n + 4) - 2` sequential coherent rounds to the adaptive splitting analysis (`roundOracle_factoring_ge`).
+  - Clean-ancilla reversible `AG` round components: `loadRoundOracleG`, `extractDivisorG` (`kitaevDecodeG` + `findSplitDivisorG`), `bfsStepDivG` and `finalCheckG`.
+  - `factoringFamily : QuantumFamily` (`n < 6` trivial reject; `n ≥ 6` the full coherent `R`-round pipeline), with `factoringFamily_no_acceptWeight_zero` (acceptance weight exactly `0` on NO instances) and `factoringFamily_decides : DecidesQuantum factoringFamily FactoringLang`.
+  - Polynomial bounds `factoringFamily_ancillas_poly` (ancillas `≤ 80000000 * (n + 1) ^ 7`) and `factoringFamily_gates_poly` (gates `≤ 60000000000000 * (n + 1) ^ 11`), the bridge `factoringFamily_uniform_implies_open` (`Uniformity.pUniform.quantum factoringFamily → FactoringInUniformBQPOpen`), and `factoringLang_in_nonUniform_BQP : BQP Uniformity.nonUniform FactoringLang`.
+
+### Gaps B1–B3 (the uniformity side: a polynomial-time emitter for `factoringFamily`)
+
+- **Gap B1 — controlled-`U` emitter** (`Stage4RMEmitCtrlU.lean`, `PvsBQP.Stage4.RMEmitCtrlU`): state-preserving register-machine emitters for the in-circuit controlled modular multiplication core `ctrlUICRegNA j w` at an arbitrary wire offset `off`. It includes wire-shift lemmas (`shiftAG_toQ`, `shiftAG_compile`, `shiftAG_setupICRegNA`, `shiftAG_mulLICRegNA`), `Stmt 37` emitters (`emitPowClean37_spec`, `emitInvClean37_spec`, `emitSetMG37_spec`, `emitCore37_spec`), `Stmt 49` emitters (`emitSetupICRegNA49_spec`, `emitMulLICRegNA49_spec`, `loadICAddrs49_spec`, `zeroICAddrs49_spec`, `emitCtrlUICRegNA49_spec`, `emitCtrlUICRegNAAt49_spec`), and `ctrlUICRegNAFamily_pUniform : PUniformQuantum ctrlUICRegNAFamily`.
+- **Gap B2 — round-oracle emitter** (`Stage4RMEmitRoundOracle.lean`, `PvsBQP.Stage4.RMEmitRoundOracle`): emitters for `roundOracleCircuit n` at an arbitrary wire offset, covering `hadamardA`, `Kitaev.buildK` / `kitSched`, `baseSelectCircuitNA`, `kRunCircuitNA` and `roundOracleCircuit`. It proves `embedRange` alignment lemmas (`embedRange_liftGate`, `packCircuit_embedRange`, `sweepCircuitR_embedRange`, ...), `Stmt 65` emitter specs (`emitCtrlUCall65_spec`, `emitKitBlocks65_spec`, `emitBaseSelectAt65_spec`, `emitKRunAdvance65_spec`, `emitSweepRange65_spec`, `emitRoundOracleAdvance65_spec`, `emitRoundOracleAdvance65_ffRoundQ`), and `roundOracleFamily_pUniform : PUniformQuantum roundOracleFamily` (at most `4000000000000000000000000 * (n + 1) ^ 14` RM steps).
+- **Gap B3 — uniform assembly** (`Stage4RMEmitKitaev.lean`, `Stage4RMEmitRecSplit.lean`, `Stage4RMEmitFactoring.lean`):
+  - `Stage4RMEmitKitaev.lean` (`PvsBQP.Stage4.RMEmitKitaev`): state-preserving forward and reverse register-machine emitters for `kitaevDecodeG` on `Stmt 37` (`emitKitaevBaseLevelAt37_spec`, `emitKitaevStepLevelAt37_spec`, `emitKitaevDecodeLoopFwd37_spec`, `emitKitaevDecodeLoopRev37_spec`, `emitKitaevDecodeAt37_spec`, `emitKitaevDecodeRevAt37_spec`).
+  - `Stage4RMEmitRecSplit.lean` (`PvsBQP.Stage4.RMEmitRecSplit`): state-preserving emitters for the `Stage4RecSplitAG` circuits and the BFS / final-check steps, including `emitFindSplitDivisorFwd77_spec`, `emitFindSplitDivisor77_spec`, `emitBfsStepDiv61_spec` and `emitFinalCheck61_spec`.
+  - `Stage4RMEmitFactoring.lean` (`PvsBQP.Stage4.RMEmitFactoring`): the full uniform register-machine emitter `emitFactoringFamily103` (declared `private`) for `factoringFamily`. It includes `shiftUpAG` translation lemmas (`embedRange_mapQGate_ffWireMap`), `emitParsePairMapped20_spec`, `emitLoadRoundOracle85_spec`, `emitExtKitaev95_spec`, `emitExtFsd95_spec`, `emitExtractDivisor95_spec`, and the outer round loop, with a polynomial step bound. It concludes:
+
+    ```lean
+    theorem factoringFamily_pUniform : PUniformQuantum factoringFamily
+    theorem factoringInUniformBQP : FactoringInUniformBQPOpen
+    ```
+
+    `factoringInUniformBQP` is `factoringFamily_uniform_implies_open factoringFamily_pUniform`.
+
+### Stage 4 status of the earlier residual `Prop`s
+
+- **Proved:** `FactoringInUniformBQPOpen` (`factoringInUniformBQP`); `ModMulCircuitOpen` (`modMulCircuit`); `SetupICFrameOpen` (`SetupICFrameOpen_holds`); `CtrlUICSpecOpen` (`CtrlUICSpecOpen_holds`); `CtrlUInCircSpecOpen` (`ctrlUInCirc_spec`), which is also `Stage3AmplifiedInCircuitOpen` by definition.
+- **Not formalized:** `AncillaFreeObstructionOpen`, the ancilla-free parity obstruction. It is an unused `Prop`, and the clean-ancilla route does not depend on it.
+- **Deferred:** `CtrlUInCircuitUnboundedOpen` (alias `CtrlUInCircuitOpen`), unused.
+- **Residual `Prop`s stated along the way:** `ReversiblePostProcOpen` and `RMEmitterFactorOpen` (`Stage4PolySize.lean`) recorded the two residuals (1) and (2) above. No theorem in the repository names either `Prop` as proved. What is proved instead is the concrete family: `factoringFamily_decides`, `factoringFamily_ancillas_poly`, `factoringFamily_gates_poly` and `factoringFamily_pUniform`.
+
+Nothing in Stage 4 proves `P = BQP`.
+## Earlier Stages & Companion Modules
+
+### Proved Theorems
+
+* `p_subset_bqp`: `P U ⊆ BQP U` for every `Uniformity` (zero-error simulation with `2×` gate overhead and `0` Hadamard gates).
+* `uniform_p_subset_bqp`: `UniformP ⊆ UniformBQP`, i.e. `P Uniformity.pUniform ⊆ BQP Uniformity.pUniform`, with uniformity preservation proved constructively (`pUniform_compile`, `compileMachine_sim`).
+* `evalClassicalGate_fresh_nand`: Verifies `ClassicalGate` computes exact NAND on fresh ancilla wires.
+
+### Open Statement
+
+The headline open statement is uniform equality, pinned in `Properties.lean`:
+
+```lean
+def P_eq_BQP_uniform : Prop := UniformP = UniformBQP
+```
+
+This is `P_eq_BQP Uniformity.pUniform`. The more general `P_eq_BQP U` is still defined for an arbitrary `Uniformity` parameter and can be proved or refuted by choosing a degenerate `U`; only the `pUniform` instance is P-uniform in the usual sense. Under `Uniformity.nonUniform`, the same definitions are `P/poly` and `BQP/poly`.
+
+### Properties (`Properties.lean`)
+
+* `P_eq_BQP_uniform`: the open statement above.
+* `encodeClassicalCircuit_injective` and `encodeQuantumCircuit_injective`: the circuit encodings used for P-uniformity are injective (for a fixed input width `n`).
+* `applyQGate_norm_preserving`, `runQuantum_norm_preserving`, `runQuantum_acceptWeight_le`, and `accepts_not_rejects`: the unnormalized squared ℓ₂ norm of a state vector equals `2^hadamards` after any gate if it held before, and therefore after `runQuantum` from a basis state; acceptance weight is at most that norm; the `≥ 2/3` and `≤ 1/3` thresholds are disjoint.
+* `compileMachine_time_bound` and `compileMachine_circuit_time_bound`: standalone statements of the compiler's `≤ 3 * t` time bound.
+* `Factoring` and `factoring_search_of_p_eq_bqp`: `Factoring` is the standard decision language on bitstrings encoding a pair ⟨N, K⟩ (`N` has a nontrivial divisor in [2, K]). Assuming `Factoring ∈ UniformBQP` (a hypothesis) and `P_eq_BQP_uniform`, the theorem produces a P-uniform classical circuit family and a binary search (`findSmallestFactor`) that, for every composite `N`, returns the smallest divisor r ≥ 2 (correctness proved).
+* Primality and query bound (sections 6–7): `smallest_divisor_isPrime` (a divisor ≥ 2 with no smaller divisor ≥ 2 is `IsPrime`); `searchFactorQueries` / `findSmallestFactorQueries` count oracle calls, with `findSmallestFactorQueries_le : count ≤ (encodeNatBits N).length` and `two_pow_pred_encodeNatBits_le : 2^(length − 1) ≤ N` (so the length is ⌊log₂ N⌋ + 1); `searchFactorCounted_spec` proves the instrumented search `searchFactorCounted` returns exactly `searchFactor`'s result and a count equal to `searchFactorQueries`. `factoring_search_prime_and_queries` combines these with `factoring_search_of_p_eq_bqp`: under the same two hypotheses, the returned `r` is prime and the search makes at most ⌊log₂ N⌋ + 1 oracle queries. Stage 4 proves the corresponding membership for `FactoringLang` (`factoringInUniformBQP`), which uses the `pairBits` encoding rather than the `encodePairBits` encoding of `Factoring`; no theorem here relates the two encodings, so `UniformBQP Factoring` is not claimed as a named theorem. Still not proved: that the search is a polynomial-time machine (it is a Lean function over a P-uniform circuit family's evaluation).
+
+### Stage 1: Shor number theory (`ShorNumberTheory.lean`)
+
+Classical post-processing core of Shor's algorithm, with zero external dependencies. This does not by itself prove `UniformBQP Factoring`; that is a hypothesis of `factoring_search_of_p_eq_bqp` and `factoring_search_prime_and_queries`. Splitting density is done (Stage 2: `good_base_density` in `ShorDensity.lean`, the `≥ 1/2` good-base density for `N = m·n` with `m, n ≥ 3` coprime; this is the number-theoretic splitting lemma only, not factoring in P or a proof of `UniformBQP Factoring`). The later stages (Stage 3 circuits and Kitaev phase estimation, without a QFT, and the uniform DTM emitter) are covered below and in Stage 4.
+
+* Euclid / Bézout: `egcdAux` is the extended Euclidean algorithm. `egcdAux_spec` proves it returns a greatest common divisor `d` of `a` and `b` together with Bézout coefficients (`d = x·a + y·b` in `Int`). `euclid_lemma`: if `gcd(a, b) = 1` and `a` divides `b·c`, then `a` divides `c`.
+* `shor_split_of_even_order`: if `N ≥ 2`, `a^(2m) ≡ 1 (mod N)`, `a^m ≢ 1 (mod N)` and `a^m ≢ −1 (mod N)` (written `a^m % N ≠ N − 1`), then `g = gcd(a^m − 1, N)` is a nontrivial divisor of `N` (`2 ≤ g < N` and `g ∣ N`). The lemma does not require the order to be minimal, or `gcd(a, N) = 1`.
+* `legendre_convergent`: if `q > 0`, `b > 0`, `gcd(a, b) = 1` and `2·b·|p·b − a·q| < q` (the integer form of `|p/q − a/b| < 1/(2b²)`), then `(a, b)` equals the continuants `(h, k)` of some nonempty prefix of the continued-fraction expansion `cfTerms p q`.
+
+### Stage 2 (splitting / density) — CLOSED
+
+`ShorSplitting.lean` + `ShorDensity.lean`:
+
+**Proved:** CRT, orders (`ord_eq_lcm`), odd-prime-power square-root uniqueness,
+good-base splitting, perfect powers / even case, decide counts for N=15,21,35;
+Miller–Rabin ψ route culminating in `good_base_density`:
+`unitCount N ≤ 2 * goodCount N` for `N = m*n` with `m,n ≥ 3` coprime.
+No `sorry`; axioms only `propext`, `Classical.choice`, `Quot.sound`.
+
+### Stage 3 (Kitaev phase estimation, real encoding) — PROVED end to end against abstract `U` (distribution level)
 
 `RealEncoding.lean`, `ShorAnalytic.lean`, `KitaevTest.lean`, `KitaevDecode.lean`,
 `KitaevClosure.lean`, `Hoeffding.lean`, `TrigCircle.lean`, `CircleConstruct.lean`, `CReal.lean`,
@@ -149,54 +301,10 @@ circuit's outcome law, total mass `1` proved) contain a successful run with prob
 The earlier `Stage3ClosureOpen` turned out to be DEGENERATE (provable classically,
 `stage3ClosureOpen_degenerate`, because its `factorOut` may depend on `N`) and is retired.
 All results are relative to an abstract `U` and are at the level of outcome distributions;
-Stage 4 (one circuit holding the `K` runs, reversible post-processing / output bit, random
-base selection, uniformity, modular exponentiation circuit) is not started.  Nothing here
+Stage 4 (one circuit holding the `K` runs, reversible post-processing / output bit, random base selection, uniformity, modular exponentiation circuit) is carried out in the Stage 4 section above, where the modular multipliers are explicit circuits.  Nothing here
 proves `P = BQP`.
 
-# p-equals-bqp
-
-Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion and the open question `P = BQP`, with zero external dependencies and no `sorry`.
-
-## Model
-
-* **Classical circuits (`P`)**: Uniform polynomial-size families of NAND-style reversible-ready gates (`ClassicalGate`) over `n` input wires plus polynomially many zero-initialized ancillas.
-* **Quantum circuits (`BQP`)**: Uniform polynomial-size families over the universal `{X, CNOT, Toffoli, H}` gate set (Shi 2002 / Aharonov 2003), with exact dyadic amplitudes `amp / (√2)^hadamards` and bounded-error acceptance thresholds (`≥ 2/3` / `≤ 1/3`) expressed in exact integer arithmetic.
-* **Uniformity (`Uniformity`)**: Parameterized uniformity interface. `Uniformity.pUniform` is concrete P-uniformity: a finite-state multi-tape DTM over standard 3-symbol work tapes (`Option Bool`) outputs the canonical encoding of the circuit `f n` from unary `1^n` in polynomially many steps. Compiling a classical family to a quantum family (`NAND ↦ [Toffoli, X]`) is realized by `compileMachine`, a proved `(k + 1)`-tape wrapper that preserves this uniformity. `Uniformity.nonUniform` (every family allowed) instantiates `P/poly ⊆ BQP/poly`.
-
-## Proved Theorems
-
-* `p_subset_bqp`: `P U ⊆ BQP U` for every `Uniformity` (zero-error simulation with `2×` gate overhead and `0` Hadamard gates).
-* `uniform_p_subset_bqp`: `UniformP ⊆ UniformBQP`, i.e. `P Uniformity.pUniform ⊆ BQP Uniformity.pUniform`, with uniformity preservation proved constructively (`pUniform_compile`, `compileMachine_sim`).
-* `evalClassicalGate_fresh_nand`: Verifies `ClassicalGate` computes exact NAND on fresh ancilla wires.
-
-## Open Statement
-
-The headline open statement is uniform equality, pinned in `Properties.lean`:
-
-```lean
-def P_eq_BQP_uniform : Prop := UniformP = UniformBQP
-```
-
-This is `P_eq_BQP Uniformity.pUniform`. The more general `P_eq_BQP U` is still defined for an arbitrary `Uniformity` parameter and can be proved or refuted by choosing a degenerate `U`; only the `pUniform` instance is P-uniform in the usual sense. Under `Uniformity.nonUniform`, the same definitions are `P/poly` and `BQP/poly`.
-
-## Properties (`Properties.lean`)
-
-* `P_eq_BQP_uniform`: the open statement above.
-* `encodeClassicalCircuit_injective` and `encodeQuantumCircuit_injective`: the circuit encodings used for P-uniformity are injective (for a fixed input width `n`).
-* `applyQGate_norm_preserving`, `runQuantum_norm_preserving`, `runQuantum_acceptWeight_le`, and `accepts_not_rejects`: the unnormalized squared ℓ₂ norm of a state vector equals `2^hadamards` after any gate if it held before, and therefore after `runQuantum` from a basis state; acceptance weight is at most that norm; the `≥ 2/3` and `≤ 1/3` thresholds are disjoint.
-* `compileMachine_time_bound` and `compileMachine_circuit_time_bound`: standalone statements of the compiler's `≤ 3 * t` time bound.
-* `Factoring` and `factoring_search_of_p_eq_bqp`: `Factoring` is the standard decision language on bitstrings encoding a pair ⟨N, K⟩ (`N` has a nontrivial divisor in [2, K]). Assuming `Factoring ∈ UniformBQP` (a hypothesis, not proved here) and `P_eq_BQP_uniform`, the theorem produces a P-uniform classical circuit family and a binary search (`findSmallestFactor`) that, for every composite `N`, returns the smallest divisor r ≥ 2 (correctness proved).
-* Primality and query bound (sections 6–7): `smallest_divisor_isPrime` (a divisor ≥ 2 with no smaller divisor ≥ 2 is `IsPrime`); `searchFactorQueries` / `findSmallestFactorQueries` count oracle calls, with `findSmallestFactorQueries_le : count ≤ (encodeNatBits N).length` and `two_pow_pred_encodeNatBits_le : 2^(length − 1) ≤ N` (so the length is ⌊log₂ N⌋ + 1); `searchFactorCounted_spec` proves the instrumented search `searchFactorCounted` returns exactly `searchFactor`'s result and a count equal to `searchFactorQueries`. `factoring_search_prime_and_queries` combines these with `factoring_search_of_p_eq_bqp`: under the same two hypotheses, the returned `r` is prime and the search makes at most ⌊log₂ N⌋ + 1 oracle queries. Still not proved: `Factoring ∈ UniformBQP` itself (Shor's algorithm), and that the search is a polynomial-time machine (it is a Lean function over a P-uniform circuit family's evaluation).
-
-## Check
-
-```bash
-lake build
-```
-
-Toolchain: `leanprover/lean4:v4.35.0`.
-
-## Deferred measurement (`DeferredMeasurement.lean`)
+### Deferred measurement (`DeferredMeasurement.lean`)
 
 Gates that never target a set of wires `W` (they may still use wires of `W` as controls) commute with projecting the state onto any fixed computational-basis value of `W`. The final acceptance weight is then the sum, over all values of `W`, of the acceptance weight of the same circuit run on that branch, and the unnormalized squared norm splits the same way.
 
@@ -208,15 +316,7 @@ Gates that never target a set of wires `W` (they may still use wires of `W` as c
 
 Limitations: measured wires are control-only afterwards (gates that later target a wire in `W` are out of scope); branches are indexed by predicates (conjunctions of `wireIs w b`), not by an explicit value `v`; weights stay in exact integer arithmetic (no probability-level equation is stated); `QState.add` takes `hadamards` from the first state and assumes both states have the same scale.
 
-## Stage 1: Shor number theory (`ShorNumberTheory.lean`)
-
-Classical post-processing core of Shor's algorithm, with zero external dependencies. This does not prove `UniformBQP Factoring`; that remains a hypothesis of `factoring_search_of_p_eq_bqp` and `factoring_search_prime_and_queries`. Splitting density is done (Stage 2: `good_base_density` in `ShorDensity.lean`, the `≥ 1/2` good-base density for `N = m·n` with `m, n ≥ 3` coprime; this is the number-theoretic splitting lemma only, not factoring in P or a proof of `UniformBQP Factoring`). Later planned stages cover real QFT, circuits, and a uniform DTM.
-
-* Euclid / Bézout: `egcdAux` is the extended Euclidean algorithm. `egcdAux_spec` proves it returns a greatest common divisor `d` of `a` and `b` together with Bézout coefficients (`d = x·a + y·b` in `Int`). `euclid_lemma`: if `gcd(a, b) = 1` and `a` divides `b·c`, then `a` divides `c`.
-* `shor_split_of_even_order`: if `N ≥ 2`, `a^(2m) ≡ 1 (mod N)`, `a^m ≢ 1 (mod N)` and `a^m ≢ −1 (mod N)` (written `a^m % N ≠ N − 1`), then `g = gcd(a^m − 1, N)` is a nontrivial divisor of `N` (`2 ≤ g < N` and `g ∣ N`). The lemma does not require the order to be minimal, or `gcd(a, N) = 1`.
-* `legendre_convergent`: if `q > 0`, `b > 0`, `gcd(a, b) = 1` and `2·b·|p·b − a·q| < q` (the integer form of `|p/q − a/b| < 1/(2b²)`), then `(a, b)` equals the continuants `(h, k)` of some nonempty prefix of the continued-fraction expansion `cfTerms p q`.
-
-## Classical simulation (`ClassicalSimulation.lean`)
+### Classical simulation (`ClassicalSimulation.lean`)
 
 Exact path-sum simulation of `{X, CNOT, Toffoli, H}` circuits. X, CNOT and Toffoli permute basis states; each H doubles the number of branches.
 
@@ -229,7 +329,7 @@ Exact path-sum simulation of `{X, CNOT, Toffoli, H}` circuits. X, CNOT and Toffo
 
 The `MultiTapeDTM`-level statement (`SimAcceptTMGap`) is proved in `LogHUniform.lean` (`LogHUniform.simAcceptTMGap`), via the log-Hadamard circuit compiler and its emitter rather than a machine literally running `simAccept`. As a corollary, `LogHUniform.hfree_puniform_bqp_in_uniformP`: P-uniform Hadamard-free polynomial-size BQP families decide languages in `UniformP` (the H-free family is a log-Hadamard family with `c = d = 0`; the overhead is that of the general emitter, and a dedicated P-uniformity proof for the gate-by-gate `compileHFree` is not done). Not proved: any bound on the Hadamard count of an arbitrary `UniformBQP` language (that is exactly `SparseHadamardConjecture`).
 
-## Sparse-Hadamard conjecture (`SparseHadamard.lean`)
+### Sparse-Hadamard conjecture (`SparseHadamard.lean`)
 
 `SparseHadamardConjecture`: every `UniformBQP` language has some P-uniform polynomial-size deciding family with `O(log n)` Hadamard gates. It is definitionally `LogHadamardLemma` (`sparseHadamard_iff_logHadamardLemma`).
 
@@ -245,7 +345,7 @@ The `MultiTapeDTM`-level statement (`SimAcceptTMGap`) is proved in `LogHUniform.
 
 Restricted gate sets: X, CNOT and Toffoli are classical reversible gates, so "Toffoli + H only" is the repo's model already and does not help. Toffoli + H is universal for BQP (Shi 2003; Aharonov 2003; literature, not proved here). Clifford + T is not in the model. Factoring is not known to be BQP-complete; a sparse-Hadamard family for factoring would put factoring in classical polynomial time, and no attempt is made to prove that.
 
-## Log-Hadamard path-sum compiler (`LogHadamardCompiler.lean`)
+### Log-Hadamard path-sum compiler (`LogHadamardCompiler.lean`)
 
 An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum acceptance test. It has three stages. The branch stage runs `2^h` copies of the circuit with Hadamard branch bits hard-wired and sign wires. The pair stage compares every ordered pair of branches and shifts a one-hot counter of length `2·4^h + 1`. The output stage XORs the accepting counter cells.
 
@@ -255,7 +355,7 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
 * **PROVED (unconditional)** `logHadamard_bqp_in_P_nonUniform`: a bounded-error family with polynomially many ancillas and gates and `O(log n)` Hadamards decides a language in `P/poly`.
 * **PROVED** the `uniform` field of `LogHCompiler` (`LogHUniform.compile_pUniform`): a polynomial-time `MultiTapeDTM` emits `encodeClassicalCircuit (compile (f n))` from `1^n` for P-uniform polynomial-size log-Hadamard families. Hence `LogHUniform.logHCompiler : LogHCompiler` and `LogHUniform.simAcceptTMGap`.
 
-## The uniform emitter (`RMCore`, `RegisterMachine`, `RMLib`, `RMExpr`, `RMGate`, `RMScan`, `RMEmit`, `RMPair`, `RMStage`, `RMBranch`, `RMTop`, `LogHUniform`)
+### The uniform emitter (`RMCore`, `RegisterMachine`, `RMLib`, `RMExpr`, `RMGate`, `RMScan`, `RMEmit`, `RMPair`, `RMStage`, `RMBranch`, `RMTop`, `LogHUniform`)
 
 **Status: complete. Fills `LogHCompiler.uniform` and proves `SimAcceptTMGap`. No `sorry`; `#print axioms` on the headline theorems shows only `propext`, `Classical.choice`, `Quot.sound`.**
 
@@ -298,7 +398,7 @@ An oblivious classical NAND circuit `LHC.compile c` that evaluates the path-sum 
   `simAcceptTMGap : SimAcceptTMGap`, `P_eq_BQP_of_sparseHadamard`, and
   `sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform`, all unconditional.
 
-## Statement drafts (nothing proved)
+### Statement drafts (nothing proved)
 
 - `Forrelation.lean`: a statement-only formalization of Aaronson's forrelation problem
   (the forrelation sum with the exact integer encoding, the flat/forrelated promise
