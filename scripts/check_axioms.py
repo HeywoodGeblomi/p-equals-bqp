@@ -43,6 +43,8 @@ IMPORTS = [
     "Stage4RMEmitFactoring",        # transitively imports Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit
     "Stage4FactoringBridge",        # bridges Stage4 factoring stack to Properties.Factoring (UniformBQP PvsBQP.Factoring)
     "CliffordSimulation",           # Gottesman-Knill classical simulation for Toffoli-free {X, CNOT, H} circuits
+    "SparseHadamardAttack",         # classical H-reduction compiler, barriers, and sharp open-seam reductions
+    "ReduceHUniform",               # polynomial-time TM emitter closing ReduceHPUniformOpen
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -196,6 +198,32 @@ THEOREMS = [
     CS + "cliffordSimAccept_iff",
     CS + "cliffordSimCost_poly",
     CS + "toffoliFree_bqp_classical",
+    "PvsBQP.SparseHadamardAttack.applyQGate_h_comm",
+    "PvsBQP.SparseHadamardAttack.elimHCNOTH_spec",
+    "PvsBQP.SparseHadamardAttack.stripTrailing_accepts_iff",
+    "PvsBQP.SparseHadamardAttack.slideCancelHOut_spec",
+    "PvsBQP.SparseHadamardAttack.reduceH_accepts_iff",
+    "PvsBQP.SparseHadamardAttack.reduceH_decides",
+    "PvsBQP.SparseHadamardAttack.reduceH_strictly_beats_cancelHH_nonAdj",
+    "PvsBQP.SparseHadamardAttack.reduceH_strictly_beats_cancelHH_hCnotH",
+    "PvsBQP.SparseHadamardAttack.reduceH_trailingHWall_hfree",
+    "PvsBQP.SparseHadamardAttack.reduced_logHadamard_classical",
+    "PvsBQP.SparseHadamardAttack.reduced_logHadamard_in_uniformP",
+    "PvsBQP.SparseHadamardAttack.toffoli_h_noncomm",
+    "PvsBQP.SparseHadamardAttack.ccz_gadget_irreducible_by_reduceH",
+    "PvsBQP.SparseHadamardAttack.constPow_log2_poly",
+    "PvsBQP.SparseHadamardAttack.uniformHadamardCompression_iff_sparseHadamard",
+    "PvsBQP.SparseHadamardAttack.uniformHadamardCompression_iff_P_eq_BQP",
+    "PvsBQP.SparseHadamardAttack.sparseHadamard_of_reduceH_seams",
+    "PvsBQP.SparseHadamardAttack.P_eq_BQP_of_reduceH_seams",
+    "PvsBQP.SparseHadamardAttack.irreducibleHadamardCompression_of_P_eq_BQP",
+    "PvsBQP.ReduceHUniform.stripTrailing_pUniform",
+    "PvsBQP.ReduceHUniform.slideCancelHOut_pUniform",
+    "PvsBQP.ReduceHUniform.elimHCNOTH_pUniform",
+    "PvsBQP.ReduceHUniform.reduceH_pUniform",
+    "PvsBQP.ReduceHUniform.sparseHadamard_of_irreducible_seam",
+    "PvsBQP.ReduceHUniform.P_eq_BQP_of_irreducible_seam",
+    "PvsBQP.ReduceHUniform.reduced_logHadamard_in_uniformP_direct",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
