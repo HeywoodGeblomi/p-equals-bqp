@@ -307,3 +307,18 @@ name = "CliffordSimulation"
 
 [[lean_lib]]
 name = "SparseHadamardAttack"
+
+[[lean_lib]]
+name = "ReduceHUniformCore"
+
+[[lean_lib]]
+name = "ReduceHUniformStrip"
+
+[[lean_lib]]
+name = "ReduceHUniformElim"
+
+[[lean_lib]]
+name = "ReduceHUniformSlide"
+
+[[lean_lib]]
+name = "ReduceHUniform"
