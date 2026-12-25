@@ -28,7 +28,7 @@ name: CI
 
 on:
   push:
-    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, main]
+    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, main]
   pull_request:
     branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, main]
   workflow_dispatch:
@@ -71,7 +71,7 @@ jobs:
           lake --version
 
       - name: Build key targets
-        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation SparseHadamardAttack ReduceHUniform CliffordUniform
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation SparseHadamardAttack ReduceHUniform CliffordUniform LogToffoliSimulation
 
       - name: Axiom check
         run: python3 scripts/check_axioms.py
