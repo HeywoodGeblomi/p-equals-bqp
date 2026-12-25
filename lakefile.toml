@@ -304,3 +304,9 @@ name = "Stage4FactoringBridge"
 
 [[lean_lib]]
 name = "CliffordSimulation"
+
+[[lean_lib]]
+name = "CliffordUniformCore"
+
+[[lean_lib]]
+name = "CliffordUniform"

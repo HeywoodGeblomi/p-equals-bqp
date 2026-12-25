@@ -43,6 +43,7 @@ IMPORTS = [
     "Stage4RMEmitFactoring",        # transitively imports Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit
     "Stage4FactoringBridge",        # bridges Stage4 factoring stack to Properties.Factoring (UniformBQP PvsBQP.Factoring)
     "CliffordSimulation",           # Gottesman-Knill classical simulation for Toffoli-free {X, CNOT, H} circuits
+    "CliffordUniform",              # P-uniform classical simulation (UniformP) for Toffoli-free {X, CNOT, H} circuits
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -196,6 +197,12 @@ THEOREMS = [
     CS + "cliffordSimAccept_iff",
     CS + "cliffordSimCost_poly",
     CS + "toffoliFree_bqp_classical",
+    # P-uniform classical simulation for Toffoli-free {X, CNOT, H} circuits (CliffordUniform)
+    "PvsBQP.CliffordUniform.heisenbergAccept_iff",
+    "PvsBQP.CliffordUniform.compileClifford_correct",
+    "PvsBQP.CliffordUniform.compileClifford_size_poly",
+    "PvsBQP.CliffordUniform.compileClifford_pUniform",
+    "PvsBQP.CliffordUniform.toffoliFree_in_uniformP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
