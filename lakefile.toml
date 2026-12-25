@@ -322,3 +322,9 @@ name = "ReduceHUniformSlide"
 
 [[lean_lib]]
 name = "ReduceHUniform"
+
+[[lean_lib]]
+name = "CliffordUniformCore"
+
+[[lean_lib]]
+name = "CliffordUniform"

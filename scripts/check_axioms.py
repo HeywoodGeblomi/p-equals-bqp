@@ -43,6 +43,7 @@ IMPORTS = [
     "Stage4RMEmitFactoring",        # transitively imports Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit
     "Stage4FactoringBridge",        # bridges Stage4 factoring stack to Properties.Factoring (UniformBQP PvsBQP.Factoring)
     "CliffordSimulation",           # Gottesman-Knill classical simulation for Toffoli-free {X, CNOT, H} circuits
+    "CliffordUniform",              # P-uniform classical simulation (UniformP) for Toffoli-free {X, CNOT, H} circuits
     "SparseHadamardAttack",         # classical H-reduction compiler, barriers, and sharp open-seam reductions
     "ReduceHUniform",               # polynomial-time TM emitter closing ReduceHPUniformOpen
 ]
@@ -198,6 +199,12 @@ THEOREMS = [
     CS + "cliffordSimAccept_iff",
     CS + "cliffordSimCost_poly",
     CS + "toffoliFree_bqp_classical",
+    # P-uniform classical simulation for Toffoli-free {X, CNOT, H} circuits (CliffordUniform)
+    "PvsBQP.CliffordUniform.heisenbergAccept_iff",
+    "PvsBQP.CliffordUniform.compileClifford_correct",
+    "PvsBQP.CliffordUniform.compileClifford_size_poly",
+    "PvsBQP.CliffordUniform.compileClifford_pUniform",
+    "PvsBQP.CliffordUniform.toffoliFree_in_uniformP",
     "PvsBQP.SparseHadamardAttack.applyQGate_h_comm",
     "PvsBQP.SparseHadamardAttack.elimHCNOTH_spec",
     "PvsBQP.SparseHadamardAttack.stripTrailing_accepts_iff",
