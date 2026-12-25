@@ -46,6 +46,7 @@ IMPORTS = [
     "CliffordUniform",              # P-uniform classical simulation (UniformP) for Toffoli-free {X, CNOT, H} circuits
     "SparseHadamardAttack",         # classical H-reduction compiler, barriers, and sharp open-seam reductions
     "ReduceHUniform",               # polynomial-time TM emitter closing ReduceHPUniformOpen
+    "LogToffoliSimulation",         # Heisenberg Pauli-branching O(log n)-Toffoli simulation + IP lower bound
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -231,6 +232,17 @@ THEOREMS = [
     "PvsBQP.ReduceHUniform.sparseHadamard_of_irreducible_seam",
     "PvsBQP.ReduceHUniform.P_eq_BQP_of_irreducible_seam",
     "PvsBQP.ReduceHUniform.reduced_logHadamard_in_uniformP_direct",
+    # LogToffoliSimulation: exact Heisenberg Pauli-branching simulator + O(log n)-Toffoli poly cost + IP lower bound
+    "PvsBQP.obsExp_conjObsGates",
+    "PvsBQP.logToffoliSimAccept_iff",
+    "PvsBQP.logToffoliSimCost_le",
+    "PvsBQP.logToffoliSimCost_poly",
+    "PvsBQP.logToffoli_bqp_classical",
+    "PvsBQP.toffoliFree_logToffoli",
+    "PvsBQP.irreducibleHadamardCompression_iff_P_eq_BQP",
+    "PvsBQP.P_eq_BQP_of_logToffoliConjecture",
+    "PvsBQP.innerProd_toffoli_lower_bound",
+    "PvsBQP.innerProd_not_logToffoli",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
