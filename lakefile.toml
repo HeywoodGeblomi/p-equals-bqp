@@ -301,3 +301,6 @@ name = "Stage4RMEmitFactoring"
 
 [[lean_lib]]
 name = "Stage4FactoringBridge"
+
+[[lean_lib]]
+name = "CliffordSimulation"
