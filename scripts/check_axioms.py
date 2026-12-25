@@ -44,6 +44,7 @@ IMPORTS = [
     "Stage4FactoringBridge",        # bridges Stage4 factoring stack to Properties.Factoring (UniformBQP PvsBQP.Factoring)
     "CliffordSimulation",           # Gottesman-Knill classical simulation for Toffoli-free {X, CNOT, H} circuits
     "SparseHadamardAttack",         # classical H-reduction compiler, barriers, and sharp open-seam reductions
+    "ReduceHUniform",               # polynomial-time TM emitter closing ReduceHPUniformOpen
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -216,6 +217,13 @@ THEOREMS = [
     "PvsBQP.SparseHadamardAttack.sparseHadamard_of_reduceH_seams",
     "PvsBQP.SparseHadamardAttack.P_eq_BQP_of_reduceH_seams",
     "PvsBQP.SparseHadamardAttack.irreducibleHadamardCompression_of_P_eq_BQP",
+    "PvsBQP.ReduceHUniform.stripTrailing_pUniform",
+    "PvsBQP.ReduceHUniform.slideCancelHOut_pUniform",
+    "PvsBQP.ReduceHUniform.elimHCNOTH_pUniform",
+    "PvsBQP.ReduceHUniform.reduceH_pUniform",
+    "PvsBQP.ReduceHUniform.sparseHadamard_of_irreducible_seam",
+    "PvsBQP.ReduceHUniform.P_eq_BQP_of_irreducible_seam",
+    "PvsBQP.ReduceHUniform.reduced_logHadamard_in_uniformP_direct",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
