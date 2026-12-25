@@ -1,16 +1,17 @@
-# Lightweight CI for HeywoodGeblomi/p-equals-bqp (branches stage4-modexp, stage4-factoring-bridge, main).
+# Lightweight CI for HeywoodGeblomi/p-equals-bqp (branches stage4-modexp, stage4-factoring-bridge, clifford-simulation, main).
 #
-# 1. Builds the key Stage 4 targets (NOT bare `lake build`).
+# 1. Builds the key Stage 4 & CliffordSimulation targets (NOT bare `lake build`).
 #    `defaultTargets` in lakefile.toml lists 55 of the 90+ [[lean_lib]] entries and
-#    omits newer Stage 4 libraries, including Stage4KRun, Stage4PolySize,
+#    omits newer libraries, including Stage4KRun, Stage4PolySize,
 #    Stage4PostProcUnifiedAG, Stage4RMEmitPrimePower, Stage4RMEmitPostProcUnified,
-#    Stage4BaseSelectNA, Stage4WidthSweep, Stage4KitaevDecodeAG, Stage4RecSplitAG, Stage4FactoringFamily, Stage4RMEmitCtrlU, Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit, and Stage4RMEmitFactoring.  A bare `lake build` would therefore
-#    NOT build or check the Stage 4 headline results, so the targets are named
-#    explicitly.  Building these targets pulls in their whole import closure
-#    (the RM emitter chain, the AG post-processing modules, the Kitaev /
-#    base-select chain, and the n-indexed width-sweep wrapper), which covers
-#    every theorem checked in step 2.
-# 2. Axiom check: every key Stage 4 theorem depends only on axioms within
+#    Stage4BaseSelectNA, Stage4WidthSweep, Stage4KitaevDecodeAG, Stage4RecSplitAG,
+#    Stage4FactoringFamily, Stage4RMEmitCtrlU, Stage4RMEmitRoundOracle,
+#    Stage4RMEmitKitaev, Stage4RMEmitRecSplit, Stage4RMEmitFactoring,
+#    Stage4FactoringBridge, and CliffordSimulation.  A bare `lake build` would
+#    therefore NOT build or check those headline results, so the targets are named
+#    explicitly.  Building these targets pulls in their whole import closure, which
+#    covers every theorem checked in step 2.
+# 2. Axiom check: every key theorem depends only on axioms within
 #    {propext, Classical.choice, Quot.sound}  (scripts/check_axioms.py).
 # 3. Zero sorry / admit / native_decide in code across all root *.lean files
 #    (scripts/check_no_sorry.py, pinned stdlib-only scanner).
@@ -26,9 +27,9 @@ name: CI
 
 on:
   push:
-    branches: [stage4-modexp, stage4-factoring-bridge, main]
+    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, main]
   pull_request:
-    branches: [stage4-modexp, stage4-factoring-bridge, main]
+    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, main]
   workflow_dispatch:
 
 permissions:
@@ -68,8 +69,8 @@ jobs:
           lean --version
           lake --version
 
-      - name: Build key Stage 4 targets
-        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge
+      - name: Build key targets
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation
 
       - name: Axiom check
         run: python3 scripts/check_axioms.py
