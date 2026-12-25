@@ -42,6 +42,7 @@ IMPORTS = [
     "Stage4RMEmitRecSplit",         # transitively imports Stage4RecSplitAG, Stage4FactoringFamily
     "Stage4RMEmitFactoring",        # transitively imports Stage4RMEmitRoundOracle, Stage4RMEmitKitaev, Stage4RMEmitRecSplit
     "Stage4FactoringBridge",        # bridges Stage4 factoring stack to Properties.Factoring (UniformBQP PvsBQP.Factoring)
+    "CliffordSimulation",           # Gottesman-Knill classical simulation for Toffoli-free {X, CNOT, H} circuits
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -59,6 +60,7 @@ RK = "PvsBQP.Stage4.RMEmitKitaev."
 RR = "PvsBQP.Stage4.RMEmitRecSplit."
 RF = "PvsBQP.Stage4.RMEmitFactoring."
 FB = "PvsBQP.Stage4.FactoringBridge."
+CS = "PvsBQP."
 
 THEOREMS = [
     PPU + "shorPostProcUnifiedFamily_pUniform",
@@ -191,6 +193,9 @@ THEOREMS = [
     FB + "propFactoringFamily_gates_poly",
     FB + "propFactoringFamily_pUniform",
     FB + "factoring_in_uniform_bqp",
+    CS + "cliffordSimAccept_iff",
+    CS + "cliffordSimCost_poly",
+    CS + "toffoliFree_bqp_classical",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
