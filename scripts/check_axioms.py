@@ -65,6 +65,8 @@ IMPORTS = [
     "CascadeUniform",         # P-uniform cancelCommutingAll, strict separation over normalizeConeCommute, tightened open residual
     "PropPlusCore",           # 4-state Z/X-basis (|0>/|1>/|+>/unknown) propagation & normalizeConePlus
     "PropPlusUniform",        # P-uniform propPlus, strict separation over normalizeConeCascade, tightened open residual
+    "PropZXCore",             # 5-state Z/X-basis (|0>/|1>/|+>/|->/unknown) propagation & normalizeConeZX
+    "PropZXUniform",          # P-uniform propZX, strict separation over normalizeConePlus, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -514,6 +516,46 @@ THEOREMS = [
     "PvsBQP.PropPlusUniform.normalizedConePlusCoreCompression_iff_interleavedInterference",
     "PvsBQP.PropPlusUniform.normalizedConePlusCoreCompression_iff_normalizedConeCascadeCoreCompression",
     "PvsBQP.PropPlusUniform.normalizedConePlusCoreCompression_iff_P_eq_BQP",
+    # 5-state Z/X-basis constant propagation & normalizer (PropZXCore)
+    "PvsBQP.PropZXCore.propZX_gates_le",
+    "PvsBQP.PropZXCore.propZX_evalQGates_sign",
+    "PvsBQP.PropZXCore.propZX_hadamards",
+    "PvsBQP.PropZXCore.propZX_runQuantum_sign",
+    "PvsBQP.PropZXCore.propZX_acceptWeight",
+    "PvsBQP.PropZXCore.propZX_accepts_iff",
+    "PvsBQP.PropZXCore.propZX_decides",
+    "PvsBQP.PropZXCore.reduceZXCascade_gates_le",
+    "PvsBQP.PropZXCore.reduceZXCascade_accepts_iff",
+    "PvsBQP.PropZXCore.reduceZXCascade_decides",
+    "PvsBQP.PropZXCore.normalizeConeZX_gates_le",
+    "PvsBQP.PropZXCore.normalizeConeZX_acceptWeight",
+    "PvsBQP.PropZXCore.normalizeConeZX_accepts_iff",
+    "PvsBQP.PropZXCore.normalizeConeZX_decides",
+    # P-uniform propZX, normalizeConeZX, strict separation & tightened residual (PropZXUniform)
+    "PvsBQP.PropZXUniform.propZXEmitter_spec",
+    "PvsBQP.PropZXUniform.propZX_pUniform",
+    "PvsBQP.PropZXUniform.reduceZXCascade_pUniform",
+    "PvsBQP.PropZXUniform.normalizeConeZX_pUniform",
+    "PvsBQP.PropZXUniform.reduceZXCascade_splitLogToffoli_in_uniformP",
+    "PvsBQP.PropZXUniform.reduceZXCascade_logH_in_uniformP",
+    "PvsBQP.PropZXUniform.normalizeConeZX_splitLogToffoli_in_uniformP",
+    "PvsBQP.PropZXUniform.normalizeConeZX_logH_in_uniformP",
+    "PvsBQP.PropZXUniform.coneZXWitnessFamily_counts",
+    "PvsBQP.PropZXUniform.normalizeConeH_coneZXWitnessFamily",
+    "PvsBQP.PropZXUniform.normalizeConeHT_coneZXWitnessFamily",
+    "PvsBQP.PropZXUniform.normalizeConeBasisHT_coneZXWitnessFamily",
+    "PvsBQP.PropZXUniform.normalizeConeCommute_coneZXWitnessFamily",
+    "PvsBQP.PropZXUniform.normalizeConeCascade_coneZXWitnessFamily",
+    "PvsBQP.PropZXUniform.normalizeConePlus_coneZXWitnessFamily",
+    "PvsBQP.PropZXUniform.normalizeConeZX_coneZXWitnessFamily",
+    "PvsBQP.PropZXUniform.normalizeConeZX_coneZXWitnessFamily_postHToffoli",
+    "PvsBQP.PropZXUniform.normalizeConeZX_coneZXWitnessFamily_hCount",
+    "PvsBQP.PropZXUniform.coneZXWitnessFamily_decides",
+    "PvsBQP.PropZXUniform.coneZXWitnessFamily_pUniform",
+    "PvsBQP.PropZXUniform.coneZXWitnessFamily_strict_separation",
+    "PvsBQP.PropZXUniform.normalizedConeZXCoreCompression_iff_interleavedInterference",
+    "PvsBQP.PropZXUniform.normalizedConeZXCoreCompression_iff_normalizedConePlusCoreCompression",
+    "PvsBQP.PropZXUniform.normalizedConeZXCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
