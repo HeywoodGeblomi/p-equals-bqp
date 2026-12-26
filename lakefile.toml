@@ -397,3 +397,9 @@ name = "TableauToffoliCore"
 
 [[lean_lib]]
 name = "TableauToffoliUniform"
+
+[[lean_lib]]
+name = "StabRankCore"
+
+[[lean_lib]]
+name = "StabRankUniform"
