@@ -51,6 +51,9 @@ IMPORTS = [
     "LogToffoliUniform",            # P-uniform RM emitter closing LogToffoliSimGap (UniformP for O(log n)-Toffoli)
     "InterferenceAttackCore",       # canonical H-prefix split, SplitLogToffoli compiler, strict separation, reduceHT, IP circuit
     "InterferenceAttackUniform",    # refutation of LogToffoliConjecture, SplitLogToffoli in UniformP, exact seam equivalences & Factoring
+    "BitArrayRM",                   # 2-tape bit-array RM extension for polynomial-time circuit transformations
+    "FinalInterferenceAttackCore",  # exact quantum backward light-cone pruning, BPP decomposition, integer Feynman path-sum
+    "FinalInterferenceAttackUniform", # P-uniform cone pruning, strict separation, tightest irreducible residual seams
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -284,6 +287,47 @@ THEOREMS = [
     "PvsBQP.InterferenceAttack.factoring_in_uniformP_of_irreducibleHadamard",
     "PvsBQP.InterferenceAttack.factoring_in_uniformP_of_interleavedInterference",
     "PvsBQP.InterferenceAttack.factoring_in_uniformP_of_splitLogToffoli",
+    # BitArrayRM: 2-tape bit-array RM extension for polynomial-time circuit transformations
+    "PvsBQP.BitArrayRM.arr_polyTime_compose",
+    # FinalInterferenceAttackCore: exact quantum backward light-cone pruning, BPP decomposition, integer Feynman path-sum
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_acceptWeight",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_accepts_iff",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_decides",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_gates_le",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_hCount_le",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_toffoliCount_le",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_postHToffoliCount_le",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeH_gates_le",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeH_accepts_iff",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeH_decides",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeHT_gates_le",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeHT_accepts_iff",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeHT_decides",
+    "PvsBQP.FinalInterferenceAttack.uniformP_subset_uniformBPP",
+    "PvsBQP.FinalInterferenceAttack.uniformBPP_subset_uniformBQP",
+    "PvsBQP.FinalInterferenceAttack.bppCircuit_coinLayer_toffoliCount_zero",
+    "PvsBQP.FinalInterferenceAttack.P_eq_BQP_iff_derand_and_deinterfere",
+    "PvsBQP.FinalInterferenceAttack.evalQGates_amp_eq_feynmanAmp",
+    "PvsBQP.FinalInterferenceAttack.acceptWeight_eq_feynmanAcceptWeight",
+    "PvsBQP.FinalInterferenceAttack.accepts_iff_feynman",
+    "PvsBQP.FinalInterferenceAttack.rejects_iff_feynman",
+    # FinalInterferenceAttackUniform: P-uniform cone pruning, strict separation, tightest irreducible residual seams
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardConeEmitter_spec",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_pUniform",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeH_pUniform",
+    "PvsBQP.FinalInterferenceAttack.coneSplitLogToffoli_in_uniformP",
+    "PvsBQP.FinalInterferenceAttack.coneLogH_in_uniformP",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeH_splitLogToffoli_in_uniformP",
+    "PvsBQP.FinalInterferenceAttack.normalizeConeH_logH_in_uniformP",
+    "PvsBQP.FinalInterferenceAttack.coneWitnessFamily_counts",
+    "PvsBQP.FinalInterferenceAttack.pruneBackwardCone_coneWitnessFamily",
+    "PvsBQP.FinalInterferenceAttack.coneWitnessFamily_decides",
+    "PvsBQP.FinalInterferenceAttack.coneWitnessFamily_pUniform",
+    "PvsBQP.FinalInterferenceAttack.coneWitnessFamily_strict_separation",
+    "PvsBQP.FinalInterferenceAttack.interleavedInterference_iff_derand_and_deinterfere",
+    "PvsBQP.FinalInterferenceAttack.normalizedConeHCoreCompression_iff_interleavedInterference",
+    "PvsBQP.FinalInterferenceAttack.normalizedConeHCoreCompression_iff_P_eq_BQP",
+    "PvsBQP.FinalInterferenceAttack.feynmanPathSumGap_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
