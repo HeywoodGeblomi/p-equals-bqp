@@ -59,6 +59,8 @@ IMPORTS = [
     "NormalizeConeHTUniform", # P-uniform cone pruning, strict separation, tightest irreducible residual seams
     "PropBasisCore",          # exact forward known-basis (|0>/|1>) propagation & normalizeConeBasisHT
     "PropBasisUniform",       # P-uniform propBasis, strict separation over normalizeConeHT, tightened open residual
+    "CommuteCancelCore",      # exact non-adjacent commuting self-inverse cancellation & normalizeConeCommute
+    "CommuteCancelUniform",   # P-uniform cancelCommuting, strict separation over normalizeConeBasisHT, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -394,6 +396,43 @@ THEOREMS = [
     "PvsBQP.PropBasisUniform.normalizedConeBasisHTCoreCompression_iff_interleavedInterference",
     "PvsBQP.PropBasisUniform.normalizedConeBasisHTCoreCompression_iff_normalizedConeHTCoreCompression",
     "PvsBQP.PropBasisUniform.normalizedConeBasisHTCoreCompression_iff_P_eq_BQP",
+    # Non-adjacent commuting self-inverse cancellation (CommuteCancelCore)
+    "PvsBQP.CommuteCancelCore.gatesCommute_symm",
+    "PvsBQP.CommuteCancelCore.applyQGate_commute",
+    "PvsBQP.CommuteCancelCore.cancelCommuting_gates_le",
+    "PvsBQP.CommuteCancelCore.cancelCommuting_evalQGates",
+    "PvsBQP.CommuteCancelCore.cancelCommuting_runQuantum",
+    "PvsBQP.CommuteCancelCore.cancelCommuting_acceptWeight",
+    "PvsBQP.CommuteCancelCore.cancelCommuting_accepts_iff",
+    "PvsBQP.CommuteCancelCore.cancelCommuting_decides",
+    "PvsBQP.CommuteCancelCore.reduceCommuteBasisHT_gates_le",
+    "PvsBQP.CommuteCancelCore.reduceCommuteBasisHT_accepts_iff",
+    "PvsBQP.CommuteCancelCore.reduceCommuteBasisHT_decides",
+    "PvsBQP.CommuteCancelCore.normalizeConeCommute_gates_le",
+    "PvsBQP.CommuteCancelCore.normalizeConeCommute_acceptWeight",
+    "PvsBQP.CommuteCancelCore.normalizeConeCommute_accepts_iff",
+    "PvsBQP.CommuteCancelCore.normalizeConeCommute_decides",
+    # P-uniform cancelCommuting, strict separation & tightened residual (CommuteCancelUniform)
+    "PvsBQP.CommuteCancelUniform.cancelCommuting_eq_filterByIdx",
+    "PvsBQP.CommuteCancelUniform.cancelCommuting_pUniform",
+    "PvsBQP.CommuteCancelUniform.reduceCommuteBasisHT_pUniform",
+    "PvsBQP.CommuteCancelUniform.normalizeConeCommute_pUniform",
+    "PvsBQP.CommuteCancelUniform.reduceCommuteBasisHT_splitLogToffoli_in_uniformP",
+    "PvsBQP.CommuteCancelUniform.reduceCommuteBasisHT_logH_in_uniformP",
+    "PvsBQP.CommuteCancelUniform.normalizeConeCommute_splitLogToffoli_in_uniformP",
+    "PvsBQP.CommuteCancelUniform.normalizeConeCommute_logH_in_uniformP",
+    "PvsBQP.CommuteCancelUniform.propBasis_coneCommuteWitnessFamily",
+    "PvsBQP.CommuteCancelUniform.normalizeConeH_coneCommuteWitnessFamily_succ",
+    "PvsBQP.CommuteCancelUniform.normalizeConeHT_coneCommuteWitnessFamily_succ",
+    "PvsBQP.CommuteCancelUniform.normalizeConeBasisHT_coneCommuteWitnessFamily_succ",
+    "PvsBQP.CommuteCancelUniform.cancelCommuting_coneCommuteWitnessFamily_toffoliZero",
+    "PvsBQP.CommuteCancelUniform.normalizeConeCommute_coneCommuteWitnessFamily_postHToffoli",
+    "PvsBQP.CommuteCancelUniform.coneCommuteWitnessFamily_decides",
+    "PvsBQP.CommuteCancelUniform.coneCommuteWitnessFamily_pUniform",
+    "PvsBQP.CommuteCancelUniform.coneCommuteWitnessFamily_strict_separation",
+    "PvsBQP.CommuteCancelUniform.normalizedConeCommuteCoreCompression_iff_interleavedInterference",
+    "PvsBQP.CommuteCancelUniform.normalizedConeCommuteCoreCompression_iff_normalizedConeBasisHTCoreCompression",
+    "PvsBQP.CommuteCancelUniform.normalizedConeCommuteCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
