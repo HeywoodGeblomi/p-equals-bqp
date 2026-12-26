@@ -61,6 +61,8 @@ IMPORTS = [
     "PropBasisUniform",       # P-uniform propBasis, strict separation over normalizeConeHT, tightened open residual
     "CommuteCancelCore",      # exact non-adjacent commuting self-inverse cancellation & normalizeConeCommute
     "CommuteCancelUniform",   # P-uniform cancelCommuting, strict separation over normalizeConeBasisHT, tightened open residual
+    "CascadeCore",            # full-gate commuting self-inverse cancellation (incl. H) & normalizeConeCascade
+    "CascadeUniform",         # P-uniform cancelCommutingAll, strict separation over normalizeConeCommute, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -433,6 +435,44 @@ THEOREMS = [
     "PvsBQP.CommuteCancelUniform.normalizedConeCommuteCoreCompression_iff_interleavedInterference",
     "PvsBQP.CommuteCancelUniform.normalizedConeCommuteCoreCompression_iff_normalizedConeBasisHTCoreCompression",
     "PvsBQP.CommuteCancelUniform.normalizedConeCommuteCoreCompression_iff_P_eq_BQP",
+    # Full-gate commuting cancellation & cascaded normalizer (CascadeCore)
+    "PvsBQP.CascadeCore.applyQGate_selfInvAll_amp",
+    "PvsBQP.CascadeCore.cancelCommutingAll_gates_le",
+    "PvsBQP.CascadeCore.cancelCommutingAllGates_spec",
+    "PvsBQP.CascadeCore.cancelCommutingAll_acceptWeight",
+    "PvsBQP.CascadeCore.cancelCommutingAll_accepts_iff",
+    "PvsBQP.CascadeCore.cancelCommutingAll_decides",
+    "PvsBQP.CascadeCore.reduceCascade_gates_le",
+    "PvsBQP.CascadeCore.reduceCascade_accepts_iff",
+    "PvsBQP.CascadeCore.reduceCascade_decides",
+    "PvsBQP.CascadeCore.normalizeConeCascade_gates_le",
+    "PvsBQP.CascadeCore.normalizeConeCascade_acceptWeight",
+    "PvsBQP.CascadeCore.normalizeConeCascade_accepts_iff",
+    "PvsBQP.CascadeCore.normalizeConeCascade_decides",
+    # P-uniform cancelCommutingAll, strict separation & tightened residual (CascadeUniform)
+    "PvsBQP.CascadeUniform.cancelCommutingAll_eq_filterByIdx",
+    "PvsBQP.CascadeUniform.cancelCommutingAll_pUniform",
+    "PvsBQP.CascadeUniform.reduceCascade_pUniform",
+    "PvsBQP.CascadeUniform.normalizeConeCascade_pUniform",
+    "PvsBQP.CascadeUniform.reduceCascade_splitLogToffoli_in_uniformP",
+    "PvsBQP.CascadeUniform.reduceCascade_logH_in_uniformP",
+    "PvsBQP.CascadeUniform.normalizeConeCascade_splitLogToffoli_in_uniformP",
+    "PvsBQP.CascadeUniform.normalizeConeCascade_logH_in_uniformP",
+    "PvsBQP.CascadeUniform.propBasis_coneCascadeWitnessFamily",
+    "PvsBQP.CascadeUniform.normalizeConeH_coneCascadeWitnessFamily_succ",
+    "PvsBQP.CascadeUniform.normalizeConeHT_coneCascadeWitnessFamily_succ",
+    "PvsBQP.CascadeUniform.normalizeConeBasisHT_coneCascadeWitnessFamily_succ",
+    "PvsBQP.CascadeUniform.normalizeConeCommute_coneCascadeWitnessFamily_succ",
+    "PvsBQP.CascadeUniform.cancelCommutingAll_coneCascadeWitnessFamily",
+    "PvsBQP.CascadeUniform.normalizeConeCascade_coneCascadeWitnessFamily",
+    "PvsBQP.CascadeUniform.normalizeConeCascade_coneCascadeWitnessFamily_postHToffoli",
+    "PvsBQP.CascadeUniform.normalizeConeCascade_coneCascadeWitnessFamily_hCount",
+    "PvsBQP.CascadeUniform.coneCascadeWitnessFamily_decides",
+    "PvsBQP.CascadeUniform.coneCascadeWitnessFamily_pUniform",
+    "PvsBQP.CascadeUniform.coneCascadeWitnessFamily_strict_separation",
+    "PvsBQP.CascadeUniform.normalizedConeCascadeCoreCompression_iff_interleavedInterference",
+    "PvsBQP.CascadeUniform.normalizedConeCascadeCoreCompression_iff_normalizedConeCommuteCoreCompression",
+    "PvsBQP.CascadeUniform.normalizedConeCascadeCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
