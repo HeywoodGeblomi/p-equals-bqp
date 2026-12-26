@@ -367,3 +367,9 @@ name = "PropBasisCore"
 
 [[lean_lib]]
 name = "PropBasisUniform"
+
+[[lean_lib]]
+name = "CommuteCancelCore"
+
+[[lean_lib]]
+name = "CommuteCancelUniform"
