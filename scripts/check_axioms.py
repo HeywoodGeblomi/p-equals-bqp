@@ -47,6 +47,8 @@ IMPORTS = [
     "SparseHadamardAttack",         # classical H-reduction compiler, barriers, and sharp open-seam reductions
     "ReduceHUniform",               # polynomial-time TM emitter closing ReduceHPUniformOpen
     "LogToffoliSimulation",         # Heisenberg Pauli-branching O(log n)-Toffoli simulation + IP lower bound
+    "LogToffoliUniformCore",        # oblivious compileLogToffoli circuit + correctness + polynomial size bounds
+    "LogToffoliUniform",            # P-uniform RM emitter closing LogToffoliSimGap (UniformP for O(log n)-Toffoli)
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -243,6 +245,14 @@ THEOREMS = [
     "PvsBQP.P_eq_BQP_of_logToffoliConjecture",
     "PvsBQP.innerProd_toffoli_lower_bound",
     "PvsBQP.innerProd_not_logToffoli",
+    # LogToffoliUniform: P-uniform classical simulation (UniformP) for O(log n)-Toffoli circuits
+    "PvsBQP.LogToffoliUniform.compileLogToffoli_correct",
+    "PvsBQP.LogToffoliUniform.compileLogToffoli_size_poly",
+    "PvsBQP.LogToffoliUniform.ltEmitter_spec",
+    "PvsBQP.LogToffoliUniform.compileLogToffoli_pUniform",
+    "PvsBQP.LogToffoliUniform.logToffoli_in_uniformP",
+    "PvsBQP.LogToffoliUniform.logToffoliSimGap_closed",
+    "PvsBQP.LogToffoliUniform.P_eq_BQP_of_logToffoliConjecture_direct",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
