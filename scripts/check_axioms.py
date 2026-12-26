@@ -69,6 +69,8 @@ IMPORTS = [
     "PropZXUniform",          # P-uniform propZX, strict separation over normalizeConePlus, tightened open residual
     "TableauToffoliCore",     # live stabilizer-tableau-guided Toffoli elimination & normalizeConeTableau
     "TableauToffoliUniform",  # P-uniform tableauElim, Bell-pair strict separation over normalizeConeZX, tightened open residual
+    "StabRankCore",           # exact stabilizer-rank / sum-of-Cliffords Toffoli decomposition & Z-orthogonal splitting
+    "StabRankUniform",        # P-uniform compileStabSplit, strict separation over normalizeConeTableau, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -603,6 +605,54 @@ THEOREMS = [
     "PvsBQP.TableauToffoliUniform.normalizedConeTableauCoreCompression_iff_interleavedInterference",
     "PvsBQP.TableauToffoliUniform.normalizedConeTableauCoreCompression_iff_normalizedConeZXCoreCompression",
     "PvsBQP.TableauToffoliUniform.normalizedConeTableauCoreCompression_iff_P_eq_BQP",
+    # Stabilizer-rank / sum-of-Cliffords Toffoli decomposition & Z-orthogonal splitting (StabRankCore)
+    "PvsBQP.StabRankCore.applyQGate_toffoli_eq_add_projZ",
+    "PvsBQP.StabRankCore.pauliExp_projZ",
+    "PvsBQP.StabRankCore.acceptWeight_sumQStates",
+    "PvsBQP.StabRankCore.acceptWeight_sumQStates_of_disjoint",
+    "PvsBQP.StabRankCore.stabRankDecomp_length_le",
+    "PvsBQP.StabRankCore.two_pow_lt_four_pow",
+    "PvsBQP.StabRankCore.stepBranch_toffoli_zeroSplit",
+    "PvsBQP.StabRankCore.stabRankDecomp_toffoliFree",
+    "PvsBQP.StabRankCore.stabRankDecomp_eval_sum",
+    "PvsBQP.StabRankCore.condBranches_length",
+    "PvsBQP.StabRankCore.evalQGates_condGatesOn_split",
+    "PvsBQP.StabRankCore.condCircuitOn_acceptWeight",
+    "PvsBQP.StabRankCore.condCircuitOn_hadamards",
+    "PvsBQP.StabRankCore.clifford_two_acceptWeight_eq",
+    "PvsBQP.StabRankCore.condBranches_acceptWeight_and_hCount",
+    "PvsBQP.StabRankCore.stabSplitSimExp_accept_reject",
+    # P-uniform compileStabSplit, strict separation over normalizeConeTableau & tightened residual (StabRankUniform)
+    "PvsBQP.StabRankUniform.safeSplitWires_nodup",
+    "PvsBQP.StabRankUniform.safeSplitWires_safe",
+    "PvsBQP.StabRankUniform.condFwdGates_reverse_eq_condRevGates",
+    "PvsBQP.StabRankUniform.branchFwdGates_mem_condGatesBranches",
+    "PvsBQP.StabRankUniform.compileStabSplit_eval",
+    "PvsBQP.StabRankUniform.compileStabSplit_correct",
+    "PvsBQP.StabRankUniform.compileStabSplit_size_poly",
+    "PvsBQP.StabRankUniform.srEmitter_spec",
+    "PvsBQP.StabRankUniform.compileStabSplit_pUniform",
+    "PvsBQP.StabRankUniform.logStabSplit_in_uniformP",
+    "PvsBQP.StabRankUniform.normalizeConeTableau_logStabSplit_in_uniformP",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_counts",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_anc_poly",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_gates_poly",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_decides",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_stabRank_eq_two",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_logStabSplit",
+    "PvsBQP.StabRankUniform.normalizeConeH_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.normalizeConeHT_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.normalizeConeBasisHT_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.normalizeConeCommute_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.normalizeConeCascade_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.normalizeConePlus_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.normalizeConeZX_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.normalizeConeTableau_stabRankWitnessFamily",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_pUniform",
+    "PvsBQP.StabRankUniform.stabRankWitnessFamily_strict_separation",
+    "PvsBQP.StabRankUniform.stabRankCoreCompression_iff_normalizedConeTableauCoreCompression",
+    "PvsBQP.StabRankUniform.stabRankCoreCompression_iff_interleavedInterference",
+    "PvsBQP.StabRankUniform.stabRankCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
