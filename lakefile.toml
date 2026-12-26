@@ -373,3 +373,9 @@ name = "CommuteCancelCore"
 
 [[lean_lib]]
 name = "CommuteCancelUniform"
+
+[[lean_lib]]
+name = "CascadeCore"
+
+[[lean_lib]]
+name = "CascadeUniform"
