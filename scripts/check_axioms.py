@@ -57,6 +57,8 @@ IMPORTS = [
     "ElimZeroCtrlUniform",
     "CancelAdjTUniform",
     "NormalizeConeHTUniform", # P-uniform cone pruning, strict separation, tightest irreducible residual seams
+    "PropBasisCore",          # exact forward known-basis (|0>/|1>) propagation & normalizeConeBasisHT
+    "PropBasisUniform",       # P-uniform propBasis, strict separation over normalizeConeHT, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -359,6 +361,39 @@ THEOREMS = [
     "PvsBQP.NormalizeConeHTUniform.logCoinBPP_in_uniformP",
     "PvsBQP.NormalizeConeHTUniform.flipOutput_pUniform",
     "PvsBQP.NormalizeConeHTUniform.uniformBPP_closed_under_complement",
+    # PropBasisCore
+    "PvsBQP.PropBasisCore.propBasis_gates_le",
+    "PvsBQP.PropBasisCore.propBasis_evalQGates",
+    "PvsBQP.PropBasisCore.propBasis_runQuantum",
+    "PvsBQP.PropBasisCore.propBasis_acceptWeight",
+    "PvsBQP.PropBasisCore.propBasis_accepts_iff",
+    "PvsBQP.PropBasisCore.propBasis_decides",
+    "PvsBQP.PropBasisCore.reduceBasisHT_gates_le",
+    "PvsBQP.PropBasisCore.reduceBasisHT_accepts_iff",
+    "PvsBQP.PropBasisCore.reduceBasisHT_decides",
+    "PvsBQP.PropBasisCore.normalizeConeBasisHT_gates_le",
+    "PvsBQP.PropBasisCore.normalizeConeBasisHT_acceptWeight",
+    "PvsBQP.PropBasisCore.normalizeConeBasisHT_accepts_iff",
+    "PvsBQP.PropBasisCore.normalizeConeBasisHT_decides",
+    # PropBasisUniform
+    "PvsBQP.PropBasisUniform.propBasis_pUniform",
+    "PvsBQP.PropBasisUniform.reduceBasisHT_pUniform",
+    "PvsBQP.PropBasisUniform.normalizeConeBasisHT_pUniform",
+    "PvsBQP.PropBasisUniform.reduceBasisHT_splitLogToffoli_in_uniformP",
+    "PvsBQP.PropBasisUniform.reduceBasisHT_logH_in_uniformP",
+    "PvsBQP.PropBasisUniform.normalizeConeBasisHT_splitLogToffoli_in_uniformP",
+    "PvsBQP.PropBasisUniform.normalizeConeBasisHT_logH_in_uniformP",
+    "PvsBQP.PropBasisUniform.coneBasisWitnessFamily_counts",
+    "PvsBQP.PropBasisUniform.normalizeConeH_coneBasisWitnessFamily_succ",
+    "PvsBQP.PropBasisUniform.normalizeConeHT_coneBasisWitnessFamily_succ",
+    "PvsBQP.PropBasisUniform.propBasis_coneBasisWitnessFamily",
+    "PvsBQP.PropBasisUniform.normalizeConeBasisHT_coneBasisWitnessFamily_postHToffoli",
+    "PvsBQP.PropBasisUniform.coneBasisWitnessFamily_decides",
+    "PvsBQP.PropBasisUniform.coneBasisWitnessFamily_pUniform",
+    "PvsBQP.PropBasisUniform.coneBasisWitnessFamily_strict_separation",
+    "PvsBQP.PropBasisUniform.normalizedConeBasisHTCoreCompression_iff_interleavedInterference",
+    "PvsBQP.PropBasisUniform.normalizedConeBasisHTCoreCompression_iff_normalizedConeHTCoreCompression",
+    "PvsBQP.PropBasisUniform.normalizedConeBasisHTCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
