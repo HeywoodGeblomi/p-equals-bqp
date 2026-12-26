@@ -379,3 +379,9 @@ name = "CascadeCore"
 
 [[lean_lib]]
 name = "CascadeUniform"
+
+[[lean_lib]]
+name = "PropPlusCore"
+
+[[lean_lib]]
+name = "PropPlusUniform"
