@@ -63,6 +63,8 @@ IMPORTS = [
     "CommuteCancelUniform",   # P-uniform cancelCommuting, strict separation over normalizeConeBasisHT, tightened open residual
     "CascadeCore",            # full-gate commuting self-inverse cancellation (incl. H) & normalizeConeCascade
     "CascadeUniform",         # P-uniform cancelCommutingAll, strict separation over normalizeConeCommute, tightened open residual
+    "PropPlusCore",           # 4-state Z/X-basis (|0>/|1>/|+>/unknown) propagation & normalizeConePlus
+    "PropPlusUniform",        # P-uniform propPlus, strict separation over normalizeConeCascade, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -473,6 +475,45 @@ THEOREMS = [
     "PvsBQP.CascadeUniform.normalizedConeCascadeCoreCompression_iff_interleavedInterference",
     "PvsBQP.CascadeUniform.normalizedConeCascadeCoreCompression_iff_normalizedConeCommuteCoreCompression",
     "PvsBQP.CascadeUniform.normalizedConeCascadeCoreCompression_iff_P_eq_BQP",
+    # 4-state Z/X-basis constant propagation & normalizer (PropPlusCore)
+    "PvsBQP.PropPlusCore.propPlus_gates_le",
+    "PvsBQP.PropPlusCore.propPlus_evalQGates",
+    "PvsBQP.PropPlusCore.propPlus_hadamards",
+    "PvsBQP.PropPlusCore.propPlus_runQuantum",
+    "PvsBQP.PropPlusCore.propPlus_acceptWeight",
+    "PvsBQP.PropPlusCore.propPlus_accepts_iff",
+    "PvsBQP.PropPlusCore.propPlus_decides",
+    "PvsBQP.PropPlusCore.reducePlusCascade_gates_le",
+    "PvsBQP.PropPlusCore.reducePlusCascade_accepts_iff",
+    "PvsBQP.PropPlusCore.reducePlusCascade_decides",
+    "PvsBQP.PropPlusCore.normalizeConePlus_gates_le",
+    "PvsBQP.PropPlusCore.normalizeConePlus_acceptWeight",
+    "PvsBQP.PropPlusCore.normalizeConePlus_accepts_iff",
+    "PvsBQP.PropPlusCore.normalizeConePlus_decides",
+    # P-uniform propPlus, normalizeConePlus, strict separation & tightened residual (PropPlusUniform)
+    "PvsBQP.PropPlusUniform.propPlusEmitter_spec",
+    "PvsBQP.PropPlusUniform.propPlus_pUniform",
+    "PvsBQP.PropPlusUniform.reducePlusCascade_pUniform",
+    "PvsBQP.PropPlusUniform.normalizeConePlus_pUniform",
+    "PvsBQP.PropPlusUniform.reducePlusCascade_splitLogToffoli_in_uniformP",
+    "PvsBQP.PropPlusUniform.reducePlusCascade_logH_in_uniformP",
+    "PvsBQP.PropPlusUniform.normalizeConePlus_splitLogToffoli_in_uniformP",
+    "PvsBQP.PropPlusUniform.normalizeConePlus_logH_in_uniformP",
+    "PvsBQP.PropPlusUniform.conePlusWitnessFamily_counts",
+    "PvsBQP.PropPlusUniform.normalizeConeH_conePlusWitnessFamily",
+    "PvsBQP.PropPlusUniform.normalizeConeHT_conePlusWitnessFamily",
+    "PvsBQP.PropPlusUniform.normalizeConeBasisHT_conePlusWitnessFamily",
+    "PvsBQP.PropPlusUniform.normalizeConeCommute_conePlusWitnessFamily",
+    "PvsBQP.PropPlusUniform.normalizeConeCascade_conePlusWitnessFamily",
+    "PvsBQP.PropPlusUniform.normalizeConePlus_conePlusWitnessFamily",
+    "PvsBQP.PropPlusUniform.normalizeConePlus_conePlusWitnessFamily_postHToffoli",
+    "PvsBQP.PropPlusUniform.normalizeConePlus_conePlusWitnessFamily_hCount",
+    "PvsBQP.PropPlusUniform.conePlusWitnessFamily_decides",
+    "PvsBQP.PropPlusUniform.conePlusWitnessFamily_pUniform",
+    "PvsBQP.PropPlusUniform.conePlusWitnessFamily_strict_separation",
+    "PvsBQP.PropPlusUniform.normalizedConePlusCoreCompression_iff_interleavedInterference",
+    "PvsBQP.PropPlusUniform.normalizedConePlusCoreCompression_iff_normalizedConeCascadeCoreCompression",
+    "PvsBQP.PropPlusUniform.normalizedConePlusCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
