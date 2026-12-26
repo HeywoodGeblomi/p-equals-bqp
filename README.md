@@ -1,8 +1,14 @@
 # p-equals-bqp
 
-Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion (including concrete P-uniformity) and of Shor's factoring algorithm, culminating in an unconditional proof that the decision version of factoring is in P-uniform `BQP` (`factoringInUniformBQP : FactoringInUniformBQPOpen`). It also states the open question `P_eq_BQP_uniform` formally. The development has zero external dependencies and zero `sorry`, and uses only the standard axioms `{propext, Classical.choice, Quot.sound}`.
+Self-contained Lean 4 formalization built around two verified pillars:
 
-**No `P = BQP` claim is made.** `P_eq_BQP_uniform` remains open.
+(a) **`P ⊆ BQP` and uniform Shor factoring.** The `P ⊆ BQP` inclusion (including concrete P-uniformity) and Shor's factoring algorithm, culminating in an unconditional proof that the decision version of factoring is in P-uniform `BQP` (`factoringInUniformBQP : FactoringInUniformBQPOpen`, bridged to the `Properties.lean` encoding as `factoring_in_uniform_bqp : UniformBQP PvsBQP.Factoring`).
+
+(b) **A verified P-uniform quantum circuit optimizer and classical-simulability frontier.** Gottesman–Knill stabilizer simulation of Toffoli-free circuits (`CliffordUniform.toffoliFree_in_uniformP`), bounded-Toffoli simulation (`LogToffoliUniform.logToffoli_in_uniformP`), bounded-Hadamard simulation (`LogHUniform`), and verified P-uniform circuit-reduction passes through the 5-state Z/X-basis slice `PropZXUniform`. See [Verified Classical-Simulability Frontier & Uniform Circuit Reductions](#verified-classical-simulability-frontier--uniform-circuit-reductions).
+
+It also states the open question `P_eq_BQP_uniform` formally. The development has zero external dependencies and zero `sorry`, and uses only the standard axioms `{propext, Classical.choice, Quot.sound}`.
+
+**No `P = BQP` claim is made.** `P_eq_BQP_uniform` remains explicitly **Open**.
 
 ## Status at a Glance
 
@@ -21,6 +27,20 @@ Self-contained Lean 4 formalization of the `P ⊆ BQP` inclusion (including conc
 | `factoringInUniformBQP : FactoringInUniformBQPOpen` | `Stage4RMEmitFactoring.lean` | Proved |
 | `factoring_in_uniform_bqp : UniformBQP PvsBQP.Factoring` | `Stage4FactoringBridge.lean` | Proved |
 | `LogHUniform.sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform` | `LogHUniform.lean` | Proved (unconditional) |
+| `LogHUniform.hfree_puniform_bqp_in_uniformP` (P-uniform Hadamard-free families decide languages in `UniformP`) | `LogHUniform.lean` | Proved |
+| `CliffordUniform.toffoliFree_in_uniformP` (Gottesman–Knill: P-uniform Toffoli-free families) | `CliffordUniform.lean` | Proved |
+| `LogToffoliUniform.logToffoli_in_uniformP` (P-uniform `O(log n)`-Toffoli families, any Hadamard count) | `LogToffoliUniform.lean` | Proved |
+| `InterferenceAttack.splitLogToffoli_in_uniformP` (P-uniform families with `O(log n)` Toffolis after the first Hadamard) | `InterferenceAttackUniform.lean` | Proved |
+| `InterferenceAttack.not_logToffoliConjecture : ¬ LogToffoliConjecture` | `InterferenceAttackUniform.lean` | Proved (refutation) |
+| `ReduceHUniform.reduceH_pUniform`, `ReduceHUniform.reduced_logHadamard_in_uniformP_direct` | `ReduceHUniform.lean` | Proved |
+| `FinalInterferenceAttack.normalizeConeH_pUniform` (backward light-cone pruning + `reduceH`) | `FinalInterferenceAttackUniform.lean` | Proved |
+| `NormalizeConeHTUniform.normalizeConeHT_pUniform` | `NormalizeConeHTUniform.lean` | Proved |
+| `PropBasisUniform.normalizeConeBasisHT_pUniform` (known-basis `|0⟩`/`|1⟩` propagation) | `PropBasisUniform.lean` | Proved |
+| `CommuteCancelUniform.normalizeConeCommute_pUniform` (commuting cancellation) | `CommuteCancelUniform.lean` | Proved |
+| `CascadeUniform.normalizeConeCascade_pUniform` (cascaded commuting cancellation) | `CascadeUniform.lean` | Proved |
+| `PropPlusUniform.normalizeConePlus_pUniform` (4-state `|0⟩`/`|1⟩`/`|+⟩` propagation) | `PropPlusUniform.lean` | Proved |
+| `PropZXUniform.normalizeConeZX_pUniform` (5-state `|0⟩`/`|1⟩`/`|+⟩`/`|-⟩` propagation) | `PropZXUniform.lean` | Proved |
+| `PropZXUniform.normalizedConeZXCoreCompression_iff_P_eq_BQP : NormalizedConeZXCoreCompressionOpen ↔ P_eq_BQP_uniform` | `PropZXUniform.lean` | Proved (equivalence; the residual is open) |
 | `P_eq_BQP_uniform` (`UniformP = UniformBQP`) | `Properties.lean` | **Open** |
 | `SparseHadamardConjecture` (equivalent to `P_eq_BQP_uniform`) | `SparseHadamard.lean` | **Open** |
 | `ForrelationClassicalSimulationHard`, `ForrelationNoPolySizeSimulation` | `Forrelation.lean` | **Open** (statement drafts, nothing proved) |
@@ -40,18 +60,64 @@ Here `FactoringInUniformBQPOpen` is defined as `BQP Uniformity.pUniform Factorin
 Toolchain: `leanprover/lean4:v4.35.0` (`lean-toolchain`). From the repository root, run the same three commands that CI runs:
 
 ```bash
-lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge
+lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation SparseHadamardAttack ReduceHUniform CliffordUniform LogToffoliSimulation LogToffoliUniformCore LogToffoliUniform InterferenceAttackCore InterferenceAttackUniform BitArrayRM FinalInterferenceAttackCore FinalInterferenceAttackUniform ElimZeroCtrlUniform CancelAdjTUniform NormalizeConeHTUniform PropBasisCore PropBasisUniform CommuteCancelCore CommuteCancelUniform CascadeCore CascadeUniform PropPlusCore PropPlusUniform PropZXCore PropZXUniform
 python3 scripts/check_axioms.py
 python3 scripts/check_no_sorry.py
 ```
 
-* **Build:** the targets are named explicitly. `defaultTargets` in `lakefile.toml` omits newer Stage 4 libraries, including `Stage4RMEmitKitaev`, `Stage4RMEmitRecSplit` and `Stage4RMEmitFactoring`, so a bare `lake build` would not build or check the Stage 4 headline results. The named targets pull in their whole import closure.
-* **Axioms:** `scripts/check_axioms.py` checks that the 130 key Stage 4 theorems it lists depend only on axioms within `{propext, Classical.choice, Quot.sound}`.
-* **No sorry:** `scripts/check_no_sorry.py` checks for zero `sorry` / `admit` / `native_decide` in code across all 100 root `*.lean` files.
+* **Build:** the targets are named explicitly. `defaultTargets` in `lakefile.toml` omits newer libraries, including `Stage4RMEmitKitaev`, `Stage4RMEmitRecSplit`, `Stage4RMEmitFactoring`, `CliffordSimulation`, `CliffordUniform`, `ReduceHUniform` and the later reduction modules through `PropZXUniform`, so a bare `lake build` would not build or check those headline results. The named targets pull in their whole import closure.
+* **Axioms:** `scripts/check_axioms.py` checks that the 448 key theorems it lists (Stage 4 plus the classical-simulation and circuit-reduction modules) depend only on axioms within `{propext, Classical.choice, Quot.sound}`.
+* **No sorry:** `scripts/check_no_sorry.py` checks for zero `sorry` / `admit` / `native_decide` in code across all 130 root `*.lean` files.
 
-The CI workflow (`.github/workflows/ci.yml`) runs on pushes to, and pull requests targeting, the `stage4-modexp`, `stage4-factoring-bridge` and `main` branches, and on `workflow_dispatch`. An earlier green run is [CI #51597768911](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51597768911) on `22b7fc5`, which was merged into `main` as `d248020` via PR #23.
+The CI workflow (`.github/workflows/ci.yml`) runs on pushes to, and pull requests targeting, the `stage4-modexp`, `stage4-factoring-bridge` and `main` branches, and on `workflow_dispatch`. The latest green run on `main` at `56213c5` is [CI #51975903369](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51975903369) (push of PR #40, the `PropZXUniform` slice). The green pull-request run for that same slice is [CI #51975434611](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51975434611) on the PR head `f997f05`. An earlier green run is [CI #51597768911](https://github.com/HeywoodGeblomi/p-equals-bqp/actions/runs/51597768911) on `22b7fc5`, which was merged into `main` as `d248020` via PR #23.
 
 Independent second-kernel re-checks, using `leanchecker` and `nanoda_lib`, are recorded in [SECOND_KERNEL_VERIFICATION_9fdb7e2.md](SECOND_KERNEL_VERIFICATION_9fdb7e2.md) (`factoringInUniformBQP` and `factoringFamily_pUniform` in `Stage4RMEmitFactoring` at `9fdb7e2`) and [SECOND_KERNEL_VERIFICATION_724d2e4.md](SECOND_KERNEL_VERIFICATION_724d2e4.md) (the five `Stage4FactoringBridge` headline theorems, including `factoring_in_uniform_bqp : UniformBQP PvsBQP.Factoring`, at `724d2e4`). At `724d2e4`, `Stage4FactoringBridge` passed `leanchecker` (`--fresh` and `--from-export`) and the unmodified `nanoda_bin` 0.4.19 (single-threaded, with the unused standard-library `sorryAx` declaration skipped rather than rejected).
+
+## Verified Classical-Simulability Frontier & Uniform Circuit Reductions
+
+The second pillar is a verified classical-simulability frontier: classical decision procedures for restricted quantum families, compiled by verified polynomial-time emitters so that the resulting classical families are P-uniform, together with verified P-uniform circuit-reduction ("optimizer") passes that rewrite a circuit while preserving its decision behavior. None of this proves `P = BQP`; the remaining compression statements are proved equivalent to `P_eq_BQP_uniform`, which stays open.
+
+### Classical simulation in `UniformP`
+
+* **Gottesman–Knill / stabilizer simulation** (`CliffordSimulation.lean`, `CliffordUniformCore.lean`, `CliffordUniform.lean`): `cliffordSimAccept` decides every Toffoli-free `{X, CNOT, H}` circuit via a stabilizer tableau (`cliffordSimAccept_iff`), with polynomial cost independent of the Hadamard count (`cliffordSimCost_poly`, `toffoliFree_bqp_classical`). The register-machine emitter `cliffordEmitter` makes the compiled classical family P-uniform, giving
+
+  ```lean
+  theorem toffoliFree_in_uniformP {L : Language} {f : QuantumFamily}
+      (hU : PUniformQuantum f)
+      (hAnc : PolyBounded (fun n => (f n).ancillas))
+      (hGates : PolyBounded (fun n => (f n).gates.length))
+      (hDec : DecidesQuantum f L)
+      (hT : ∀ n, toffoliCount (f n).gates = 0) :
+      UniformP L
+  ```
+
+* **Bounded Toffoli count** (`LogToffoliSimulation.lean`, `LogToffoliUniformCore.lean`, `LogToffoliUniform.lean`): an exact Heisenberg Pauli-branching simulator for the full `{X, CNOT, Toffoli, H}` gate set (`logToffoliSimAccept_iff`) whose cost is polynomial when `toffoliCount ≤ c·log₂ n + d` (`LogToffoli`), for any Hadamard count (`logToffoliSimCost_poly`, `logToffoli_bqp_classical`). With the emitter `ltEmitter`, `LogToffoliUniform.logToffoli_in_uniformP` puts every language decided by a P-uniform polynomial-size `LogToffoli` family in `UniformP`, and `logToffoliSimGap_closed` closes `LogToffoliSimGap`. `InterferenceAttack.not_logToffoliConjecture : ¬ LogToffoliConjecture` is proved, so a raw logarithmic Toffoli bound is not the right statement of the barrier; `InterferenceAttack.splitLogToffoli_in_uniformP` instead covers `SplitLogToffoli` families, those with `O(log n)` Toffolis after the first Hadamard (`postHToffoliCount`).
+
+* **Bounded Hadamard count** (`ClassicalSimulation.lean`, `LogHadamardCompiler.lean`, `LogHUniform.lean`): the exact path-sum compiler `LHC.compile` is emitted in polynomial time on P-uniform polynomial-size log-Hadamard families (`LogHUniform.compile_pUniform`, `LogHUniform.logHCompiler : LogHCompiler`, `LogHUniform.simAcceptTMGap`). Corollaries include `LogHUniform.hfree_puniform_bqp_in_uniformP` and `ReduceHUniform.reduced_logHadamard_in_uniformP_direct` (a family whose `reduceH` normal form is `LogHadamard` decides a language in `UniformP`). `LogHUniform.sparseHadamard_iff_P_eq_BQP : SparseHadamardConjecture ↔ P_eq_BQP_uniform` is unconditional, and `SparseHadamardConjecture` remains open.
+
+### Verified uniform circuit-reduction passes
+
+Each pass below is proved to preserve acceptance (and hence the decided language), not to increase the gate count, and to be P-uniform: a P-uniform polynomial-size family is mapped to a P-uniform polynomial-size family. Each composed normalizer also comes with `UniformP` corollaries for the case where its output is `SplitLogToffoli` or `LogHadamard`, and with an explicit P-uniform witness family that separates it from the earlier passes.
+
+| Pass | Normalizer | P-uniformity theorem | Module |
+|---|---|---|---|
+| Hadamard reduction (`reduceH`) | `reduceH` | `ReduceHUniform.reduceH_pUniform` | `SparseHadamardAttack.lean`, `ReduceHUniform.lean` |
+| Backward light-cone pruning | `pruneBackwardCone`, `normalizeConeH` | `FinalInterferenceAttack.pruneBackwardCone_pUniform`, `FinalInterferenceAttack.normalizeConeH_pUniform` | `FinalInterferenceAttackCore.lean`, `FinalInterferenceAttackUniform.lean` |
+| Dead-ancilla `|0⟩`-control elimination, adjacent self-inverse cancellation, `reduceHT` | `normalizeConeHT` | `ElimZeroCtrlUniform.elimZeroCtrl_pUniform`, `CancelAdjTUniform.cancelAdjT_pUniform`, `NormalizeConeHTUniform.normalizeConeHT_pUniform` | `ElimZeroCtrlUniform.lean`, `CancelAdjTUniform.lean`, `NormalizeConeHTUniform.lean` |
+| Known-basis `|0⟩`/`|1⟩` propagation | `propBasis`, `normalizeConeBasisHT` | `PropBasisUniform.normalizeConeBasisHT_pUniform` | `PropBasisCore.lean`, `PropBasisUniform.lean` |
+| Commuting cancellation | `cancelCommuting`, `normalizeConeCommute` | `CommuteCancelUniform.normalizeConeCommute_pUniform` | `CommuteCancelCore.lean`, `CommuteCancelUniform.lean` |
+| Cascaded commuting cancellation | `cancelCommutingAll`, `normalizeConeCascade` | `CascadeUniform.normalizeConeCascade_pUniform` | `CascadeCore.lean`, `CascadeUniform.lean` |
+| 4-state `|0⟩`/`|1⟩`/`|+⟩` propagation | `propPlus`, `normalizeConePlus` | `PropPlusUniform.normalizeConePlus_pUniform` | `PropPlusCore.lean`, `PropPlusUniform.lean` |
+| 5-state `|0⟩`/`|1⟩`/`|+⟩`/`|-⟩` propagation | `propZX`, `normalizeConeZX` | `PropZXUniform.propZX_pUniform`, `PropZXUniform.normalizeConeZX_pUniform` | `PropZXCore.lean`, `PropZXUniform.lean` |
+
+Headline results at the current end of this chain (`PropZXUniform.lean`):
+
+* `normalizeConeZX_pUniform`: `normalizeConeZX` preserves P-uniformity on polynomial-size families.
+* `normalizeConeZX_splitLogToffoli_in_uniformP` and `normalizeConeZX_logH_in_uniformP`: if the `normalizeConeZX` normal form of a P-uniform polynomial-size deciding family is `SplitLogToffoli` or `LogHadamard`, the decided language is in `UniformP`.
+* `coneZXWitnessFamily_strict_separation`: a P-uniform polynomial-size witness family that is not `LogHadamard`, `LogToffoli` or `SplitLogToffoli`, and stays outside those bounds after `normalizeConeH`, `normalizeConeHT`, `normalizeConeBasisHT`, `normalizeConeCommute`, `normalizeConeCascade` and `normalizeConePlus`, yet becomes both `SplitLogToffoli` and `LogHadamard` under `normalizeConeZX`, and whose language is in `UniformP`.
+* `normalizedConeZXCoreCompression_iff_P_eq_BQP : NormalizedConeZXCoreCompressionOpen ↔ P_eq_BQP_uniform`.
+
+**Scope and the remaining barrier.** The propagation passes (`propBasis`, `propPlus`, `propZX`) track a single local basis state per wire and reset a wire to `unknown` when that local information is lost. They are verified optimizer passes, but they do not by themselves cross the barrier of interleaved Hadamard–Toffoli–Hadamard interference: after `normalizeConeZX`, the residual `NormalizedConeZXCoreCompressionOpen` is still exactly equivalent to `P_eq_BQP_uniform`, as is `InterleavedInterferenceCompressionOpen` (`InterferenceAttack.interleavedInterferenceCompression_iff_P_eq_BQP`). `FinalInterferenceAttackCore.P_eq_BQP_iff_derand_and_deinterfere` splits the same open question into a derandomization part and a deinterference part. The next frontier step is live stabilizer-tableau-guided Toffoli elimination, which tracks global stabilizer structure rather than one local state per wire; it is not part of `main` at `56213c5`.
 
 ## Stage 4 — Uniform Factoring (`FactoringInUniformBQPOpen` Proved)
 
