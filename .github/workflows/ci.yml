@@ -1,17 +1,12 @@
-# Lightweight CI for HeywoodGeblomi/p-equals-bqp (branches stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, main).
+# Lightweight CI for HeywoodGeblomi/p-equals-bqp (branches stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, interference-attack, main).
 #
-# 1. Builds the key Stage 4, CliffordSimulation, SparseHadamardAttack, ReduceHUniform, & CliffordUniform targets (NOT bare `lake build`).
-#    `defaultTargets` in lakefile.toml lists 55 of the 90+ [[lean_lib]] entries and
-#    omits newer libraries, including Stage4KRun, Stage4PolySize,
-#    Stage4PostProcUnifiedAG, Stage4RMEmitPrimePower, Stage4RMEmitPostProcUnified,
-#    Stage4BaseSelectNA, Stage4WidthSweep, Stage4KitaevDecodeAG, Stage4RecSplitAG,
-#    Stage4FactoringFamily, Stage4RMEmitCtrlU, Stage4RMEmitRoundOracle,
-#    Stage4RMEmitKitaev, Stage4RMEmitRecSplit, Stage4RMEmitFactoring,
-#    Stage4FactoringBridge, CliffordSimulation, SparseHadamardAttack,
-#    ReduceHUniform, and CliffordUniform.  A bare `lake build` would therefore
-#    NOT build or check those headline results, so the targets are named
-#    explicitly.  Building these targets pulls in their whole import closure,
-#    which covers every theorem checked in step 2.
+# 1. Builds the key Stage 4, CliffordSimulation, SparseHadamardAttack, ReduceHUniform, CliffordUniform, LogToffoli, & InterferenceAttack targets (NOT bare `lake build`).
+#    `defaultTargets` in lakefile.toml omits newer libraries including
+#    CliffordSimulation, SparseHadamardAttack, ReduceHUniform, CliffordUniform,
+#    InterferenceAttackCore, and InterferenceAttackUniform.  A bare `lake build`
+#    would therefore NOT build or check those headline results, so the targets
+#    are named explicitly.  Building these targets pulls in their whole import
+#    closure, which covers every theorem checked in step 2.
 # 2. Axiom check: every key theorem depends only on axioms within
 #    {propext, Classical.choice, Quot.sound}  (scripts/check_axioms.py).
 # 3. Zero sorry / admit / native_decide in code across all root *.lean files
@@ -28,9 +23,9 @@ name: CI
 
 on:
   push:
-    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, main]
+    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, interference-attack, main]
   pull_request:
-    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, main]
+    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, interference-attack, main]
   workflow_dispatch:
 
 permissions:
@@ -71,7 +66,7 @@ jobs:
           lake --version
 
       - name: Build key targets
-        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation SparseHadamardAttack ReduceHUniform CliffordUniform LogToffoliSimulation LogToffoliUniformCore LogToffoliUniform
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation SparseHadamardAttack ReduceHUniform CliffordUniform LogToffoliSimulation LogToffoliUniformCore LogToffoliUniform InterferenceAttackCore InterferenceAttackUniform
 
       - name: Axiom check
         run: python3 scripts/check_axioms.py
