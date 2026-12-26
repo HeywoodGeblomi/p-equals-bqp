@@ -391,3 +391,9 @@ name = "PropZXCore"
 
 [[lean_lib]]
 name = "PropZXUniform"
+
+[[lean_lib]]
+name = "TableauToffoliCore"
+
+[[lean_lib]]
+name = "TableauToffoliUniform"

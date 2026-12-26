@@ -68,7 +68,7 @@ jobs:
           lake --version
 
       - name: Build key targets
-        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation SparseHadamardAttack ReduceHUniform CliffordUniform LogToffoliSimulation LogToffoliUniformCore LogToffoliUniform InterferenceAttackCore InterferenceAttackUniform BitArrayRM FinalInterferenceAttackCore FinalInterferenceAttackUniform ElimZeroCtrlUniform CancelAdjTUniform NormalizeConeHTUniform PropBasisCore PropBasisUniform CommuteCancelCore CommuteCancelUniform CascadeCore CascadeUniform PropPlusCore PropPlusUniform PropZXCore PropZXUniform
+        run: lake build Stage4RMEmitPostProcUnified Stage4BaseSelectNA Stage4WidthSweep Stage4KitaevDecodeAG Stage4RecSplitAG Stage4FactoringFamily Stage4RMEmitCtrlU Stage4RMEmitRoundOracle Stage4RMEmitKitaev Stage4RMEmitRecSplit Stage4RMEmitFactoring Stage4FactoringBridge CliffordSimulation SparseHadamardAttack ReduceHUniform CliffordUniform LogToffoliSimulation LogToffoliUniformCore LogToffoliUniform InterferenceAttackCore InterferenceAttackUniform BitArrayRM FinalInterferenceAttackCore FinalInterferenceAttackUniform ElimZeroCtrlUniform CancelAdjTUniform NormalizeConeHTUniform PropBasisCore PropBasisUniform CommuteCancelCore CommuteCancelUniform CascadeCore CascadeUniform PropPlusCore PropPlusUniform PropZXCore PropZXUniform TableauToffoliCore TableauToffoliUniform
 
       - name: Axiom check
         run: python3 scripts/check_axioms.py

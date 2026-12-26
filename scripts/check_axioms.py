@@ -67,6 +67,8 @@ IMPORTS = [
     "PropPlusUniform",        # P-uniform propPlus, strict separation over normalizeConeCascade, tightened open residual
     "PropZXCore",             # 5-state Z/X-basis (|0>/|1>/|+>/|->/unknown) propagation & normalizeConeZX
     "PropZXUniform",          # P-uniform propZX, strict separation over normalizeConePlus, tightened open residual
+    "TableauToffoliCore",     # live stabilizer-tableau-guided Toffoli elimination & normalizeConeTableau
+    "TableauToffoliUniform",  # P-uniform tableauElim, Bell-pair strict separation over normalizeConeZX, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -556,6 +558,51 @@ THEOREMS = [
     "PvsBQP.PropZXUniform.normalizedConeZXCoreCompression_iff_interleavedInterference",
     "PvsBQP.PropZXUniform.normalizedConeZXCoreCompression_iff_normalizedConePlusCoreCompression",
     "PvsBQP.PropZXUniform.normalizedConeZXCoreCompression_iff_P_eq_BQP",
+    # Live stabilizer-tableau-guided Toffoli elimination & normalizer (TableauToffoliCore)
+    "PvsBQP.TableauToffoliCore.queryStab_sound_plus",
+    "PvsBQP.TableauToffoliCore.queryStab_sound_minus",
+    "PvsBQP.TableauToffoliCore.isAncillaOnlyZ_backConj_iff_tableau",
+    "PvsBQP.TableauToffoliCore.tableauElim_gates_le",
+    "PvsBQP.TableauToffoliCore.tableauElim_runQuantum",
+    "PvsBQP.TableauToffoliCore.tableauElim_hadamards",
+    "PvsBQP.TableauToffoliCore.tableauElim_acceptWeight",
+    "PvsBQP.TableauToffoliCore.tableauElim_accepts_iff",
+    "PvsBQP.TableauToffoliCore.tableauElim_decides",
+    "PvsBQP.TableauToffoliCore.reduceTableauCascade_gates_le",
+    "PvsBQP.TableauToffoliCore.reduceTableauCascade_accepts_iff",
+    "PvsBQP.TableauToffoliCore.reduceTableauCascade_decides",
+    "PvsBQP.TableauToffoliCore.normalizeConeTableau_gates_le",
+    "PvsBQP.TableauToffoliCore.normalizeConeTableau_acceptWeight",
+    "PvsBQP.TableauToffoliCore.normalizeConeTableau_accepts_iff",
+    "PvsBQP.TableauToffoliCore.normalizeConeTableau_decides",
+    # P-uniform tableauElim, normalizeConeTableau, Bell-pair strict separation & tightened residual (TableauToffoliUniform)
+    "PvsBQP.TableauToffoliUniform.tableauElimEmitter_spec",
+    "PvsBQP.TableauToffoliUniform.tableauElim_pUniform",
+    "PvsBQP.TableauToffoliUniform.reduceTableauCascade_pUniform",
+    "PvsBQP.TableauToffoliUniform.normalizeConeTableau_pUniform",
+    "PvsBQP.TableauToffoliUniform.tableauElim_toffoliFree_in_uniformP",
+    "PvsBQP.TableauToffoliUniform.reduceTableauCascade_splitLogToffoli_in_uniformP",
+    "PvsBQP.TableauToffoliUniform.reduceTableauCascade_logH_in_uniformP",
+    "PvsBQP.TableauToffoliUniform.normalizeConeTableau_splitLogToffoli_in_uniformP",
+    "PvsBQP.TableauToffoliUniform.normalizeConeTableau_logH_in_uniformP",
+    "PvsBQP.TableauToffoliUniform.coneTableauWitnessFamily_counts",
+    "PvsBQP.TableauToffoliUniform.normalizeConeH_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConeHT_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConeBasisHT_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConeCommute_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConeCascade_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConePlus_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConeZX_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.tableauElim_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConeTableau_coneTableauWitnessFamily",
+    "PvsBQP.TableauToffoliUniform.normalizeConeTableau_coneTableauWitnessFamily_postHToffoli",
+    "PvsBQP.TableauToffoliUniform.normalizeConeTableau_coneTableauWitnessFamily_hCount",
+    "PvsBQP.TableauToffoliUniform.coneTableauWitnessFamily_decides",
+    "PvsBQP.TableauToffoliUniform.coneTableauWitnessFamily_pUniform",
+    "PvsBQP.TableauToffoliUniform.coneTableauWitnessFamily_strict_separation",
+    "PvsBQP.TableauToffoliUniform.normalizedConeTableauCoreCompression_iff_interleavedInterference",
+    "PvsBQP.TableauToffoliUniform.normalizedConeTableauCoreCompression_iff_normalizedConeZXCoreCompression",
+    "PvsBQP.TableauToffoliUniform.normalizedConeTableauCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
