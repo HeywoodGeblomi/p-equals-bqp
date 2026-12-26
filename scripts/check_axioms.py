@@ -49,6 +49,8 @@ IMPORTS = [
     "LogToffoliSimulation",         # Heisenberg Pauli-branching O(log n)-Toffoli simulation + IP lower bound
     "LogToffoliUniformCore",        # oblivious compileLogToffoli circuit + correctness + polynomial size bounds
     "LogToffoliUniform",            # P-uniform RM emitter closing LogToffoliSimGap (UniformP for O(log n)-Toffoli)
+    "InterferenceAttackCore",       # canonical H-prefix split, SplitLogToffoli compiler, strict separation, reduceHT, IP circuit
+    "InterferenceAttackUniform",    # refutation of LogToffoliConjecture, SplitLogToffoli in UniformP, exact seam equivalences & Factoring
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -253,6 +255,35 @@ THEOREMS = [
     "PvsBQP.LogToffoliUniform.logToffoli_in_uniformP",
     "PvsBQP.LogToffoliUniform.logToffoliSimGap_closed",
     "PvsBQP.LogToffoliUniform.P_eq_BQP_of_logToffoliConjecture_direct",
+    # InterferenceAttackCore: canonical H-prefix split, SplitLogToffoli compiler, strict separation, reduceHT, IP circuit
+    "PvsBQP.InterferenceAttack.splitAtFirstH_append",
+    "PvsBQP.InterferenceAttack.splitAtFirstH_pre_hCount",
+    "PvsBQP.InterferenceAttack.splitAtFirstH_post_toffoli_min",
+    "PvsBQP.InterferenceAttack.splitLogToffoli_of_logToffoli",
+    "PvsBQP.InterferenceAttack.splitLogToffoli_of_hFree",
+    "PvsBQP.InterferenceAttack.runQuantum_eq_postCircuit",
+    "PvsBQP.InterferenceAttack.compileSplitLogToffoli_correct",
+    "PvsBQP.InterferenceAttack.compileSplitLogToffoli_size_poly",
+    "PvsBQP.InterferenceAttack.splitWitnessFamily_strict_separation",
+    "PvsBQP.InterferenceAttack.reduceHT_gates_le",
+    "PvsBQP.InterferenceAttack.reduceHT_accepts_iff",
+    "PvsBQP.InterferenceAttack.reduceHT_decides",
+    "PvsBQP.InterferenceAttack.reduceHT_strictly_beats_reduceH",
+    "PvsBQP.InterferenceAttack.innerProdCircuit_decides",
+    "PvsBQP.InterferenceAttack.innerProdCircuit_size_poly",
+    # InterferenceAttackUniform: refutation of LogToffoliConjecture, SplitLogToffoli in UniformP, exact seam equivalences & Factoring
+    "PvsBQP.InterferenceAttack.innerProdCircuit_pUniform",
+    "PvsBQP.InterferenceAttack.innerProdLang_in_uniformP",
+    "PvsBQP.InterferenceAttack.not_logToffoliConjecture",
+    "PvsBQP.InterferenceAttack.splitLTEmitter_spec",
+    "PvsBQP.InterferenceAttack.compileSplitLogToffoli_pUniform",
+    "PvsBQP.InterferenceAttack.splitLogToffoli_in_uniformP",
+    "PvsBQP.InterferenceAttack.classicalThenClifford_in_uniformP",
+    "PvsBQP.InterferenceAttack.interleavedInterferenceCompression_iff_P_eq_BQP",
+    "PvsBQP.InterferenceAttack.interleavedInterferenceCompression_iff_irreducibleHadamard",
+    "PvsBQP.InterferenceAttack.factoring_in_uniformP_of_irreducibleHadamard",
+    "PvsBQP.InterferenceAttack.factoring_in_uniformP_of_interleavedInterference",
+    "PvsBQP.InterferenceAttack.factoring_in_uniformP_of_splitLogToffoli",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
