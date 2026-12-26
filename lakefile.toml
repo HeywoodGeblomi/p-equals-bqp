@@ -361,3 +361,9 @@ name = "CancelAdjTUniform"
 
 [[lean_lib]]
 name = "NormalizeConeHTUniform"
+
+[[lean_lib]]
+name = "PropBasisCore"
+
+[[lean_lib]]
+name = "PropBasisUniform"
