@@ -53,7 +53,10 @@ IMPORTS = [
     "InterferenceAttackUniform",    # refutation of LogToffoliConjecture, SplitLogToffoli in UniformP, exact seam equivalences & Factoring
     "BitArrayRM",                   # 2-tape bit-array RM extension for polynomial-time circuit transformations
     "FinalInterferenceAttackCore",  # exact quantum backward light-cone pruning, BPP decomposition, integer Feynman path-sum
-    "FinalInterferenceAttackUniform", # P-uniform cone pruning, strict separation, tightest irreducible residual seams
+    "FinalInterferenceAttackUniform",
+    "ElimZeroCtrlUniform",
+    "CancelAdjTUniform",
+    "NormalizeConeHTUniform", # P-uniform cone pruning, strict separation, tightest irreducible residual seams
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -328,6 +331,34 @@ THEOREMS = [
     "PvsBQP.FinalInterferenceAttack.normalizedConeHCoreCompression_iff_interleavedInterference",
     "PvsBQP.FinalInterferenceAttack.normalizedConeHCoreCompression_iff_P_eq_BQP",
     "PvsBQP.FinalInterferenceAttack.feynmanPathSumGap_iff_P_eq_BQP",
+    # ElimZeroCtrlUniform: unconditional P-uniformity of dead-ancilla |0>-control elimination
+    "PvsBQP.ElimZeroCtrlUniform.elimZeroCtrlEmitter_spec",
+    "PvsBQP.ElimZeroCtrlUniform.elimZeroCtrl_pUniform",
+    # CancelAdjTUniform: unconditional P-uniformity of adjacent self-inverse cancellation
+    "PvsBQP.CancelAdjTUniform.cancelAdjT_eq_filterByIdx",
+    "PvsBQP.CancelAdjTUniform.cancelAdjTEmitter_spec",
+    "PvsBQP.CancelAdjTUniform.cancelAdjT_pUniform",
+    # NormalizeConeHTUniform: P-uniform reduceHT & normalizeConeHT, strict separation, tightest residual, UniformBPP/Factoring bridge
+    "PvsBQP.NormalizeConeHTUniform.reduceHT_pUniform",
+    "PvsBQP.NormalizeConeHTUniform.normalizeConeHT_pUniform",
+    "PvsBQP.NormalizeConeHTUniform.reduceHT_splitLogToffoli_in_uniformP",
+    "PvsBQP.NormalizeConeHTUniform.reduceHT_logH_in_uniformP",
+    "PvsBQP.NormalizeConeHTUniform.normalizeConeHT_splitLogToffoli_in_uniformP",
+    "PvsBQP.NormalizeConeHTUniform.normalizeConeHT_logH_in_uniformP",
+    "PvsBQP.NormalizeConeHTUniform.coneHTWitnessFamily_counts",
+    "PvsBQP.NormalizeConeHTUniform.normalizeConeH_coneHTWitnessFamily",
+    "PvsBQP.NormalizeConeHTUniform.normalizeConeHT_coneHTWitnessFamily",
+    "PvsBQP.NormalizeConeHTUniform.coneHTWitnessFamily_decides",
+    "PvsBQP.NormalizeConeHTUniform.coneHTWitnessFamily_pUniform",
+    "PvsBQP.NormalizeConeHTUniform.coneHTWitnessFamily_strict_separation",
+    "PvsBQP.NormalizeConeHTUniform.normalizedConeHTCoreCompression_iff_interleavedInterference",
+    "PvsBQP.NormalizeConeHTUniform.normalizedConeHTCoreCompression_iff_normalizedConeHCoreCompression",
+    "PvsBQP.NormalizeConeHTUniform.normalizedConeHTCoreCompression_iff_P_eq_BQP",
+    "PvsBQP.NormalizeConeHTUniform.factoring_in_uniformBPP_of_deinterference",
+    "PvsBQP.NormalizeConeHTUniform.factoring_in_uniformP_of_derand_and_bpp",
+    "PvsBQP.NormalizeConeHTUniform.logCoinBPP_in_uniformP",
+    "PvsBQP.NormalizeConeHTUniform.flipOutput_pUniform",
+    "PvsBQP.NormalizeConeHTUniform.uniformBPP_closed_under_complement",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)

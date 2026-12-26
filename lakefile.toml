@@ -352,3 +352,12 @@ name = "FinalInterferenceAttackCore"
 
 [[lean_lib]]
 name = "FinalInterferenceAttackUniform"
+
+[[lean_lib]]
+name = "ElimZeroCtrlUniform"
+
+[[lean_lib]]
+name = "CancelAdjTUniform"
+
+[[lean_lib]]
+name = "NormalizeConeHTUniform"
