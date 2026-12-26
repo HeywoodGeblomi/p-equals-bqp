@@ -343,3 +343,12 @@ name = "InterferenceAttackCore"
 
 [[lean_lib]]
 name = "InterferenceAttackUniform"
+
+[[lean_lib]]
+name = "BitArrayRM"
+
+[[lean_lib]]
+name = "FinalInterferenceAttackCore"
+
+[[lean_lib]]
+name = "FinalInterferenceAttackUniform"
