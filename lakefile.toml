@@ -385,3 +385,9 @@ name = "PropPlusCore"
 
 [[lean_lib]]
 name = "PropPlusUniform"
+
+[[lean_lib]]
+name = "PropZXCore"
+
+[[lean_lib]]
+name = "PropZXUniform"
