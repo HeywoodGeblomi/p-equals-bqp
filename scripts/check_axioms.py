@@ -79,6 +79,8 @@ IMPORTS = [
     "SymSubspaceUniform",     # P-uniform compileSymSubspace, triple StabRank+Cutwidth+Matchgate separation, tightened open residual
     "HeisenbergCore",         # exact sparse backward Pauli propagation & Toffoli pruning
     "HeisenbergUniform",      # P-uniform compileHeisenberg, quadruple separation, tightened open residual
+    "ExcitationCore",         # exact bounded-excitation (<= 2) Hamming-weight subspace simulation
+    "ExcitationUniform",      # P-uniform compileExcitation, quadruple StabRank+Cutwidth+Matchgate+SymSubspace separation, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -853,6 +855,58 @@ THEOREMS = [
     "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_quadruple_separation",
     "PvsBQP.HeisenbergUniform.heisenbergCoreCompression_iff_symSubspaceCoreCompression",
     "PvsBQP.HeisenbergUniform.heisenbergCoreCompression_iff_P_eq_BQP",
+    "PvsBQP.ExcitationCore.evalQGates_z",
+    "PvsBQP.ExcitationCore.evalQGates_cz",
+    "PvsBQP.ExcitationCore.evalQGates_ccz",
+    "PvsBQP.ExcitationCore.evalQGates_swap",
+    "PvsBQP.ExcitationCore.parseExcOpsOpt_opsGates",
+    "PvsBQP.ExcitationCore.parseExcOps_opsGates",
+    "PvsBQP.ExcitationCore.parseExcOpsFuel_sound",
+    "PvsBQP.ExcitationCore.excInv_init",
+    "PvsBQP.ExcitationCore.applyExcOp_step",
+    "PvsBQP.ExcitationCore.evalExcOps_correct",
+    "PvsBQP.ExcitationCore.excAcceptWeight_eq",
+    "PvsBQP.ExcitationCore.excState_amp_bound",
+    "PvsBQP.ExcitationCore.excAcceptWeight_bound",
+    "PvsBQP.ExcitationCore.excitationSimAccept_iff_accepts",
+    "PvsBQP.ExcitationUniform.andRegG_spec",
+    "PvsBQP.ExcitationUniform.muxRegG_spec",
+    "PvsBQP.ExcitationUniform.compileExcitation_correct",
+    "PvsBQP.ExcitationUniform.compileExcitation_size_poly",
+    "PvsBQP.ExcitationUniform.excSetup_spec",
+    "PvsBQP.ExcitationUniform.excHeader_spec",
+    "PvsBQP.ExcitationUniform.excEmitInit_spec",
+    "PvsBQP.ExcitationUniform.excEmitZ_spec",
+    "PvsBQP.ExcitationUniform.excEmitCZ_spec",
+    "PvsBQP.ExcitationUniform.excEmitCCZ_spec",
+    "PvsBQP.ExcitationUniform.excEmitSwap_spec",
+    "PvsBQP.ExcitationUniform.excEmitH_spec",
+    "PvsBQP.ExcitationUniform.excEmitAllOps_spec",
+    "PvsBQP.ExcitationUniform.excEmitAccBlock_spec",
+    "PvsBQP.ExcitationUniform.excEmitter_spec",
+    "PvsBQP.ExcitationUniform.compileExcitation_pUniform",
+    "PvsBQP.ExcitationUniform.excitation_in_uniformP",
+    "PvsBQP.ExcitationUniform.normalizeConeTableau_excitation_in_uniformP",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_in_excitation",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_gates_length",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_poly",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_toffoliCount",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_hCount",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_decides",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_pUniform",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_safeSplitWires",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_not_logStabSplit",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_cutwidth_ge",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_not_logCutwidth",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_not_matchgate",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_parseMatchgate_mismatch",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_not_isMatchgateFamily",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_not_symSubspace",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_parseSymOps_mismatch",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_not_isSymSubspaceFamily",
+    "PvsBQP.ExcitationUniform.excitationWitnessFamily_quadruple_separation",
+    "PvsBQP.ExcitationUniform.excitationCoreCompression_iff_symSubspaceCoreCompression",
+    "PvsBQP.ExcitationUniform.excitationCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
