@@ -73,6 +73,8 @@ IMPORTS = [
     "StabRankUniform",        # P-uniform compileStabSplit, strict separation over normalizeConeTableau, tightened open residual
     "CutwidthCore",           # exact bounded-cutwidth reduced-density-matrix contraction
     "CutwidthUniform",        # P-uniform compileCutwidth, strict separation over LogStabSplit, tightened open residual
+    "MatchgateCore",          # exact Majorana covariance-matrix matchgate / free-fermion simulation
+    "MatchgateUniform",       # P-uniform compileMatchgate, dual StabRank+Cutwidth separation, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -695,6 +697,55 @@ THEOREMS = [
     "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_strict_separation",
     "PvsBQP.CutwidthUniform.cutwidthCoreCompression_iff_stabRankCoreCompression",
     "PvsBQP.CutwidthUniform.cutwidthCoreCompression_iff_P_eq_BQP",
+    # Exact Majorana covariance-matrix matchgate / free-fermion simulation (MatchgateCore)
+    "PvsBQP.MatchgateCore.covMat_basisState",
+    "PvsBQP.MatchgateCore.covMat_diag_eq",
+    "PvsBQP.MatchgateCore.totalWeight_runQuantum",
+    "PvsBQP.MatchgateCore.covMat_mgX",
+    "PvsBQP.MatchgateCore.covMat_mgZ",
+    "PvsBQP.MatchgateCore.covMat_mgGHH",
+    "PvsBQP.MatchgateCore.covMat_mgFSWAP",
+    "PvsBQP.MatchgateCore.evalVec_house4Gates5",
+    "PvsBQP.MatchgateCore.house4Mat_parity",
+    "PvsBQP.MatchgateCore.house4Mat_comm_A",
+    "PvsBQP.MatchgateCore.house4Mat_comm_B",
+    "PvsBQP.MatchgateCore.covMat_mgHouse4",
+    "PvsBQP.MatchgateCore.runCovMat_eq_covMat",
+    "PvsBQP.MatchgateCore.runCovMat_init_natAbs_le",
+    "PvsBQP.MatchgateCore.parseMatchgate_opsGates",
+    "PvsBQP.MatchgateCore.matchgateAcceptWeight_eq",
+    "PvsBQP.MatchgateCore.matchgateSimAccept_of_accepts",
+    "PvsBQP.MatchgateCore.matchgateSimAccept_false_of_rejects",
+    "PvsBQP.MatchgateCore.matchgateSimAccept_iff_accepts",
+    # P-uniform compileMatchgate, dual StabRank+Cutwidth separation & tightened residual (MatchgateUniform)
+    "PvsBQP.MatchgateUniform.compileMatchgate_correct",
+    "PvsBQP.MatchgateUniform.compileMatchgate_size_poly",
+    "PvsBQP.MatchgateUniform.mgSetup_spec",
+    "PvsBQP.MatchgateUniform.mgHeader_spec",
+    "PvsBQP.MatchgateUniform.mgInitStage_spec",
+    "PvsBQP.MatchgateUniform.mgFinalStage_spec",
+    "PvsBQP.MatchgateUniform.mgOpX_spec",
+    "PvsBQP.MatchgateUniform.mgOpZ_spec",
+    "PvsBQP.MatchgateUniform.mgOpGHH_spec",
+    "PvsBQP.MatchgateUniform.mgOpFSWAP_spec",
+    "PvsBQP.MatchgateUniform.mgOpHouse4_spec",
+    "PvsBQP.MatchgateUniform.mgAllOps_spec",
+    "PvsBQP.MatchgateUniform.mgEmitter_spec",
+    "PvsBQP.MatchgateUniform.compileMatchgate_pUniform",
+    "PvsBQP.MatchgateUniform.matchgate_in_uniformP",
+    "PvsBQP.MatchgateUniform.normalizeConeTableau_matchgate_in_uniformP",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_isMatchgate",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_counts",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_poly",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_cutwidth_ge",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_not_logCutwidth",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_safeSplitWires",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_not_logStabSplit",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_stabRank_ge",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_decides",
+    "PvsBQP.MatchgateUniform.matchgateWitnessFamily_strict_separation",
+    "PvsBQP.MatchgateUniform.matchgateCoreCompression_iff_cutwidthCoreCompression",
+    "PvsBQP.MatchgateUniform.matchgateCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
