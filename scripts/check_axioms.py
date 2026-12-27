@@ -77,6 +77,8 @@ IMPORTS = [
     "MatchgateUniform",       # P-uniform compileMatchgate, dual StabRank+Cutwidth separation, tightened open residual
     "SymSubspaceCore",        # exact permutation-invariant / Dicke-subspace Krawtchouk simulation
     "SymSubspaceUniform",     # P-uniform compileSymSubspace, triple StabRank+Cutwidth+Matchgate separation, tightened open residual
+    "HeisenbergCore",         # exact sparse backward Pauli propagation & Toffoli pruning
+    "HeisenbergUniform",      # P-uniform compileHeisenberg, quadruple separation, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -803,6 +805,54 @@ THEOREMS = [
     "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_triple_separation",
     "PvsBQP.SymSubspaceUniform.symSubspaceCoreCompression_iff_matchgateCoreCompression",
     "PvsBQP.SymSubspaceUniform.symSubspaceCoreCompression_iff_P_eq_BQP",
+    # Exact sparse backward Pauli propagation & Toffoli pruning (HeisenbergCore)
+    "PvsBQP.HeisenbergCore.toffoliCommutesPauli_iff",
+    "PvsBQP.HeisenbergCore.pauliExp_toffoli_of_commutes",
+    "PvsBQP.HeisenbergCore.pauliExp_toffoli_eq_cnot",
+    "PvsBQP.HeisenbergCore.obsExp_heisenbergStep",
+    "PvsBQP.HeisenbergCore.obsExp_heisenbergProp",
+    "PvsBQP.HeisenbergCore.heisenbergStep_length_le",
+    "PvsBQP.HeisenbergCore.heisenbergProp_length_le",
+    "PvsBQP.HeisenbergCore.heisenbergStep_L1_le",
+    "PvsBQP.HeisenbergCore.heisenbergProp_L1_le",
+    "PvsBQP.HeisenbergCore.heisenbergProp_coeff_le",
+    "PvsBQP.HeisenbergCore.heisenbergActiveSplits_le_toffoliCount",
+    "PvsBQP.HeisenbergCore.heisenbergSimExp_eq",
+    "PvsBQP.HeisenbergCore.heisenbergSimAccept_iff_accepts",
+    "PvsBQP.HeisenbergCore.heisenbergSimAccept_of_accepts",
+    "PvsBQP.HeisenbergCore.heisenbergSimAccept_false_of_rejects",
+    "PvsBQP.HeisenbergCore.heisenbergPrune_gates_le",
+    "PvsBQP.HeisenbergCore.heisenbergPrune_hCount",
+    "PvsBQP.HeisenbergCore.heisenbergPrune_toffoliCount",
+    "PvsBQP.HeisenbergCore.heisenbergPrune_acceptWeight_eq",
+    "PvsBQP.HeisenbergCore.heisenbergPrune_accepts_iff",
+    "PvsBQP.HeisenbergCore.heisenbergPrune_rejects_iff",
+    "PvsBQP.HeisenbergCore.heisenbergPrune_decides",
+    "PvsBQP.HeisenbergCore.toffoliDelta4_length",
+    "PvsBQP.HeisenbergCore.heisenbergMaskPruneAux_eq",
+    "PvsBQP.HeisenbergCore.heisenbergMaskPrune_eq_heisenbergPrune",
+    # P-uniform compileHeisenberg, strict quadruple separation & tightened residual (HeisenbergUniform)
+    "PvsBQP.HeisenbergUniform.compileHeisenberg_correct",
+    "PvsBQP.HeisenbergUniform.compileHeisenberg_size_poly",
+    "PvsBQP.HeisenbergUniform.heisenbergPruneEmitter_spec",
+    "PvsBQP.HeisenbergUniform.heisenbergPrune_pUniform",
+    "PvsBQP.HeisenbergUniform.compileHeisenberg_pUniform",
+    "PvsBQP.HeisenbergUniform.heisenberg_in_uniformP",
+    "PvsBQP.HeisenbergUniform.normalizeConeTableau_heisenberg_in_uniformP",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_gates_length",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_poly",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_decides",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_activeSplits",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_in_logHeisenbergSplit",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_pUniform",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_not_logStabSplit",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_cutwidth_ge",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_not_logCutwidth",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_not_isMatchgateFamily",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_not_isSymSubspaceFamily",
+    "PvsBQP.HeisenbergUniform.heisenbergWitnessFamily_quadruple_separation",
+    "PvsBQP.HeisenbergUniform.heisenbergCoreCompression_iff_symSubspaceCoreCompression",
+    "PvsBQP.HeisenbergUniform.heisenbergCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
