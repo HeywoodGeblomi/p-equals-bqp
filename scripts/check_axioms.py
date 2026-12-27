@@ -75,6 +75,8 @@ IMPORTS = [
     "CutwidthUniform",        # P-uniform compileCutwidth, strict separation over LogStabSplit, tightened open residual
     "MatchgateCore",          # exact Majorana covariance-matrix matchgate / free-fermion simulation
     "MatchgateUniform",       # P-uniform compileMatchgate, dual StabRank+Cutwidth separation, tightened open residual
+    "SymSubspaceCore",        # exact permutation-invariant / Dicke-subspace Krawtchouk simulation
+    "SymSubspaceUniform",     # P-uniform compileSymSubspace, triple StabRank+Cutwidth+Matchgate separation, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -746,6 +748,61 @@ THEOREMS = [
     "PvsBQP.MatchgateUniform.matchgateWitnessFamily_strict_separation",
     "PvsBQP.MatchgateUniform.matchgateCoreCompression_iff_cutwidthCoreCompression",
     "PvsBQP.MatchgateUniform.matchgateCoreCompression_iff_P_eq_BQP",
+    # Exact permutation-invariant / Dicke-subspace Krawtchouk simulation (SymSubspaceCore)
+    "PvsBQP.SymSubspaceCore.isBiSymVec_basisState",
+    "PvsBQP.SymSubspaceCore.evalQGates_symAllZ",
+    "PvsBQP.SymSubspaceCore.evalQGates_symAllCZ",
+    "PvsBQP.SymSubspaceCore.evalQGates_symAllCCZ",
+    "PvsBQP.SymSubspaceCore.evalQGates_symAllX",
+    "PvsBQP.SymSubspaceCore.evalQGates_symAllH_biSym",
+    "PvsBQP.SymSubspaceCore.krawTransform_eq_krawtchouk",
+    "PvsBQP.SymSubspaceCore.evalVec_symAllH",
+    "PvsBQP.SymSubspaceCore.acceptWeight_of_isBiSymVec",
+    "PvsBQP.SymSubspaceCore.parseSymOps_opsGates",
+    "PvsBQP.SymSubspaceCore.parseSymOpsOpt_opsGates",
+    "PvsBQP.SymSubspaceCore.runSymOps_eq_evalVec",
+    "PvsBQP.SymSubspaceCore.runSymOps_natAbs_le",
+    "PvsBQP.SymSubspaceCore.symAcceptWeight_le",
+    "PvsBQP.SymSubspaceCore.acceptWeight_runQuantum_sym",
+    "PvsBQP.SymSubspaceCore.symSubspaceSimAccept_iff_accepts",
+    "PvsBQP.SymSubspaceCore.symSubspaceSimAccept_of_accepts",
+    "PvsBQP.SymSubspaceCore.symSubspaceSimAccept_false_of_rejects",
+    # P-uniform compileSymSubspace, strict triple separation & tightened residual (SymSubspaceUniform)
+    "PvsBQP.SymSubspaceUniform.mulRegG_spec",
+    "PvsBQP.SymSubspaceUniform.kraw1DNG_spec",
+    "PvsBQP.SymSubspaceUniform.hwStageNG_spec",
+    "PvsBQP.SymSubspaceUniform.pascalStageNG_spec",
+    "PvsBQP.SymSubspaceUniform.symOpStageNG_spec",
+    "PvsBQP.SymSubspaceUniform.symAllOpsNG_spec",
+    "PvsBQP.SymSubspaceUniform.symAccBlockNG_spec",
+    "PvsBQP.SymSubspaceUniform.symWeightBlockNG_spec",
+    "PvsBQP.SymSubspaceUniform.compileSymSubspace_correct",
+    "PvsBQP.SymSubspaceUniform.compileSymSubspace_size_poly",
+    "PvsBQP.SymSubspaceUniform.symSetup_spec",
+    "PvsBQP.SymSubspaceUniform.symHeader_spec",
+    "PvsBQP.SymSubspaceUniform.symEmitHW_spec",
+    "PvsBQP.SymSubspaceUniform.symEmitPascal_spec",
+    "PvsBQP.SymSubspaceUniform.symEmitAllOps_spec",
+    "PvsBQP.SymSubspaceUniform.symEmitAccBlock_spec",
+    "PvsBQP.SymSubspaceUniform.symEmitWeightBlock_spec",
+    "PvsBQP.SymSubspaceUniform.symEmitter_spec",
+    "PvsBQP.SymSubspaceUniform.compileSymSubspace_pUniform",
+    "PvsBQP.SymSubspaceUniform.symSubspace_in_uniformP",
+    "PvsBQP.SymSubspaceUniform.normalizeConeTableau_symSubspace_in_uniformP",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_in_symSubspace",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_poly",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_decides",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_safeSplitWires",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_not_logStabSplit",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_stabRank_ge",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_cutwidth_ge",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_not_logCutwidth",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_not_matchgate",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_parseMatchgate_mismatch",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_not_isMatchgateFamily",
+    "PvsBQP.SymSubspaceUniform.symSubspaceWitnessFamily_triple_separation",
+    "PvsBQP.SymSubspaceUniform.symSubspaceCoreCompression_iff_matchgateCoreCompression",
+    "PvsBQP.SymSubspaceUniform.symSubspaceCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
