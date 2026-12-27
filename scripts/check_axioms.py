@@ -71,6 +71,8 @@ IMPORTS = [
     "TableauToffoliUniform",  # P-uniform tableauElim, Bell-pair strict separation over normalizeConeZX, tightened open residual
     "StabRankCore",           # exact stabilizer-rank / sum-of-Cliffords Toffoli decomposition & Z-orthogonal splitting
     "StabRankUniform",        # P-uniform compileStabSplit, strict separation over normalizeConeTableau, tightened open residual
+    "CutwidthCore",           # exact bounded-cutwidth reduced-density-matrix contraction
+    "CutwidthUniform",        # P-uniform compileCutwidth, strict separation over LogStabSplit, tightened open residual
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -653,6 +655,46 @@ THEOREMS = [
     "PvsBQP.StabRankUniform.stabRankCoreCompression_iff_normalizedConeTableauCoreCompression",
     "PvsBQP.StabRankUniform.stabRankCoreCompression_iff_interleavedInterference",
     "PvsBQP.StabRankUniform.stabRankCoreCompression_iff_P_eq_BQP",
+    # Exact bounded-cutwidth reduced-density-matrix contraction (CutwidthCore)
+    "PvsBQP.CutwidthCore.workFrontier_le_cutwidth",
+    "PvsBQP.CutwidthCore.activeFrontier_le_cutwidth",
+    "PvsBQP.CutwidthCore.cutwidth_le_of_forall",
+    "PvsBQP.CutwidthCore.dmInit_eq_redDMOfState",
+    "PvsBQP.CutwidthCore.dmIntro_eq_redDMOfState",
+    "PvsBQP.CutwidthCore.dmGate_eq_redDMOfState",
+    "PvsBQP.CutwidthCore.dmTrace_eq_redDMOfState",
+    "PvsBQP.CutwidthCore.dmRunAt_eq_redDMOfState",
+    "PvsBQP.CutwidthCore.cutwidthAcceptWeight_eq",
+    "PvsBQP.CutwidthCore.cutwidthSimAccept_iff_accepts",
+    "PvsBQP.CutwidthCore.cutwidthSimAccept_false_of_rejects",
+    "PvsBQP.CutwidthCore.redDMOfState_natAbs_le",
+    "PvsBQP.CutwidthCore.dmRunAt_natAbs_le",
+    "PvsBQP.CutwidthCore.dmIntro_natAbs_le",
+    "PvsBQP.CutwidthCore.dmGate_natAbs_le",
+    # P-uniform compileCutwidth, strict separation & tightened residual (CutwidthUniform)
+    "PvsBQP.CutwidthUniform.compileCutwidth_correct",
+    "PvsBQP.CutwidthUniform.compileCutwidth_size_poly",
+    "PvsBQP.CutwidthUniform.cwGateStage_spec",
+    "PvsBQP.CutwidthUniform.cwTraceStage_spec",
+    "PvsBQP.CutwidthUniform.cwStep_spec",
+    "PvsBQP.CutwidthUniform.cwAllSteps_spec",
+    "PvsBQP.CutwidthUniform.cwFinalStage_spec",
+    "PvsBQP.CutwidthUniform.cwSetup_spec",
+    "PvsBQP.CutwidthUniform.cwEmitter_spec",
+    "PvsBQP.CutwidthUniform.compileCutwidth_pUniform",
+    "PvsBQP.CutwidthUniform.logCutwidth_in_uniformP",
+    "PvsBQP.CutwidthUniform.normalizeConeTableau_logCutwidth_in_uniformP",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_counts",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_poly",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_cutwidth_le",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_logCutwidth",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_safeSplitWires",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_not_logStabSplit",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_stabRank",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_decides",
+    "PvsBQP.CutwidthUniform.cutwidthWitnessFamily_strict_separation",
+    "PvsBQP.CutwidthUniform.cutwidthCoreCompression_iff_stabRankCoreCompression",
+    "PvsBQP.CutwidthUniform.cutwidthCoreCompression_iff_P_eq_BQP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
