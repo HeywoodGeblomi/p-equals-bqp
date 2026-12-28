@@ -84,6 +84,7 @@ IMPORTS = [
     "TreewidthCore",          # exact Markov–Shi bounded-treewidth tensor-network contraction
     "TreewidthUniform",       # P-uniform compileTreewidth, quadruple StabRank+Cutwidth+Matchgate+SymSubspace separation, tightened open residual
     "UnifiedFrontier",        # unified seven-pillar capstone, cumulative open residual, sextuple separation
+    "NonTrivialWitnesses",    # parity language and non-trivial sextuple separation
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1066,6 +1067,37 @@ THEOREMS = [
     "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_pUniform",
     "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_sextuple_separation",
     "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessLang_in_uniformP",
+    # Parity language and non-trivial sextuple separation (NonTrivialWitnesses)
+    "PvsBQP.NonTrivialWitnesses.parityLang_nil",
+    "PvsBQP.NonTrivialWitnesses.parityLang_nonconstant",
+    "PvsBQP.NonTrivialWitnesses.parityLang_full_sensitivity",
+    "PvsBQP.NonTrivialWitnesses.parityLang_not_length_only",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_gates_length",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_polySize",
+    "PvsBQP.NonTrivialWitnesses.parity_sextuplePairs_eval",
+    "PvsBQP.NonTrivialWitnesses.parityGates_eval",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_output",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_exact",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_decides",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_nil",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_treewidth_le",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_logTreewidth",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_safeSplitWires",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_logStabSplit",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_cutwidth_ge",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_logCutwidth",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_matchgate",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_isMatchgate",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_symSubspace",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_isSymSubspace",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_excitation",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_isExcitation",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_heisenbergActiveSplits_ge",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_not_logHeisenbergSplit",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_pUniform",
+    "PvsBQP.NonTrivialWitnesses.parityLang_in_uniformP",
+    "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_sextuple_separation",
+    "PvsBQP.NonTrivialWitnesses.nonTrivial_sextuple_separation_exists",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
