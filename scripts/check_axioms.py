@@ -83,6 +83,7 @@ IMPORTS = [
     "ExcitationUniform",      # P-uniform compileExcitation, quadruple StabRank+Cutwidth+Matchgate+SymSubspace separation, tightened open residual
     "TreewidthCore",          # exact Markov–Shi bounded-treewidth tensor-network contraction
     "TreewidthUniform",       # P-uniform compileTreewidth, quadruple StabRank+Cutwidth+Matchgate+SymSubspace separation, tightened open residual
+    "UnifiedFrontier",        # unified seven-pillar capstone, cumulative open residual, sextuple separation
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1035,6 +1036,36 @@ THEOREMS = [
     "PvsBQP.TreewidthUniform.treewidthWitnessFamily_quadruple_separation",
     "PvsBQP.TreewidthUniform.treewidthCoreCompression_iff_symSubspaceCoreCompression",
     "PvsBQP.TreewidthUniform.treewidthCoreCompression_iff_P_eq_BQP",
+    # Unified seven-pillar capstone, cumulative residual & sextuple separation (UnifiedFrontier)
+    "PvsBQP.UnifiedFrontier.sevenPillar_in_uniformP",
+    "PvsBQP.UnifiedFrontier.normalizeConeTableau_sevenPillar_in_uniformP",
+    "PvsBQP.UnifiedFrontier.allSevenCoreCompression_iff_symSubspaceCoreCompression",
+    "PvsBQP.UnifiedFrontier.allSevenCoreCompression_iff_treewidthCoreCompression",
+    "PvsBQP.UnifiedFrontier.allSevenCoreCompression_iff_excitationCoreCompression",
+    "PvsBQP.UnifiedFrontier.allSevenCoreCompression_iff_heisenbergCoreCompression",
+    "PvsBQP.UnifiedFrontier.allSevenCoreCompression_iff_P_eq_BQP",
+    "PvsBQP.UnifiedFrontier.treewidthWitnessFamily_heisenbergActiveSplits",
+    "PvsBQP.UnifiedFrontier.treewidthWitnessFamily_logHeisenbergSplit",
+    "PvsBQP.UnifiedFrontier.treewidthWitnessFamily_not_excitation",
+    "PvsBQP.UnifiedFrontier.treewidthWitnessFamily_not_isExcitationFamily",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_gates_length",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_poly",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_treewidth_le",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_logTreewidth",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_run",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_decides",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_safeSplitWires",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_not_logStabSplit",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_cutwidth_ge",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_not_logCutwidth",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_not_isMatchgateFamily",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_not_isSymSubspaceFamily",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_not_isExcitationFamily",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_heisenbergActiveSplits_ge",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_not_logHeisenbergSplit",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_pUniform",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessFamily_sextuple_separation",
+    "PvsBQP.UnifiedFrontier.treewidthSextupleWitnessLang_in_uniformP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
