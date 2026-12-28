@@ -1,5 +1,7 @@
 # p-equals-bqp
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25728511.svg)](https://doi.org/10.5281/zenodo.25728511)
+
 Self-contained Lean 4 formalization built around two verified pillars:
 
 (a) **`P ⊆ BQP` and uniform Shor factoring.** The `P ⊆ BQP` inclusion (including concrete P-uniformity) and Shor's factoring algorithm, culminating in an unconditional proof that the decision version of factoring is in P-uniform `BQP` (`factoringInUniformBQP : FactoringInUniformBQPOpen`, bridged to the `Properties.lean` encoding as `factoring_in_uniform_bqp : UniformBQP PvsBQP.Factoring`).
