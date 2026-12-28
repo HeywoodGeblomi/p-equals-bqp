@@ -1,6 +1,6 @@
 # p-equals-bqp
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25728511.svg)](https://doi.org/10.5281/zenodo.25728511)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25728510.svg)](https://doi.org/10.5281/zenodo.25728510)
 
 Self-contained Lean 4 formalization built around two verified pillars:
 
