@@ -654,8 +654,456 @@ private theorem divLoopRev_step_cost (m W pCur rbCur cb big : Nat)
       (big + 2500 * m + 1800 + (6 * rbCur + 2 + (1 + (1 + (5 * (17 * (W + 1) + 4) + 1 + 2)))))))))))) :
     cb + 4 ≤ big + 3300 * m + 2300 := by omega
 
+/-- Prefix of one reverse `divLoopG` iteration: decrement the counter, load `rbCur`/`pCur`,
+    emit the `CX`, and clear register `12`. -/
+private def divLoopRevSetup (rW1 : Fin 26) : Stmt 25 :=
+  .seq (.dec 7)
+  (.seq (addCopies 11 10 14 1)
+  (.seq (subCopies rW1 10 14 1)
+  (.seq (addCopies 11 12 14 1)
+  (.seq (addCopies rW1 12 14 3)
+  (.seq (emitCXOff 12 9 0 0)
+        (zeroReg 12))))))
+
+/-- Suffix of one reverse `divLoopG` iteration: reverse `divStepG`, then restore counters. -/
+private def divLoopRevFinish (rW rW1 rDb : Fin 26) : Stmt 25 :=
+  .seq (emitDivStepRevAt 8 10 rDb rW rW1 11)
+  (.seq (zeroReg 10)
+  (.seq (.inc 8)
+  (.seq (.inc 9)
+  (.seq (subCopies rW1 11 14 5)
+        (.dec 11)))))
+
+private theorem runs_divLoopRevBody_of_parts {w : List OutSym} {rW rW1 rDb : Fin 26}
+    {ρ ρ7 ρ13 : Regs 25} {pos b1 b2 : Nat} {o1 o2 : List OutSym}
+    (h1 : Runs w (divLoopRevSetup rW1) ρ pos ρ7 pos b1 o1)
+    (h2 : Runs w (divLoopRevFinish rW rW1 rDb) ρ7 pos ρ13 pos b2 o2) :
+    Runs w (divLoopRevBody rW rW1 rDb) ρ pos ρ13 pos (b1 + b2) (o1 ++ o2) := by
+  obtain ⟨c1, hc1, he1⟩ := h1
+  obtain ⟨c2, hc2, he2⟩ := h2
+  refine ⟨c1 + c2, Nat.add_le_add hc1 hc2, ?_⟩
+  dsimp [divLoopRevSetup] at he1
+  dsimp [divLoopRevFinish] at he2
+  dsimp [divLoopRevBody]
+  cases he1 with
+  | seq eDec e1 =>
+    cases e1 with
+    | seq eAdd10 e2 =>
+      cases e2 with
+      | seq eSub1 e3 =>
+        cases e3 with
+        | seq eAdd12 e4 =>
+          cases e4 with
+          | seq eAdd3 e5 =>
+            cases e5 with
+            | seq eCx eZero12 =>
+              simp only [Nat.add_assoc, List.append_assoc]
+              exact Exec.seq eDec (Exec.seq eAdd10 (Exec.seq eSub1 (Exec.seq eAdd12
+                (Exec.seq eAdd3 (Exec.seq eCx (Exec.seq eZero12 he2))))))
+
+private theorem divLoopRev_out_eq (m Xb Db Qb W k p : Nat) :
+    (encodeQuantumGates (compile m
+        [AG.cx (p + (k + 1) * divStepSize W + 3 * (W + 1)) Qb]) ++
+      encodeQuantumGates (compile m
+        (divStepG Xb (p + k * divStepSize W + 4 * (W + 1) + 1) Db W
+          (p + (k + 1) * divStepSize W)).reverse)) ++
+      encodeQuantumGates (compile m
+        (divLoopG (Xb + 1) Db (Qb + 1) W k (p + 4 * (W + 1) + 1)
+          (p + divStepSize W)).reverse) =
+    encodeQuantumGates (compile m
+      (divLoopG Xb Db Qb W (k + 1) (p + 4 * (W + 1) + 1) (p + divStepSize W)).reverse) := by
+  set pCur := p + (k + 1) * divStepSize W
+  set rbCur := p + k * divStepSize W + 4 * (W + 1) + 1
+  have hsnoc := divLoopG_snoc_shift Db W k Xb Qb (p + 4 * (W + 1) + 1) (p + divStepSize W)
+  have hp1 : p + divStepSize W + k * divStepSize W = pCur := by
+    simp only [pCur]; rw [Nat.add_mul, Nat.one_mul]; omega
+  have hrb1 : (if k = 0 then p + 4 * (W + 1) + 1
+      else p + divStepSize W + (k - 1) * divStepSize W + 4 * (W + 1) + 1) = rbCur := by
+    cases k with
+    | zero => simp [rbCur]
+    | succ j =>
+      simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel, rbCur]
+      rw [Nat.add_mul, Nat.one_mul]; omega
+  rw [hp1, hrb1] at hsnoc
+  rw [hsnoc]
+  simp only [List.reverse_append, List.reverse_singleton,
+    encodeQuantumGates_compile_append, List.append_assoc, pCur, rbCur]
+
 set_option maxRecDepth 4000 in
-set_option maxHeartbeats 800000 in
+private theorem divLoopRevSetup_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
+    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7)
+    (k Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat)
+    (hz : ZeroFrom 14 ρ)
+    (hW1eq : ρ rW1 = ρ rW + 1)
+    (h7 : ρ 7 = k + 1) (h8 : ρ 8 = Xb) (h9 : ρ 9 = Qb) (h10 : ρ 10 = 0)
+    (h11 : ρ 11 = p + (k + 1) * divStepSize (ρ rW)) (h12 : ρ 12 = 0)
+    (_hXm : Xb + (k + 1) ≤ m) (hQm : Qb + (k + 1) ≤ m)
+    (_hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hpm : p + (k + 1 + 1) * divStepSize (ρ rW) ≤ m)
+    (_hXO : Out Xb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hQO : Out Qb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (_hDbO : Out (ρ rDb) (ρ rW + 1) p ((k + 1 + 1) * divStepSize (ρ rW))) :
+    ∃ ρ7,
+      (∀ i : Fin 26, i.val < 7 → ρ7 i = ρ i) ∧
+      ZeroFrom 14 ρ7 ∧
+      ρ7 rW = ρ rW ∧ ρ7 rW1 = ρ rW + 1 ∧ ρ7 rDb = ρ rDb ∧
+      ρ7 7 = k ∧ ρ7 8 = Xb ∧ ρ7 9 = Qb ∧
+      ρ7 10 = p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1 ∧
+      ρ7 11 = p + (k + 1) * divStepSize (ρ rW) ∧
+      ρ7 12 = 0 ∧ ρ7 13 = ρ 13 ∧
+      Runs w (divLoopRevSetup rW1) ρ pos ρ7 pos
+        (2 + (1 * (16 * (p + (k + 1) * divStepSize (ρ rW)) + 10) + 1 +
+          (1 * (17 * (ρ rW + 1) + 4) + 1 +
+          (1 * (16 * (p + (k + 1) * divStepSize (ρ rW)) + 10) + 1 +
+          (3 * (16 * (ρ rW + 1) + 10) + 1 +
+          (276 * m + 70 +
+          (6 * (p + (k + 1) * divStepSize (ρ rW) + 3 * (ρ rW + 1)) + 2)))))))
+        (encodeQuantumGates (compile m
+          [AG.cx (p + (k + 1) * divStepSize (ρ rW) + 3 * (ρ rW + 1)) Qb])) := by
+  have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
+  have hk1 : (k + 1) * divStepSize (ρ rW) = k * divStepSize (ρ rW) + divStepSize (ρ rW) := by
+    rw [Nat.add_mul, Nat.one_mul]
+  have hk2 : (k + 1 + 1) * divStepSize (ρ rW) = (k + 1) * divStepSize (ρ rW) + divStepSize (ρ rW) := by
+    rw [Nat.add_mul, Nat.one_mul]
+  set pCur := p + (k + 1) * divStepSize (ρ rW)
+  set rbCur := p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1
+  have hrb_sub : pCur - (ρ rW + 1) = rbCur := by omega
+  have h1 := runs_dec (w := w) (7 : Fin 26) ρ pos
+  set ρ1 := setR ρ 7 (ρ 7 - 1)
+  have h2 := addCopies_spec (w := w) 11 10 14 (by decide) (by decide) (by decide) 1 ρ1 pos
+    (by simp [ρ1, setR_other, hz 14 (by decide)])
+  set ρ2 := setR ρ1 10 (ρ1 10 + 1 * ρ1 11)
+  have h3 := subCopies_spec (w := w) rW1 10 14
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 1 ρ2 pos
+    (by simp [ρ2, ρ1, setR_other, hz 14 (by decide)])
+  set ρ3 := setR ρ2 10 (ρ2 10 - 1 * ρ2 rW1)
+  have h4 := addCopies_spec (w := w) 11 12 14 (by decide) (by decide) (by decide) 1 ρ3 pos
+    (by simp [ρ3, ρ2, ρ1, setR_other, hz 14 (by decide)])
+  set ρ4 := setR ρ3 12 (ρ3 12 + 1 * ρ3 11)
+  have h5 := addCopies_spec (w := w) rW1 12 14
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 3 ρ4 pos
+    (by simp [ρ4, ρ3, ρ2, ρ1, setR_other, hz 14 (by decide)])
+  obtain ⟨ρ5, hρ5_def⟩ : ∃ x, x = setR ρ4 12 (ρ4 12 + 3 * ρ4 rW1) := ⟨_, rfl⟩
+  rw [← hρ5_def] at h5
+  have hρ2W1 : ρ2 rW1 = ρ rW + 1 := by
+    simp only [ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW1 hW1] | rw [setR_lt7_8 _ _ rW1 hW1] | rw [setR_lt7_9 _ _ rW1 hW1] | rw [setR_lt7_10 _ _ rW1 hW1] | rw [setR_lt7_11 _ _ rW1 hW1] | rw [setR_lt7_12 _ _ rW1 hW1] | rw [setR_lt7_13 _ _ rW1 hW1]); exact hW1eq
+  have hρ4W1 : ρ4 rW1 = ρ rW + 1 := by
+    simp only [ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW1 hW1] | rw [setR_lt7_8 _ _ rW1 hW1] | rw [setR_lt7_9 _ _ rW1 hW1] | rw [setR_lt7_10 _ _ rW1 hW1] | rw [setR_lt7_11 _ _ rW1 hW1] | rw [setR_lt7_12 _ _ rW1 hW1] | rw [setR_lt7_13 _ _ rW1 hW1]); exact hW1eq
+  have hρ5_12 : ρ5 12 = pCur + 3 * (ρ rW + 1) := by
+    simp only [hρ5_def, setR_same, hρ4W1]; simp [ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h12, h11, pCur]
+  have hρ5_9 : ρ5 9 = Qb := by simp [hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other, h9]
+  have hz5 : ZeroFrom 14 ρ5 := fun i hi => by
+    simp only [hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_ge14_7 _ _ i hi] | rw [setR_ge14_8 _ _ i hi] | rw [setR_ge14_9 _ _ i hi] | rw [setR_ge14_10 _ _ i hi] | rw [setR_ge14_11 _ _ i hi] | rw [setR_ge14_12 _ _ i hi] | rw [setR_ge14_13 _ _ i hi]); exact hz i hi
+  have h6cx := emitCXOff_spec (m := m) (w := w) 12 9 (by decide) (by decide) 0 0 ρ5 pos hz5
+    (by rw [hρ5_12]; omega) (by rw [hρ5_9]; omega)
+    (by rw [hρ5_12, hρ5_9]; unfold Out at hQO; omega)
+  rw [hρ5_12, hρ5_9] at h6cx
+  have h7z := zeroReg_spec (w := w) (12 : Fin 26) (ρ5 12) ρ5 pos rfl
+  obtain ⟨ρ7, hρ7_def⟩ : ∃ x, x = setR ρ5 12 0 := ⟨_, rfl⟩
+  rw [← hρ7_def] at h7z
+  have hz7 : ZeroFrom 14 ρ7 := fun i hi => by
+    simp only [hρ7_def]; rw [setR_other_of_ge14 _ _ _ (by decide) i hi]; exact hz5 i hi
+  have hρ7W : ρ7 rW = ρ rW := by
+    simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW hW] | rw [setR_lt7_8 _ _ rW hW] | rw [setR_lt7_9 _ _ rW hW] | rw [setR_lt7_10 _ _ rW hW] | rw [setR_lt7_11 _ _ rW hW] | rw [setR_lt7_12 _ _ rW hW] | rw [setR_lt7_13 _ _ rW hW])
+  have hρ7W1 : ρ7 rW1 = ρ rW + 1 := by
+    simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW1 hW1] | rw [setR_lt7_8 _ _ rW1 hW1] | rw [setR_lt7_9 _ _ rW1 hW1] | rw [setR_lt7_10 _ _ rW1 hW1] | rw [setR_lt7_11 _ _ rW1 hW1] | rw [setR_lt7_12 _ _ rW1 hW1] | rw [setR_lt7_13 _ _ rW1 hW1]); exact hW1eq
+  have hρ7Db : ρ7 rDb = ρ rDb := by
+    simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rDb hDb] | rw [setR_lt7_8 _ _ rDb hDb] | rw [setR_lt7_9 _ _ rDb hDb] | rw [setR_lt7_10 _ _ rDb hDb] | rw [setR_lt7_11 _ _ rDb hDb] | rw [setR_lt7_12 _ _ rDb hDb] | rw [setR_lt7_13 _ _ rDb hDb])
+  have hlo7 : ∀ i : Fin 26, i.val < 7 → ρ7 i = ρ i := fun i hi => by
+    simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]
+    (repeat first | rw [setR_lt7_7 _ _ i hi] | rw [setR_lt7_8 _ _ i hi] | rw [setR_lt7_9 _ _ i hi] | rw [setR_lt7_10 _ _ i hi] | rw [setR_lt7_11 _ _ i hi] | rw [setR_lt7_12 _ _ i hi] | rw [setR_lt7_13 _ _ i hi])
+  have hρ7_8 : ρ7 8 = Xb := by simp [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other, h8]
+  have hρ7_9 : ρ7 9 = Qb := by simp [hρ7_def, hρ5_9, setR_other]
+  have hρ7_10 : ρ7 10 = rbCur := by
+    simp only [hρ7_def, hρ5_def, ρ4, setR_other _ _ (by decide : (10 : Fin 26) ≠ 12)]
+    simp only [ρ3, setR_same, hρ2W1]
+    simp [ρ2, ρ1, setR_same, setR_other, h10, h11, pCur, hrb_sub]
+  have hρ7_11 : ρ7 11 = pCur := by simp [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other, h11, pCur]
+  have hρ7_12 : ρ7 12 = 0 := by simp [hρ7_def, setR_same]
+  have hρ7_7 : ρ7 7 = k := by
+    simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, setR_other _ _ (by decide : (7 : Fin 26) ≠ 12),
+      setR_other _ _ (by decide : (7 : Fin 26) ≠ 10)]
+    simp [ρ1, setR_same, h7]
+  have hρ7_13 : ρ7 13 = ρ 13 := by
+    simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other _ _ (by decide : (13 : Fin 26) ≠ 12),
+      setR_other _ _ (by decide : (13 : Fin 26) ≠ 10), setR_other _ _ (by decide : (13 : Fin 26) ≠ 7)]
+  have hsetup := runs_seq h1 (runs_seq h2 (runs_seq h3 (runs_seq h4 (runs_seq h5 (runs_seq h6cx h7z)))))
+  simp only [List.nil_append, List.append_nil, Nat.add_zero] at hsetup
+  have hρ1_11 : ρ1 11 = pCur := by simp [ρ1, setR_other, h11, pCur]
+  have hρ3_11 : ρ3 11 = pCur := by simp [ρ3, ρ2, setR_other, hρ1_11]
+  rw [hρ1_11, hρ2W1, hρ3_11, hρ4W1, hρ5_12] at hsetup
+  refine ⟨ρ7, hlo7, hz7, hρ7W, hρ7W1, hρ7Db, hρ7_7, hρ7_8, hρ7_9, ?_, ?_, hρ7_12, hρ7_13, ?_⟩
+  · simpa [rbCur] using hρ7_10
+  · simpa [pCur] using hρ7_11
+  · simpa [divLoopRevSetup, pCur] using hsetup
+
+/-- Register state after the reverse-step cleanup: clear `10`, increment `8`/`9`,
+    subtract `5 * (W+1)` from `11`, then decrement `11`. -/
+private def divLoopRevFinishState (rW1 : Fin 26) (ρ7 : Regs 25) : Regs 25 :=
+  let ρ9 := setR ρ7 10 0
+  let ρ10 := setR ρ9 8 (ρ9 8 + 1)
+  let ρ11 := setR ρ10 9 (ρ10 9 + 1)
+  let ρ12 := setR ρ11 11 (ρ11 11 - 5 * ρ11 rW1)
+  setR ρ12 11 (ρ12 11 - 1)
+
+set_option maxRecDepth 4000 in
+private theorem divLoopRevFinish_regs_spec (rW rW1 : Fin 26)
+    (hW1 : rW1.val < 7)
+    (k Xb Qb p : Nat) (ρ ρ7 : Regs 25)
+    (hlo7 : ∀ i : Fin 26, i.val < 7 → ρ7 i = ρ i)
+    (hz7 : ZeroFrom 14 ρ7)
+    (hρ7W1 : ρ7 rW1 = ρ rW + 1)
+    (hρ7_7 : ρ7 7 = k) (hρ7_8 : ρ7 8 = Xb) (hρ7_9 : ρ7 9 = Qb)
+    (hρ7_11 : ρ7 11 = p + (k + 1) * divStepSize (ρ rW))
+    (hρ7_12 : ρ7 12 = 0) (hρ7_13 : ρ7 13 = ρ 13) :
+    let ρ13 := divLoopRevFinishState rW1 ρ7
+    (∀ i : Fin 26, i.val < 7 → ρ13 i = ρ i) ∧
+      ZeroFrom 14 ρ13 ∧
+      ρ13 7 = k ∧ ρ13 8 = Xb + 1 ∧ ρ13 9 = Qb + 1 ∧ ρ13 10 = 0 ∧
+      ρ13 11 = p + k * divStepSize (ρ rW) ∧ ρ13 12 = 0 ∧ ρ13 13 = ρ 13 := by
+  intro ρ13
+  have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
+  set pCur := p + (k + 1) * divStepSize (ρ rW)
+  set ρ9 := setR ρ7 10 0
+  set ρ10 := setR ρ9 8 (ρ9 8 + 1)
+  set ρ11 := setR ρ10 9 (ρ10 9 + 1)
+  set ρ12 := setR ρ11 11 (ρ11 11 - 5 * ρ11 rW1)
+  have hρ13 : ρ13 = setR ρ12 11 (ρ12 11 - 1) := rfl
+  have hlo13 : ∀ i : Fin 26, i.val < 7 → ρ13 i = ρ i := fun i hi => by
+    have : ρ13 i = ρ7 i := by
+      simp only [hρ13, ρ12, ρ11, ρ10, ρ9]
+      (repeat first | rw [setR_lt7_8 _ _ i hi] | rw [setR_lt7_9 _ _ i hi] | rw [setR_lt7_10 _ _ i hi] | rw [setR_lt7_11 _ _ i hi])
+    rw [this, hlo7 i hi]
+  have hz13 : ZeroFrom 14 ρ13 := fun i hi => by
+    simp only [hρ13, ρ12, ρ11, ρ10, ρ9]
+    (repeat first | rw [setR_ge14_8 _ _ i hi] | rw [setR_ge14_9 _ _ i hi] | rw [setR_ge14_10 _ _ i hi] | rw [setR_ge14_11 _ _ i hi])
+    exact hz7 i hi
+  have hρ11W1 : ρ11 rW1 = ρ rW + 1 := by
+    simp only [ρ11, ρ10, ρ9]
+    rw [setR_other_of_lt7 _ 9 _ (by decide) rW1 hW1, setR_other_of_lt7 _ 8 _ (by decide) rW1 hW1,
+      setR_other_of_lt7 _ 10 _ (by decide) rW1 hW1, hρ7W1]
+  have hρ13_7 : ρ13 7 = k := by
+    simp only [hρ13, ρ12, ρ11, ρ10, ρ9, setR_other _ _ (by decide : (7 : Fin 26) ≠ 11),
+      setR_other _ _ (by decide : (7 : Fin 26) ≠ 9), setR_other _ _ (by decide : (7 : Fin 26) ≠ 8),
+      setR_other _ _ (by decide : (7 : Fin 26) ≠ 10), hρ7_7]
+  have hρ13_8 : ρ13 8 = Xb + 1 := by
+    simp [hρ13, ρ12, ρ11, ρ10, ρ9, setR_other, setR_same, hρ7_8]
+  have hρ13_9 : ρ13 9 = Qb + 1 := by
+    simp [hρ13, ρ12, ρ11, ρ10, ρ9, setR_other, setR_same, hρ7_9]
+  have hρ13_10 : ρ13 10 = 0 := by
+    simp [hρ13, ρ12, ρ11, ρ10, ρ9, setR_other, setR_same]
+  have hρ13_11 : ρ13 11 = p + k * divStepSize (ρ rW) := by
+    simp only [hρ13, ρ12, setR_same, hρ11W1]
+    simp only [ρ11, ρ10, ρ9, setR_other _ _ (by decide : (11 : Fin 26) ≠ 9),
+      setR_other _ _ (by decide : (11 : Fin 26) ≠ 8), setR_other _ _ (by decide : (11 : Fin 26) ≠ 10),
+      hρ7_11, pCur]
+    have hsub : ∀ a b : Nat, a + (b + 1) - b - 1 = a := fun _ _ => by omega
+    rw [Nat.succ_mul, ← Nat.add_assoc, hds]; exact hsub _ _
+  have hρ13_12 : ρ13 12 = 0 := by
+    simp only [hρ13, ρ12, ρ11, ρ10, ρ9, setR_other _ _ (by decide : (12 : Fin 26) ≠ 11),
+      setR_other _ _ (by decide : (12 : Fin 26) ≠ 9), setR_other _ _ (by decide : (12 : Fin 26) ≠ 8),
+      setR_other _ _ (by decide : (12 : Fin 26) ≠ 10), hρ7_12]
+  have hρ13_13 : ρ13 13 = ρ 13 := by
+    simp only [hρ13, ρ12, ρ11, ρ10, ρ9, setR_other _ _ (by decide : (13 : Fin 26) ≠ 11),
+      setR_other _ _ (by decide : (13 : Fin 26) ≠ 9), setR_other _ _ (by decide : (13 : Fin 26) ≠ 8),
+      setR_other _ _ (by decide : (13 : Fin 26) ≠ 10), hρ7_13]
+  exact ⟨hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10, hρ13_11, hρ13_12, hρ13_13⟩
+
+set_option maxRecDepth 4000 in
+private theorem divLoopRevFinish_runs_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
+    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7)
+    (k Xb _Qb p : Nat) (ρ ρ7 : Regs 25) (pos : Nat)
+    (hz7 : ZeroFrom 14 ρ7)
+    (hρ7W : ρ7 rW = ρ rW) (hρ7W1 : ρ7 rW1 = ρ rW + 1) (hρ7Db : ρ7 rDb = ρ rDb)
+    (hρ7_8 : ρ7 8 = Xb)
+    (hρ7_10 : ρ7 10 = p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1)
+    (hρ7_11 : ρ7 11 = p + (k + 1) * divStepSize (ρ rW))
+    (hXm : Xb + (k + 1) ≤ m)
+    (hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hpm : p + (k + 1 + 1) * divStepSize (ρ rW) ≤ m)
+    (hXO : Out Xb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hDbO : Out (ρ rDb) (ρ rW + 1) p ((k + 1 + 1) * divStepSize (ρ rW))) :
+    Runs w (divLoopRevFinish rW rW1 rDb) ρ7 pos (divLoopRevFinishState rW1 ρ7) pos
+      (((ρ rW + 1) * (2880 * m + 520) + 2500 * m + 1800) +
+        (6 * (p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1) + 2) +
+        (1 + (1 + (5 * (17 * (ρ rW + 1) + 4) + 1 + 2))))
+      (encodeQuantumGates (compile m
+        (divStepG Xb (p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1)
+          (ρ rDb) (ρ rW) (p + (k + 1) * divStepSize (ρ rW))).reverse)) := by
+  have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
+  have hk1 : (k + 1) * divStepSize (ρ rW) = k * divStepSize (ρ rW) + divStepSize (ρ rW) := by
+    rw [Nat.add_mul, Nat.one_mul]
+  have hk2 : (k + 1 + 1) * divStepSize (ρ rW) = (k + 1) * divStepSize (ρ rW) + divStepSize (ρ rW) := by
+    rw [Nat.add_mul, Nat.one_mul]
+  set pCur := p + (k + 1) * divStepSize (ρ rW)
+  set rbCur := p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1
+  have h8ds := emitDivStepRevAt_spec (m := m) (w := w) 8 10 rDb rW rW1 11
+    (by decide) (by decide) (by omega) (by omega) (by omega) (by decide)
+    ρ7 pos hz7 (by rw [hρ7W1, hρ7W])
+    (by rw [hρ7_8]; omega)
+    (by rw [hρ7_8, hρ7_11]; unfold Out at hXO; omega)
+    (by rw [hρ7_10, hρ7W]; omega)
+    (by rw [hρ7Db, hρ7W]; omega)
+    (by rw [hρ7_11, hρ7W]; omega)
+    (by rw [hρ7_10, hρ7W, hρ7_11]; unfold Out; left; omega)
+    (by rw [hρ7Db, hρ7W, hρ7_11]; unfold Out at hDbO ⊢; rcases hDbO with h | h; · left; omega
+        · right; omega)
+  rw [hρ7_8, hρ7_10, hρ7Db, hρ7W, hρ7_11] at h8ds
+  have h9z := zeroReg_spec (w := w) (10 : Fin 26) (ρ7 10) ρ7 pos rfl
+  set ρ9 := setR ρ7 10 0
+  have h10i := runs_inc (w := w) (8 : Fin 26) ρ9 pos
+  set ρ10 := setR ρ9 8 (ρ9 8 + 1)
+  have h11i := runs_inc (w := w) (9 : Fin 26) ρ10 pos
+  set ρ11 := setR ρ10 9 (ρ10 9 + 1)
+  have h12s := subCopies_spec (w := w) rW1 11 14
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
+    (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 5 ρ11 pos
+    (by simp [ρ11, ρ10, ρ9, setR_other, hz7 14 (by decide)])
+  set ρ12 := setR ρ11 11 (ρ11 11 - 5 * ρ11 rW1)
+  have h13d := runs_dec (w := w) (11 : Fin 26) ρ12 pos
+  have hfin := runs_seq h8ds (runs_seq h9z (runs_seq h10i (runs_seq h11i (runs_seq h12s h13d))))
+  simp only [List.append_nil] at hfin
+  have hρ11W1 : ρ11 rW1 = ρ rW + 1 := by
+    simp only [ρ11, ρ10, ρ9]
+    rw [setR_other_of_lt7 _ 9 _ (by decide) rW1 hW1, setR_other_of_lt7 _ 8 _ (by decide) rW1 hW1,
+      setR_other_of_lt7 _ 10 _ (by decide) rW1 hW1, hρ7W1]
+  rw [hρ7_10, hρ11W1] at hfin
+  have hstate : setR ρ12 11 (ρ12 11 - 1) = divLoopRevFinishState rW1 ρ7 := rfl
+  rw [hstate] at hfin
+  obtain ⟨c, hc, he⟩ := hfin
+  refine ⟨c, ?_, ?_⟩
+  · have hle :
+        ((ρ rW + 1) * (2880 * m + 520) + 2500 * m + 1800) +
+          (6 * rbCur + 2 + (1 + (1 + (5 * (17 * (ρ rW + 1) + 4) + 1 + 2)))) ≤
+        ((ρ rW + 1) * (2880 * m + 520) + 2500 * m + 1800) +
+          (6 * (p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1) + 2) +
+          (1 + (1 + (5 * (17 * (ρ rW + 1) + 4) + 1 + 2))) := by
+      simp [rbCur, Nat.add_assoc]
+    exact Nat.le_trans hc hle
+  · simpa [divLoopRevFinish] using he
+
+private theorem divLoopRevFinish_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
+    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7)
+    (k Xb Qb p : Nat) (ρ ρ7 : Regs 25) (pos : Nat)
+    (_hz : ZeroFrom 14 ρ)
+    (hlo7 : ∀ i : Fin 26, i.val < 7 → ρ7 i = ρ i)
+    (hz7 : ZeroFrom 14 ρ7)
+    (hρ7W : ρ7 rW = ρ rW) (hρ7W1 : ρ7 rW1 = ρ rW + 1) (hρ7Db : ρ7 rDb = ρ rDb)
+    (hρ7_7 : ρ7 7 = k) (hρ7_8 : ρ7 8 = Xb) (hρ7_9 : ρ7 9 = Qb)
+    (hρ7_10 : ρ7 10 = p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1)
+    (hρ7_11 : ρ7 11 = p + (k + 1) * divStepSize (ρ rW))
+    (hρ7_12 : ρ7 12 = 0) (hρ7_13 : ρ7 13 = ρ 13)
+    (hXm : Xb + (k + 1) ≤ m) (_hQm : Qb + (k + 1) ≤ m)
+    (hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hpm : p + (k + 1 + 1) * divStepSize (ρ rW) ≤ m)
+    (hXO : Out Xb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (_hQO : Out Qb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hDbO : Out (ρ rDb) (ρ rW + 1) p ((k + 1 + 1) * divStepSize (ρ rW))) :
+    ∃ ρ13,
+      (∀ i : Fin 26, i.val < 7 → ρ13 i = ρ i) ∧
+      ZeroFrom 14 ρ13 ∧
+      ρ13 7 = k ∧ ρ13 8 = Xb + 1 ∧ ρ13 9 = Qb + 1 ∧ ρ13 10 = 0 ∧
+      ρ13 11 = p + k * divStepSize (ρ rW) ∧ ρ13 12 = 0 ∧ ρ13 13 = ρ 13 ∧
+      Runs w (divLoopRevFinish rW rW1 rDb) ρ7 pos ρ13 pos
+        (((ρ rW + 1) * (2880 * m + 520) + 2500 * m + 1800) +
+          (6 * (p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1) + 2) +
+          (1 + (1 + (5 * (17 * (ρ rW + 1) + 4) + 1 + 2))))
+        (encodeQuantumGates (compile m
+          (divStepG Xb (p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1)
+            (ρ rDb) (ρ rW) (p + (k + 1) * divStepSize (ρ rW))).reverse)) := by
+  obtain ⟨hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10, hρ13_11, hρ13_12, hρ13_13⟩ :=
+    divLoopRevFinish_regs_spec rW rW1 hW1 k Xb Qb p ρ ρ7 hlo7 hz7 hρ7W1
+      hρ7_7 hρ7_8 hρ7_9 hρ7_11 hρ7_12 hρ7_13
+  have hrun := divLoopRevFinish_runs_spec (m := m) (w := w) rW rW1 rDb hW hW1 hDb
+    k Xb Qb p ρ ρ7 pos hz7 hρ7W hρ7W1 hρ7Db hρ7_8 hρ7_10 hρ7_11
+    hXm hDbm hpm hXO hDbO
+  exact ⟨divLoopRevFinishState rW1 ρ7, hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10,
+    hρ13_11, hρ13_12, hρ13_13, hrun⟩
+
+set_option maxRecDepth 4000 in
+private theorem divLoopRevBody_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
+    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7)
+    (k Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat)
+    (hz : ZeroFrom 14 ρ)
+    (hW1eq : ρ rW1 = ρ rW + 1)
+    (h7 : ρ 7 = k + 1) (h8 : ρ 8 = Xb) (h9 : ρ 9 = Qb) (h10 : ρ 10 = 0)
+    (h11 : ρ 11 = p + (k + 1) * divStepSize (ρ rW)) (h12 : ρ 12 = 0)
+    (hXm : Xb + (k + 1) ≤ m) (hQm : Qb + (k + 1) ≤ m)
+    (hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hpm : p + (k + 1 + 1) * divStepSize (ρ rW) ≤ m)
+    (hXO : Out Xb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hQO : Out Qb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hDbO : Out (ρ rDb) (ρ rW + 1) p ((k + 1 + 1) * divStepSize (ρ rW))) :
+    ∃ ρ13,
+      (∀ i : Fin 26, i.val < 7 → ρ13 i = ρ i) ∧
+      ZeroFrom 14 ρ13 ∧
+      ρ13 7 = k ∧ ρ13 8 = Xb + 1 ∧ ρ13 9 = Qb + 1 ∧ ρ13 10 = 0 ∧
+      ρ13 11 = p + k * divStepSize (ρ rW) ∧ ρ13 12 = 0 ∧ ρ13 13 = ρ 13 ∧
+      Runs w (divLoopRevBody rW rW1 rDb) ρ pos ρ13 pos
+        ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300 - 4)
+        ((encodeQuantumGates (compile m
+            [AG.cx (p + (k + 1) * divStepSize (ρ rW) + 3 * (ρ rW + 1)) Qb]) ++
+          encodeQuantumGates (compile m
+            (divStepG Xb (p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1)
+              (ρ rDb) (ρ rW) (p + (k + 1) * divStepSize (ρ rW))).reverse))) := by
+  obtain ⟨ρ7, hlo7, hz7, hρ7W, hρ7W1, hρ7Db, hρ7_7, hρ7_8, hρ7_9, hρ7_10, hρ7_11, hρ7_12, hρ7_13,
+      hsetup⟩ :=
+    divLoopRevSetup_spec (m := m) (w := w) rW rW1 rDb hW hW1 hDb k Xb Qb p ρ pos
+      hz hW1eq h7 h8 h9 h10 h11 h12 hXm hQm hDbm hpm hXO hQO hDbO
+  obtain ⟨ρ13, hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10, hρ13_11, hρ13_12, hρ13_13, hfinish⟩ :=
+    divLoopRevFinish_spec (m := m) (w := w) rW rW1 rDb hW hW1 hDb k Xb Qb p ρ ρ7 pos
+      hz hlo7 hz7 hρ7W hρ7W1 hρ7Db hρ7_7 hρ7_8 hρ7_9 hρ7_10 hρ7_11 hρ7_12 hρ7_13
+      hXm hQm hDbm hpm hXO hQO hDbO
+  have hbody := runs_divLoopRevBody_of_parts hsetup hfinish
+  refine ⟨ρ13, hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10, hρ13_11, hρ13_12, hρ13_13, ?_⟩
+  refine runs_mono ?_ hbody
+  set pCur := p + (k + 1) * divStepSize (ρ rW)
+  set rbCur := p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1
+  have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
+  have hk2 : (k + 1 + 1) * divStepSize (ρ rW) = (k + 1) * divStepSize (ρ rW) + divStepSize (ρ rW) := by
+    rw [Nat.add_mul, Nat.one_mul]
+  obtain ⟨W0, hW0⟩ : ∃ W0, ρ rW = W0 := ⟨_, rfl⟩
+  have hstep : pCur + divStepSize (ρ rW) ≤ m := by
+    simp only [pCur]; rw [Nat.add_assoc, ← hk2]; exact hpm
+  have hp' : pCur + 5 * (ρ rW + 1) + 1 ≤ m := by
+    have := hstep; rw [hds] at this; omega
+  have hrb' : rbCur ≤ m := by
+    have hle : rbCur ≤ pCur := by
+      have hk1 : (k + 1) * divStepSize (ρ rW) =
+          k * divStepSize (ρ rW) + divStepSize (ρ rW) := by
+        rw [Nat.add_mul, Nat.one_mul]
+      dsimp [pCur, rbCur]; rw [hk1, hds]; omega
+    have hpCur : pCur ≤ m := Nat.le_trans (Nat.le_add_right _ _) hstep
+    exact Nat.le_trans hle hpCur
+  have hWle : ρ rW + 1 ≤ m := by
+    have := hDbm; omega
+  let cb :=
+    (2 + (1 * (16 * pCur + 10) + 1 +
+      (1 * (17 * (ρ rW + 1) + 4) + 1 +
+      (1 * (16 * pCur + 10) + 1 +
+      (3 * (16 * (ρ rW + 1) + 10) + 1 +
+      (276 * m + 70 +
+      (6 * (pCur + 3 * (ρ rW + 1)) + 2))))))) +
+    (((ρ rW + 1) * (2880 * m + 520) + 2500 * m + 1800) +
+      (6 * rbCur + 2) +
+      (1 + (1 + (5 * (17 * (ρ rW + 1) + 4) + 1 + 2))))
+  have hbound : cb ≤
+      2 + (1 * (16 * pCur + 10) + 1 + (1 * (17 * (ρ rW + 1) + 4) + 1 + (1 * (16 * pCur + 10) + 1 +
+        (3 * (16 * (ρ rW + 1) + 10) + 1 + (276 * m + 70 + (6 * (pCur + 3 * (ρ rW + 1)) + 2 +
+        ((ρ rW + 1) * (2880 * m + 520) + 2500 * m + 1800 + (6 * rbCur + 2 +
+          (1 + (1 + (5 * (17 * (ρ rW + 1) + 4) + 1 + 2))))))))))) := by
+    simp [cb, Nat.add_assoc]
+  have hcost := divLoopRev_step_cost m (ρ rW) pCur rbCur cb
+    ((ρ rW + 1) * (2880 * m + 520)) hp' hrb' hWle hbound
+  -- close `hbody.bound ≤ target` using `hcost : cb + 4 ≤ target + 4`
+  have hbody_le : cb ≤ (ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300 - 4 := by
+    omega
+  -- `hbody` bound is definitionally the setup/finish sum, i.e. `cb` after unfolding `pCur`/`rbCur`
+  simpa [cb, pCur, rbCur, Nat.add_assoc] using hbody_le
+
+set_option maxRecDepth 4000 in
 theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
     (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7) :
     ∀ (k Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat),
@@ -680,200 +1128,55 @@ theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26
     exact ⟨2, by omega, Exec.whileZ h7⟩
   | k + 1, Xb, Qb, p, ρ, pos, hz, hW1eq, h7, h8, h9, h10, h11, h12,
       hXm, hQm, hDbm, hpm, hXO, hQO, hDbO => by
-    have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
-    have hk1 : (k + 1) * divStepSize (ρ rW) = k * divStepSize (ρ rW) + divStepSize (ρ rW) := by
-      rw [Nat.add_mul, Nat.one_mul]
-    have hk2 : (k + 1 + 1) * divStepSize (ρ rW) = (k + 1) * divStepSize (ρ rW) + divStepSize (ρ rW) := by
-      rw [Nat.add_mul, Nat.one_mul]
-    set pCur := p + (k + 1) * divStepSize (ρ rW)
-    set rbCur := p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1
-    have hrb_sub : pCur - (ρ rW + 1) = rbCur := by omega
-    have h1 := runs_dec (w := w) (7 : Fin 26) ρ pos
-    set ρ1 := setR ρ 7 (ρ 7 - 1)
-    have h2 := addCopies_spec (w := w) 11 10 14 (by decide) (by decide) (by decide) 1 ρ1 pos
-      (by simp [ρ1, setR_other, hz 14 (by decide)])
-    set ρ2 := setR ρ1 10 (ρ1 10 + 1 * ρ1 11)
-    have h3 := subCopies_spec (w := w) rW1 10 14
-      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
-      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 1 ρ2 pos
-      (by simp [ρ2, ρ1, setR_other, hz 14 (by decide)])
-    set ρ3 := setR ρ2 10 (ρ2 10 - 1 * ρ2 rW1)
-    have h4 := addCopies_spec (w := w) 11 12 14 (by decide) (by decide) (by decide) 1 ρ3 pos
-      (by simp [ρ3, ρ2, ρ1, setR_other, hz 14 (by decide)])
-    set ρ4 := setR ρ3 12 (ρ3 12 + 1 * ρ3 11)
-    have h5 := addCopies_spec (w := w) rW1 12 14
-      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
-      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 3 ρ4 pos
-      (by simp [ρ4, ρ3, ρ2, ρ1, setR_other, hz 14 (by decide)])
-    obtain ⟨ρ5, hρ5_def⟩ : ∃ x, x = setR ρ4 12 (ρ4 12 + 3 * ρ4 rW1) := ⟨_, rfl⟩
-    rw [← hρ5_def] at h5
-    have hρ2W1 : ρ2 rW1 = ρ rW + 1 := by
-      simp only [ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW1 hW1] | rw [setR_lt7_8 _ _ rW1 hW1] | rw [setR_lt7_9 _ _ rW1 hW1] | rw [setR_lt7_10 _ _ rW1 hW1] | rw [setR_lt7_11 _ _ rW1 hW1] | rw [setR_lt7_12 _ _ rW1 hW1] | rw [setR_lt7_13 _ _ rW1 hW1]); exact hW1eq
-    have hρ4W1 : ρ4 rW1 = ρ rW + 1 := by
-      simp only [ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW1 hW1] | rw [setR_lt7_8 _ _ rW1 hW1] | rw [setR_lt7_9 _ _ rW1 hW1] | rw [setR_lt7_10 _ _ rW1 hW1] | rw [setR_lt7_11 _ _ rW1 hW1] | rw [setR_lt7_12 _ _ rW1 hW1] | rw [setR_lt7_13 _ _ rW1 hW1]); exact hW1eq
-    have hρ5_12 : ρ5 12 = pCur + 3 * (ρ rW + 1) := by
-      simp only [hρ5_def, setR_same, hρ4W1]; simp [ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h12, h11, pCur]
-    have hρ5_9 : ρ5 9 = Qb := by simp [hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other, h9]
-    have hz5 : ZeroFrom 14 ρ5 := fun i hi => by
-      simp only [hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_ge14_7 _ _ i hi] | rw [setR_ge14_8 _ _ i hi] | rw [setR_ge14_9 _ _ i hi] | rw [setR_ge14_10 _ _ i hi] | rw [setR_ge14_11 _ _ i hi] | rw [setR_ge14_12 _ _ i hi] | rw [setR_ge14_13 _ _ i hi]); exact hz i hi
-    have h6cx := emitCXOff_spec (m := m) (w := w) 12 9 (by decide) (by decide) 0 0 ρ5 pos hz5
-      (by rw [hρ5_12]; omega) (by rw [hρ5_9]; omega)
-      (by rw [hρ5_12, hρ5_9]; unfold Out at hQO; omega)
-    rw [hρ5_12, hρ5_9] at h6cx
-    have h7z := zeroReg_spec (w := w) (12 : Fin 26) (ρ5 12) ρ5 pos rfl
-    obtain ⟨ρ7, hρ7_def⟩ : ∃ x, x = setR ρ5 12 0 := ⟨_, rfl⟩
-    rw [← hρ7_def] at h7z
-    have hz7 : ZeroFrom 14 ρ7 := fun i hi => by
-      simp only [hρ7_def]; rw [setR_other_of_ge14 _ _ _ (by decide) i hi]; exact hz5 i hi
-    have hρ7W : ρ7 rW = ρ rW := by
-      simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW hW] | rw [setR_lt7_8 _ _ rW hW] | rw [setR_lt7_9 _ _ rW hW] | rw [setR_lt7_10 _ _ rW hW] | rw [setR_lt7_11 _ _ rW hW] | rw [setR_lt7_12 _ _ rW hW] | rw [setR_lt7_13 _ _ rW hW])
-    have hρ7W1 : ρ7 rW1 = ρ rW + 1 := by
-      simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rW1 hW1] | rw [setR_lt7_8 _ _ rW1 hW1] | rw [setR_lt7_9 _ _ rW1 hW1] | rw [setR_lt7_10 _ _ rW1 hW1] | rw [setR_lt7_11 _ _ rW1 hW1] | rw [setR_lt7_12 _ _ rW1 hW1] | rw [setR_lt7_13 _ _ rW1 hW1]); exact hW1eq
-    have hρ7Db : ρ7 rDb = ρ rDb := by
-      simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]; (repeat first | rw [setR_lt7_7 _ _ rDb hDb] | rw [setR_lt7_8 _ _ rDb hDb] | rw [setR_lt7_9 _ _ rDb hDb] | rw [setR_lt7_10 _ _ rDb hDb] | rw [setR_lt7_11 _ _ rDb hDb] | rw [setR_lt7_12 _ _ rDb hDb] | rw [setR_lt7_13 _ _ rDb hDb])
-    have hρ7_8 : ρ7 8 = Xb := by simp [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other, h8]
-    have hρ7_10 : ρ7 10 = rbCur := by
-      simp only [hρ7_def, hρ5_def, ρ4, setR_other _ _ (by decide : (10 : Fin 26) ≠ 12)]
-      simp only [ρ3, setR_same, hρ2W1]
-      simp [ρ2, ρ1, setR_same, setR_other, h10, h11, pCur, hrb_sub]
-    have hρ7_11 : ρ7 11 = pCur := by simp [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other, h11, pCur]
-    have h8ds := emitDivStepRevAt_spec (m := m) (w := w) 8 10 rDb rW rW1 11
-      (by decide) (by decide) (by omega) (by omega) (by omega) (by decide)
-      ρ7 pos hz7 (by rw [hρ7W1, hρ7W])
-      (by rw [hρ7_8]; omega)
-      (by rw [hρ7_8, hρ7_11]; unfold Out at hXO; omega)
-      (by rw [hρ7_10, hρ7W]; omega)
-      (by rw [hρ7Db, hρ7W]; omega)
-      (by rw [hρ7_11, hρ7W]; omega)
-      (by rw [hρ7_10, hρ7W, hρ7_11]; unfold Out; left; omega)
-      (by rw [hρ7Db, hρ7W, hρ7_11]; unfold Out at hDbO ⊢; rcases hDbO with h | h; · left; omega
-          · right; omega)
-    rw [hρ7_8, hρ7_10, hρ7Db, hρ7W, hρ7_11] at h8ds
-    have h9z := zeroReg_spec (w := w) (10 : Fin 26) (ρ7 10) ρ7 pos rfl
-    set ρ9 := setR ρ7 10 0
-    have h10i := runs_inc (w := w) (8 : Fin 26) ρ9 pos
-    set ρ10 := setR ρ9 8 (ρ9 8 + 1)
-    have h11i := runs_inc (w := w) (9 : Fin 26) ρ10 pos
-    set ρ11 := setR ρ10 9 (ρ10 9 + 1)
-    have h12s := subCopies_spec (w := w) rW1 11 14
-      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide)))
-      (fin_ne_of_lt (Nat.lt_trans hW1 (by decide))) (by decide) 5 ρ11 pos
-      (by simp [ρ11, ρ10, ρ9, setR_other, hz7 14 (by decide)])
-    set ρ12 := setR ρ11 11 (ρ11 11 - 5 * ρ11 rW1)
-    have h13d := runs_dec (w := w) (11 : Fin 26) ρ12 pos
-    set ρ13 := setR ρ12 11 (ρ12 11 - 1)
-    have hbody := runs_seq h1 (runs_seq h2 (runs_seq h3 (runs_seq h4 (runs_seq h5 (runs_seq h6cx
-      (runs_seq h7z (runs_seq h8ds (runs_seq h9z (runs_seq h10i (runs_seq h11i
-      (runs_seq h12s h13d)))))))))))
-    simp only [List.nil_append, List.append_nil, Nat.add_zero] at hbody
-    have hlo13 : ∀ i : Fin 26, i.val < 7 → ρ13 i = ρ i := fun i hi => by
-      simp only [ρ13, ρ12, ρ11, ρ10, ρ9, hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]
-      (repeat first | rw [setR_lt7_7 _ _ i hi] | rw [setR_lt7_8 _ _ i hi] | rw [setR_lt7_9 _ _ i hi] | rw [setR_lt7_10 _ _ i hi] | rw [setR_lt7_11 _ _ i hi] | rw [setR_lt7_12 _ _ i hi] | rw [setR_lt7_13 _ _ i hi])
-    have hz13 : ZeroFrom 14 ρ13 := fun i hi => by
-      simp only [ρ13, ρ12, ρ11, ρ10, ρ9, hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1]
-      (repeat first | rw [setR_ge14_7 _ _ i hi] | rw [setR_ge14_8 _ _ i hi] | rw [setR_ge14_9 _ _ i hi] | rw [setR_ge14_10 _ _ i hi] | rw [setR_ge14_11 _ _ i hi] | rw [setR_ge14_12 _ _ i hi] | rw [setR_ge14_13 _ _ i hi])
-      exact hz i hi
-    have hρ11W1 : ρ11 rW1 = ρ rW + 1 := by
-      simp only [ρ11, ρ10, ρ9]
-      rw [setR_other_of_lt7 _ 9 _ (by decide) rW1 hW1, setR_other_of_lt7 _ 8 _ (by decide) rW1 hW1,
-        setR_other_of_lt7 _ 10 _ (by decide) rW1 hW1, hρ7W1]
-    have hρ7_7 : ρ7 7 = k := by
-      simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, setR_other _ _ (by decide : (7 : Fin 26) ≠ 12),
-        setR_other _ _ (by decide : (7 : Fin 26) ≠ 10)]
-      simp [ρ1, setR_same, h7]
-    have hρ13_7 : ρ13 7 = k := by
-      simp only [ρ13, ρ12, ρ11, ρ10, ρ9, setR_other _ _ (by decide : (7 : Fin 26) ≠ 11),
-        setR_other _ _ (by decide : (7 : Fin 26) ≠ 9), setR_other _ _ (by decide : (7 : Fin 26) ≠ 8),
-        setR_other _ _ (by decide : (7 : Fin 26) ≠ 10), hρ7_7]
-    have hρ13_8 : ρ13 8 = Xb + 1 := by
-      simp [ρ13, ρ12, ρ11, ρ10, ρ9, setR_other, setR_same, hρ7_8]
-    have hρ13_9 : ρ13 9 = Qb + 1 := by
-      simp [ρ13, ρ12, ρ11, ρ10, ρ9, hρ7_def, setR_other, setR_same, hρ5_9]
-    have hρ13_10 : ρ13 10 = 0 := by
-      simp [ρ13, ρ12, ρ11, ρ10, ρ9, setR_other, setR_same]
-    have hρ13_11 : ρ13 11 = p + k * divStepSize (ρ rW) := by
-      simp only [ρ13, ρ12, setR_same, hρ11W1]
-      simp only [ρ11, ρ10, ρ9, setR_other _ _ (by decide : (11 : Fin 26) ≠ 9),
-        setR_other _ _ (by decide : (11 : Fin 26) ≠ 8), setR_other _ _ (by decide : (11 : Fin 26) ≠ 10),
-        hρ7_11, pCur]
-      have hsub : ∀ a b : Nat, a + (b + 1) - b - 1 = a := fun _ _ => by omega
-      rw [Nat.succ_mul, ← Nat.add_assoc, hds]; exact hsub _ _
-    have hρ13_12 : ρ13 12 = 0 := by
-      simp only [ρ13, ρ12, ρ11, ρ10, ρ9, hρ7_def, setR_other _ _ (by decide : (12 : Fin 26) ≠ 11),
-        setR_other _ _ (by decide : (12 : Fin 26) ≠ 9), setR_other _ _ (by decide : (12 : Fin 26) ≠ 8),
-        setR_other _ _ (by decide : (12 : Fin 26) ≠ 10), setR_same]
-    have hρ7_13 : ρ7 13 = ρ 13 := by
-      simp only [hρ7_def, hρ5_def, ρ4, ρ3, ρ2, ρ1, setR_other _ _ (by decide : (13 : Fin 26) ≠ 12),
-        setR_other _ _ (by decide : (13 : Fin 26) ≠ 10), setR_other _ _ (by decide : (13 : Fin 26) ≠ 7)]
-    have hρ13_13 : ρ13 13 = ρ 13 := by
-      simp only [ρ13, ρ12, ρ11, ρ10, ρ9, setR_other _ _ (by decide : (13 : Fin 26) ≠ 11),
-        setR_other _ _ (by decide : (13 : Fin 26) ≠ 9), setR_other _ _ (by decide : (13 : Fin 26) ≠ 8),
-        setR_other _ _ (by decide : (13 : Fin 26) ≠ 10), hρ7_13]
+    obtain ⟨ρ13, hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10, hρ13_11, hρ13_12, hρ13_13, hbody⟩ :=
+      divLoopRevBody_spec (m := m) (w := w) rW rW1 rDb hW hW1 hDb k Xb Qb p ρ pos
+        hz hW1eq h7 h8 h9 h10 h11 h12 hXm hQm hDbm hpm hXO hQO hDbO
     have hrec := emitDivLoopRevTail_spec (m := m) (w := w) rW rW1 rDb hW hW1 hDb
       k (Xb + 1) (Qb + 1) p ρ13 pos hz13
       (by rw [hlo13 rW1 hW1, hlo13 rW hW]; exact hW1eq)
       hρ13_7 hρ13_8 hρ13_9 hρ13_10 (by rw [hlo13 rW hW]; exact hρ13_11) hρ13_12
       (by omega) (by omega)
       (by rw [hlo13 rDb hDb, hlo13 rW hW]; exact hDbm)
-      (by rw [hlo13 rW hW]; omega)
-      (by rw [hlo13 rW hW]; unfold Out at hXO ⊢; rcases hXO with h | h; · left; omega
-          · right; omega)
-      (by rw [hlo13 rW hW]; unfold Out at hQO ⊢; rcases hQO with h | h; · left; omega
-          · right; omega)
-      (by rw [hlo13 rDb hDb, hlo13 rW hW]; unfold Out at hDbO ⊢; rcases hDbO with h | h; · left; omega
-          · right; omega)
+      (by
+        rw [hlo13 rW hW]
+        have hle : (k + 1) * divStepSize (ρ rW) ≤ (k + 1 + 1) * divStepSize (ρ rW) :=
+          Nat.mul_le_mul_right _ (Nat.le_succ _)
+        omega)
+      (by
+        rw [hlo13 rW hW]; unfold Out at hXO ⊢
+        have hle : (k + 1) * divStepSize (ρ rW) ≤ (k + 1 + 1) * divStepSize (ρ rW) :=
+          Nat.mul_le_mul_right _ (Nat.le_succ _)
+        rcases hXO with h | h
+        · left; omega
+        · right; omega)
+      (by
+        rw [hlo13 rW hW]; unfold Out at hQO ⊢
+        have hle : (k + 1) * divStepSize (ρ rW) ≤ (k + 1 + 1) * divStepSize (ρ rW) :=
+          Nat.mul_le_mul_right _ (Nat.le_succ _)
+        rcases hQO with h | h
+        · left; omega
+        · right; omega)
+      (by
+        rw [hlo13 rDb hDb, hlo13 rW hW]; unfold Out at hDbO ⊢
+        have hle : (k + 1) * divStepSize (ρ rW) ≤ (k + 1 + 1) * divStepSize (ρ rW) :=
+          Nat.mul_le_mul_right _ (Nat.le_succ _)
+        rcases hDbO with h | h
+        · left; omega
+        · right; omega)
     rw [hlo13 rDb hDb, hlo13 rW hW, hρ13_13] at hrec
     obtain ⟨ρ', hlo', hz', h7', h8', h9', h10', h11', h12', h13', hrun'⟩ := hrec
     refine ⟨ρ', fun i hi => by rw [hlo' i hi, hlo13 i hi], hz', h7', by omega, by omega,
       h10', h11', h12', h13', ?_⟩
     obtain ⟨cb, hcb, heb⟩ := hbody
     obtain ⟨cr, hcr, her⟩ := hrun'
-    have hstep_cost : cb + 4 ≤ (ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300 := by
-      have hρ1_11 : ρ1 11 = pCur := by simp [ρ1, setR_other, h11, pCur]
-      have hρ3_11 : ρ3 11 = pCur := by simp [ρ3, ρ2, setR_other, hρ1_11]
-      rw [hρ1_11, hρ2W1, hρ3_11, hρ4W1, hρ5_12, hρ7_10, hρ11W1] at hcb
-      obtain ⟨W0, hW0⟩ : ∃ W0, ρ rW = W0 := ⟨_, rfl⟩
-      rw [hW0] at hcb ⊢ hpm hrb_sub hds hk2
-      have hpcur : pCur = p + (k + 1) * divStepSize W0 := by
-        show p + (k + 1) * divStepSize (ρ rW) = _
-        rw [hW0]
-      have hrbcur : rbCur = p + k * divStepSize W0 + 4 * (W0 + 1) + 1 := by
-        show p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1 = _
-        rw [hW0]
-      have hstep : pCur + divStepSize W0 ≤ m := by rw [hpcur, Nat.add_assoc, ← hk2]; exact hpm
-      have hp' : pCur + 5 * (W0 + 1) + 1 ≤ m := by omega
-      have hrb' : rbCur ≤ m := by omega
-      have hW' : W0 + 1 ≤ m := by omega
-      have := divLoopRev_step_cost m W0 pCur rbCur cb ((W0 + 1) * (2880 * m + 520)) hp' hrb' hW' hcb
-      exact this
     have htot : (k + 1) * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2 =
         k * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2 +
         ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) := by
       rw [Nat.add_mul, Nat.one_mul]; omega
-    have hout :
-        (encodeQuantumGates (compile m [AG.cx (pCur + 3 * (ρ rW + 1)) Qb]) ++
-         encodeQuantumGates (compile m (divStepG Xb rbCur (ρ rDb) (ρ rW) pCur).reverse)) ++
-        encodeQuantumGates (compile m
-          (divLoopG (Xb + 1) (ρ rDb) (Qb + 1) (ρ rW) k (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))).reverse) =
-        encodeQuantumGates (compile m
-          (divLoopG Xb (ρ rDb) Qb (ρ rW) (k + 1) (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))).reverse) := by
-      have hsnoc := divLoopG_snoc_shift (ρ rDb) (ρ rW) k Xb Qb (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))
-      have hp1 : p + divStepSize (ρ rW) + k * divStepSize (ρ rW) = pCur := by omega
-      have hrb1 : (if k = 0 then p + 4 * (ρ rW + 1) + 1
-          else p + divStepSize (ρ rW) + (k - 1) * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1) = rbCur := by
-        cases k with
-        | zero => simp [rbCur]
-        | succ j =>
-          simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel, rbCur]
-          rw [Nat.add_mul, Nat.one_mul]; omega
-      rw [hp1, hrb1] at hsnoc
-      rw [hsnoc]
-      simp only [List.reverse_append, List.reverse_singleton,
-        encodeQuantumGates_compile_append, List.append_assoc]
+    have hout := divLoopRev_out_eq m Xb (ρ rDb) Qb (ρ rW) k p
     rw [← hout]
-    exact ⟨cb + cr + 4, by omega, Exec.whileS (by omega : ρ 7 ≠ 0) heb her⟩
-
-
+    refine ⟨cb + cr + 4, ?_, Exec.whileS (by omega : ρ 7 ≠ 0) heb her⟩
+    omega
 
 
 /-- Load `ρ rP + 2 * (ρ rW + 1) + ρ rW * divStepSize (ρ rW)` into zeroed reg `11` using reg `13` as loop counter
