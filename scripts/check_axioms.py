@@ -92,6 +92,7 @@ IMPORTS = [
     "FullClosure",            # umbrella importing all 148 original libraries
     "SemanticPredicates",     # circuit-equivalence-invariant semantic predicates for Pillars 3, 4, and 6
     "CliffordTBridge",        # exact P-uniform equivalence between dyadic {X,CNOT,Toffoli,H} and complex {H,S,T,CNOT} Clifford+T
+    "HTHBarrier",             # H-Toffoli-H residual non-collapse, 7-pillar impossibility, and oracle-relativization barrier
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1194,6 +1195,50 @@ THEOREMS = [
     "PvsBQP.CliffordTBridge.uniformBQP_eq_complexCliffordTUniformBQP",
     "PvsBQP.CliffordTBridge.factoring_in_complexCliffordTUniformBQP",
     "PvsBQP.CliffordTBridge.allSevenCoreCompressionOpen_iff_complexCliffordT",
+    # HTHBarrier — H-Toffoli-H residual impossibility & oracle-relativization barrier
+    "PvsBQP.HTHBarrier.hthResidualFamily_gates_length",
+    "PvsBQP.HTHBarrier.hthResidualFamily_toffoliCount",
+    "PvsBQP.HTHBarrier.hthResidualFamily_hCount",
+    "PvsBQP.HTHBarrier.hthResidualFamily_alternationCount_ge",
+    "PvsBQP.HTHBarrier.hthResidualFamily_postHToffoliCount",
+    "PvsBQP.HTHBarrier.hthResidualFamily_poly",
+    "PvsBQP.HTHBarrier.tableauElim_hthResidualFamily",
+    "PvsBQP.HTHBarrier.propZX_hthResidualFamily",
+    "PvsBQP.HTHBarrier.cancelCommutingAll_hthResidualFamily",
+    "PvsBQP.HTHBarrier.reduceH_hthResidualFamily",
+    "PvsBQP.HTHBarrier.pruneBackwardCone_hthResidualFamily",
+    "PvsBQP.HTHBarrier.normalizeConeTableau_hthResidualFamily",
+    "PvsBQP.HTHBarrier.normalizeConeTableau_hthResidualFamily_noncollapse",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_splitLogToffoli",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_logHadamard",
+    "PvsBQP.HTHBarrier.hthResidualFamily_safeSplitWires_empty",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_logStabSplit",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_matchgate",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_isMatchgateFamily",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_symSubspace",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_isSymSubspaceFamily",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_excitation",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_isExcitationFamily",
+    "PvsBQP.HTHBarrier.hthResidualFamily_heisenbergActiveSplits_ge",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_logHeisenbergSplit",
+    "PvsBQP.HTHBarrier.hthResidualFamily_treewidth_ge",
+    "PvsBQP.HTHBarrier.hthResidualFamily_cutwidth_ge",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_logTreewidth",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_logCutwidth",
+    "PvsBQP.HTHBarrier.hthResidualFamily_not_inAnySevenPillar",
+    "PvsBQP.HTHBarrier.hthResidualFamily_normalized_escapes_all",
+    "PvsBQP.HTHBarrier.hthResidualFamily_escapes_any_bound",
+    "PvsBQP.HTHBarrier.phase_kickback_exact",
+    "PvsBQP.HTHBarrier.evalQGates_hadamardLayer_amp",
+    "PvsBQP.HTHBarrier.hOracleH_amp",
+    "PvsBQP.HTHBarrier.dj_quantum_constant_exact",
+    "PvsBQP.HTHBarrier.dj_quantum_balanced_exact",
+    "PvsBQP.HTHBarrier.dj_classical_query_lower_bound",
+    "PvsBQP.HTHBarrier.dj_relativized_exponential_barrier",
+    "PvsBQP.HTHBarrier.bv_quantum_exact",
+    "PvsBQP.HTHBarrier.bv_classical_query_lower_bound",
+    "PvsBQP.HTHBarrier.bv_relativized_linear_barrier",
+    "PvsBQP.HTHBarrier.hth_residual_barrier",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
