@@ -1,3 +1,4 @@
+import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
 import FullSeparationMatrix
