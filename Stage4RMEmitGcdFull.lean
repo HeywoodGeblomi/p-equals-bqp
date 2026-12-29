@@ -654,32 +654,56 @@ private theorem divLoopRev_step_cost (m W pCur rbCur cb big : Nat)
       (big + 2500 * m + 1800 + (6 * rbCur + 2 + (1 + (1 + (5 * (17 * (W + 1) + 4) + 1 + 2)))))))))))) :
     cb + 4 ≤ big + 3300 * m + 2300 := by omega
 
+private theorem divLoopRev_step_cost_closed (m W p k cb : Nat)
+    (hds : divStepSize W = 5 * (W + 1) + 1)
+    (hpm : p + (k + 1 + 1) * divStepSize W ≤ m)
+    (hcb : cb ≤ 2 + (1 * (16 * (p + (k + 1) * divStepSize W) + 10) + 1 +
+      (1 * (17 * (W + 1) + 4) + 1 + (1 * (16 * (p + (k + 1) * divStepSize W) + 10) + 1 +
+      (3 * (16 * (W + 1) + 10) + 1 + (276 * m + 70 +
+      (6 * ((p + (k + 1) * divStepSize W) + 3 * (W + 1)) + 2 +
+      ((W + 1) * (2880 * m + 520) + 2500 * m + 1800 +
+      (6 * (p + k * divStepSize W + 4 * (W + 1) + 1) + 2 +
+      (1 + (1 + (5 * (17 * (W + 1) + 4) + 1 + 2)))))))))))) :
+    cb + 4 ≤ (W + 1) * (2880 * m + 520) + 3300 * m + 2300 := by
+  have hk2 : (k + 1 + 1) * divStepSize W =
+      (k + 1) * divStepSize W + (5 * (W + 1) + 1) := by
+    rw [Nat.add_mul, Nat.one_mul, hds]
+  have hp' : p + (k + 1) * divStepSize W + 5 * (W + 1) + 1 ≤ m := by
+    have := hpm
+    omega
+  have hrb' : p + k * divStepSize W + 4 * (W + 1) + 1 ≤ m := by
+    have hle : k * divStepSize W ≤ (k + 1) * divStepSize W :=
+      Nat.mul_le_mul_right _ (Nat.le_succ _)
+    omega
+  have hW' : W + 1 ≤ m := by omega
+  exact divLoopRev_step_cost m W (p + (k + 1) * divStepSize W)
+    (p + k * divStepSize W + 4 * (W + 1) + 1) cb ((W + 1) * (2880 * m + 520))
+    hp' hrb' hW' hcb
+
 set_option maxRecDepth 4000 in
-set_option maxHeartbeats 800000 in
-theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
-    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7) :
-    ∀ (k Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat),
-      ZeroFrom 14 ρ →
-      ρ rW1 = ρ rW + 1 →
-      ρ 7 = k → ρ 8 = Xb → ρ 9 = Qb → ρ 10 = 0 → ρ 11 = p + k * divStepSize (ρ rW) → ρ 12 = 0 →
-      Xb + k ≤ m → Qb + k ≤ m → ρ rDb + (ρ rW + 1) ≤ m →
-      p + (k + 1) * divStepSize (ρ rW) ≤ m →
-      Out Xb k p ((k + 1) * divStepSize (ρ rW)) →
-      Out Qb k p ((k + 1) * divStepSize (ρ rW)) →
-      Out (ρ rDb) (ρ rW + 1) p ((k + 1) * divStepSize (ρ rW)) →
-      ∃ ρ', (∀ i : Fin 26, i.val < 7 → ρ' i = ρ i) ∧
-        ZeroFrom 14 ρ' ∧
-        ρ' 7 = 0 ∧ ρ' 8 = Xb + k ∧ ρ' 9 = Qb + k ∧ ρ' 10 = 0 ∧ ρ' 11 = p ∧ ρ' 12 = 0 ∧ ρ' 13 = ρ 13 ∧
-        Runs w (emitDivLoopRevTail rW rW1 rDb) ρ pos ρ' pos
-          (k * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2)
-          (encodeQuantumGates (compile m
-            (divLoopG Xb (ρ rDb) Qb (ρ rW) k (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))).reverse))
-  | 0, Xb, Qb, p, ρ, pos, hz, _, h7, h8, h9, h10, h11, h12, _, _, _, _, _, _, _ => by
-    refine ⟨ρ, fun _ _ => rfl, hz, h7, by omega, by omega, h10, by simpa using h11, h12, rfl, ?_⟩
-    simp only [divLoopG, List.reverse_nil, compile]
-    exact ⟨2, by omega, Exec.whileZ h7⟩
-  | k + 1, Xb, Qb, p, ρ, pos, hz, hW1eq, h7, h8, h9, h10, h11, h12,
-      hXm, hQm, hDbm, hpm, hXO, hQO, hDbO => by
+private theorem emitDivLoopRevTail_run {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
+    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7)
+    (k Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat)
+    (hz : ZeroFrom 14 ρ)
+    (hW1eq : ρ rW1 = ρ rW + 1)
+    (h7 : ρ 7 = k + 1) (h8 : ρ 8 = Xb) (h9 : ρ 9 = Qb) (h10 : ρ 10 = 0)
+    (h11 : ρ 11 = p + (k + 1) * divStepSize (ρ rW)) (h12 : ρ 12 = 0)
+    (hXm : Xb + (k + 1) ≤ m) (hQm : Qb + (k + 1) ≤ m) (hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hpm : p + (k + 1 + 1) * divStepSize (ρ rW) ≤ m)
+    (hXO : Out Xb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hQO : Out Qb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hDbO : Out (ρ rDb) (ρ rW + 1) p ((k + 1 + 1) * divStepSize (ρ rW))) :
+    ∃ ρ13 : Regs 25, ∃ cb : Nat,
+      (∀ i : Fin 26, i.val < 7 → ρ13 i = ρ i) ∧
+      ZeroFrom 14 ρ13 ∧
+      ρ13 7 = k ∧ ρ13 8 = Xb + 1 ∧ ρ13 9 = Qb + 1 ∧ ρ13 10 = 0 ∧
+      ρ13 11 = p + k * divStepSize (ρ rW) ∧ ρ13 12 = 0 ∧ ρ13 13 = ρ 13 ∧
+      cb + 4 ≤ (ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300 ∧
+      Runs w (divLoopRevBody rW rW1 rDb) ρ pos ρ13 pos cb
+        (encodeQuantumGates (compile m [AG.cx (p + (k + 1) * divStepSize (ρ rW) + 3 * (ρ rW + 1)) Qb]) ++
+         encodeQuantumGates (compile m
+           (divStepG Xb (p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1) (ρ rDb) (ρ rW)
+             (p + (k + 1) * divStepSize (ρ rW))).reverse)) := by
     have hds : divStepSize (ρ rW) = 5 * (ρ rW + 1) + 1 := rfl
     have hk1 : (k + 1) * divStepSize (ρ rW) = k * divStepSize (ρ rW) + divStepSize (ρ rW) := by
       rw [Nat.add_mul, Nat.one_mul]
@@ -809,47 +833,105 @@ theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26
       simp only [ρ13, ρ12, ρ11, ρ10, ρ9, setR_other _ _ (by decide : (13 : Fin 26) ≠ 11),
         setR_other _ _ (by decide : (13 : Fin 26) ≠ 9), setR_other _ _ (by decide : (13 : Fin 26) ≠ 8),
         setR_other _ _ (by decide : (13 : Fin 26) ≠ 10), hρ7_13]
-    have hrec := emitDivLoopRevTail_spec (m := m) (w := w) rW rW1 rDb hW hW1 hDb
-      k (Xb + 1) (Qb + 1) p ρ13 pos hz13
-      (by rw [hlo13 rW1 hW1, hlo13 rW hW]; exact hW1eq)
-      hρ13_7 hρ13_8 hρ13_9 hρ13_10 (by rw [hlo13 rW hW]; exact hρ13_11) hρ13_12
-      (by omega) (by omega)
-      (by rw [hlo13 rDb hDb, hlo13 rW hW]; exact hDbm)
-      (by rw [hlo13 rW hW]; omega)
-      (by rw [hlo13 rW hW]; unfold Out at hXO ⊢; rcases hXO with h | h; · left; omega
-          · right; omega)
-      (by rw [hlo13 rW hW]; unfold Out at hQO ⊢; rcases hQO with h | h; · left; omega
-          · right; omega)
-      (by rw [hlo13 rDb hDb, hlo13 rW hW]; unfold Out at hDbO ⊢; rcases hDbO with h | h; · left; omega
-          · right; omega)
-    rw [hlo13 rDb hDb, hlo13 rW hW, hρ13_13] at hrec
-    obtain ⟨ρ', hlo', hz', h7', h8', h9', h10', h11', h12', h13', hrun'⟩ := hrec
-    refine ⟨ρ', fun i hi => by rw [hlo' i hi, hlo13 i hi], hz', h7', by omega, by omega,
-      h10', h11', h12', h13', ?_⟩
     obtain ⟨cb, hcb, heb⟩ := hbody
-    obtain ⟨cr, hcr, her⟩ := hrun'
     have hstep_cost : cb + 4 ≤ (ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300 := by
       have hρ1_11 : ρ1 11 = pCur := by simp [ρ1, setR_other, h11, pCur]
       have hρ3_11 : ρ3 11 = pCur := by simp [ρ3, ρ2, setR_other, hρ1_11]
       rw [hρ1_11, hρ2W1, hρ3_11, hρ4W1, hρ5_12, hρ7_10, hρ11W1] at hcb
-      obtain ⟨W0, hW0⟩ : ∃ W0, ρ rW = W0 := ⟨_, rfl⟩
-      rw [hW0] at hcb ⊢ hpm hrb_sub hds hk2
-      have hpcur : pCur = p + (k + 1) * divStepSize W0 := by
-        show p + (k + 1) * divStepSize (ρ rW) = _
-        rw [hW0]
-      have hrbcur : rbCur = p + k * divStepSize W0 + 4 * (W0 + 1) + 1 := by
-        show p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1 = _
-        rw [hW0]
-      have hstep : pCur + divStepSize W0 ≤ m := by rw [hpcur, Nat.add_assoc, ← hk2]; exact hpm
-      have hp' : pCur + 5 * (W0 + 1) + 1 ≤ m := by omega
-      have hrb' : rbCur ≤ m := by omega
-      have hW' : W0 + 1 ≤ m := by omega
-      have := divLoopRev_step_cost m W0 pCur rbCur cb ((W0 + 1) * (2880 * m + 520)) hp' hrb' hW' hcb
-      exact this
+      exact divLoopRev_step_cost_closed m (ρ rW) p k cb hds hpm (by
+        simpa [pCur, rbCur] using hcb)
+    refine ⟨ρ13, cb, hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10, hρ13_11, hρ13_12, hρ13_13,
+      hstep_cost, ?_⟩
+    refine ⟨cb, Nat.le_refl _, ?_⟩
+    unfold divLoopRevBody
+    simpa [pCur, rbCur] using heb
+
+private theorem emitDivLoopRevTail_succ {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
+    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7)
+    (k Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat)
+    (hz : ZeroFrom 14 ρ)
+    (hW1eq : ρ rW1 = ρ rW + 1)
+    (h7 : ρ 7 = k + 1) (h8 : ρ 8 = Xb) (h9 : ρ 9 = Qb) (h10 : ρ 10 = 0)
+    (h11 : ρ 11 = p + (k + 1) * divStepSize (ρ rW)) (h12 : ρ 12 = 0)
+    (hXm : Xb + (k + 1) ≤ m) (hQm : Qb + (k + 1) ≤ m) (hDbm : ρ rDb + (ρ rW + 1) ≤ m)
+    (hpm : p + (k + 1 + 1) * divStepSize (ρ rW) ≤ m)
+    (hXO : Out Xb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hQO : Out Qb (k + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (hDbO : Out (ρ rDb) (ρ rW + 1) p ((k + 1 + 1) * divStepSize (ρ rW)))
+    (ih : ∀ (Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat),
+      ZeroFrom 14 ρ →
+      ρ rW1 = ρ rW + 1 →
+      ρ 7 = k → ρ 8 = Xb → ρ 9 = Qb → ρ 10 = 0 → ρ 11 = p + k * divStepSize (ρ rW) → ρ 12 = 0 →
+      Xb + k ≤ m → Qb + k ≤ m → ρ rDb + (ρ rW + 1) ≤ m →
+      p + (k + 1) * divStepSize (ρ rW) ≤ m →
+      Out Xb k p ((k + 1) * divStepSize (ρ rW)) →
+      Out Qb k p ((k + 1) * divStepSize (ρ rW)) →
+      Out (ρ rDb) (ρ rW + 1) p ((k + 1) * divStepSize (ρ rW)) →
+      ∃ ρ', (∀ i : Fin 26, i.val < 7 → ρ' i = ρ i) ∧
+        ZeroFrom 14 ρ' ∧
+        ρ' 7 = 0 ∧ ρ' 8 = Xb + k ∧ ρ' 9 = Qb + k ∧ ρ' 10 = 0 ∧ ρ' 11 = p ∧ ρ' 12 = 0 ∧ ρ' 13 = ρ 13 ∧
+        Runs w (emitDivLoopRevTail rW rW1 rDb) ρ pos ρ' pos
+          (k * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2)
+          (encodeQuantumGates (compile m
+            (divLoopG Xb (ρ rDb) Qb (ρ rW) k (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))).reverse))) :
+    ∃ ρ', (∀ i : Fin 26, i.val < 7 → ρ' i = ρ i) ∧
+      ZeroFrom 14 ρ' ∧
+      ρ' 7 = 0 ∧ ρ' 8 = Xb + (k + 1) ∧ ρ' 9 = Qb + (k + 1) ∧ ρ' 10 = 0 ∧ ρ' 11 = p ∧ ρ' 12 = 0 ∧ ρ' 13 = ρ 13 ∧
+      Runs w (emitDivLoopRevTail rW rW1 rDb) ρ pos ρ' pos
+        ((k + 1) * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2)
+        (encodeQuantumGates (compile m
+          (divLoopG Xb (ρ rDb) Qb (ρ rW) (k + 1) (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))).reverse)) := by
+    obtain ⟨ρ13, cb, hlo13, hz13, hρ13_7, hρ13_8, hρ13_9, hρ13_10, hρ13_11, hρ13_12, hρ13_13,
+      hstep_cost, hbody⟩ :=
+      emitDivLoopRevTail_run (m := m) (w := w) rW rW1 rDb hW hW1 hDb
+        k Xb Qb p ρ pos hz hW1eq h7 h8 h9 h10 h11 h12 hXm hQm hDbm hpm hXO hQO hDbO
+    have hk2 : (k + 1 + 1) * divStepSize (ρ rW) =
+        (k + 1) * divStepSize (ρ rW) + divStepSize (ρ rW) := by
+      rw [Nat.add_mul, Nat.one_mul]
+    have hpm' : p + (k + 1) * divStepSize (ρ rW) ≤ m := by
+      have := hpm
+      rw [hk2] at this
+      omega
+    have hrec := ih
+      (Xb + 1) (Qb + 1) p ρ13 pos hz13
+      (by rw [hlo13 rW1 hW1, hlo13 rW hW]; exact hW1eq)
+      hρ13_7 hρ13_8 hρ13_9 hρ13_10 (by rw [hlo13 rW hW]; exact hρ13_11) hρ13_12
+      (by omega) (by omega)
+      (by rw [hlo13 rDb hDb, hlo13 rW hW]; exact hDbm)
+      (by rw [hlo13 rW hW]; exact hpm')
+      (by rw [hlo13 rW hW]; unfold Out at hXO ⊢
+          rcases hXO with h | h
+          · left; omega
+          · right
+            have := h
+            rw [hk2] at this
+            omega)
+      (by rw [hlo13 rW hW]; unfold Out at hQO ⊢
+          rcases hQO with h | h
+          · left; omega
+          · right
+            have := h
+            rw [hk2] at this
+            omega)
+      (by rw [hlo13 rDb hDb, hlo13 rW hW]; unfold Out at hDbO ⊢
+          rcases hDbO with h | h
+          · left; omega
+          · right
+            have := h
+            rw [hk2] at this
+            omega)
+    rw [hlo13 rDb hDb, hlo13 rW hW, hρ13_13] at hrec
+    obtain ⟨ρ', hlo', hz', h7', h8', h9', h10', h11', h12', h13', hrun'⟩ := hrec
+    refine ⟨ρ', fun i hi => by rw [hlo' i hi, hlo13 i hi], hz', h7', by omega, by omega,
+      h10', h11', h12', h13', ?_⟩
+    obtain ⟨cr, hcr, her⟩ := hrun'
+    obtain ⟨cb0, hcb0, heb⟩ := hbody
     have htot : (k + 1) * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2 =
         k * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2 +
         ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) := by
       rw [Nat.add_mul, Nat.one_mul]; omega
+    set pCur := p + (k + 1) * divStepSize (ρ rW)
+    set rbCur := p + k * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1
     have hout :
         (encodeQuantumGates (compile m [AG.cx (pCur + 3 * (ρ rW + 1)) Qb]) ++
          encodeQuantumGates (compile m (divStepG Xb rbCur (ρ rDb) (ρ rW) pCur).reverse)) ++
@@ -858,7 +940,9 @@ theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26
         encodeQuantumGates (compile m
           (divLoopG Xb (ρ rDb) Qb (ρ rW) (k + 1) (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))).reverse) := by
       have hsnoc := divLoopG_snoc_shift (ρ rDb) (ρ rW) k Xb Qb (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))
-      have hp1 : p + divStepSize (ρ rW) + k * divStepSize (ρ rW) = pCur := by omega
+      have hp1 : p + divStepSize (ρ rW) + k * divStepSize (ρ rW) = pCur := by
+        change _ = p + (k + 1) * divStepSize (ρ rW)
+        rw [Nat.add_mul, Nat.one_mul, Nat.add_assoc, Nat.add_comm (divStepSize (ρ rW))]
       have hrb1 : (if k = 0 then p + 4 * (ρ rW + 1) + 1
           else p + divStepSize (ρ rW) + (k - 1) * divStepSize (ρ rW) + 4 * (ρ rW + 1) + 1) = rbCur := by
         cases k with
@@ -871,8 +955,43 @@ theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26
       simp only [List.reverse_append, List.reverse_singleton,
         encodeQuantumGates_compile_append, List.append_assoc]
     rw [← hout]
-    exact ⟨cb + cr + 4, by omega, Exec.whileS (by omega : ρ 7 ≠ 0) heb her⟩
+    have hcost : cb0 + cr + 4 ≤
+        ((k + 1) * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2) := by
+      have := hstep_cost
+      have := hcr
+      have := htot
+      omega
+    exact ⟨cb0 + cr + 4, hcost, Exec.whileS (by omega : ρ 7 ≠ 0) heb her⟩
 
+set_option maxRecDepth 4000 in
+theorem emitDivLoopRevTail_spec {m : Nat} {w : List OutSym} (rW rW1 rDb : Fin 26)
+    (hW : rW.val < 7) (hW1 : rW1.val < 7) (hDb : rDb.val < 7) :
+    ∀ (k Xb Qb p : Nat) (ρ : Regs 25) (pos : Nat),
+      ZeroFrom 14 ρ →
+      ρ rW1 = ρ rW + 1 →
+      ρ 7 = k → ρ 8 = Xb → ρ 9 = Qb → ρ 10 = 0 → ρ 11 = p + k * divStepSize (ρ rW) → ρ 12 = 0 →
+      Xb + k ≤ m → Qb + k ≤ m → ρ rDb + (ρ rW + 1) ≤ m →
+      p + (k + 1) * divStepSize (ρ rW) ≤ m →
+      Out Xb k p ((k + 1) * divStepSize (ρ rW)) →
+      Out Qb k p ((k + 1) * divStepSize (ρ rW)) →
+      Out (ρ rDb) (ρ rW + 1) p ((k + 1) * divStepSize (ρ rW)) →
+      ∃ ρ', (∀ i : Fin 26, i.val < 7 → ρ' i = ρ i) ∧
+        ZeroFrom 14 ρ' ∧
+        ρ' 7 = 0 ∧ ρ' 8 = Xb + k ∧ ρ' 9 = Qb + k ∧ ρ' 10 = 0 ∧ ρ' 11 = p ∧ ρ' 12 = 0 ∧ ρ' 13 = ρ 13 ∧
+        Runs w (emitDivLoopRevTail rW rW1 rDb) ρ pos ρ' pos
+          (k * ((ρ rW + 1) * (2880 * m + 520) + 3300 * m + 2300) + 2)
+          (encodeQuantumGates (compile m
+            (divLoopG Xb (ρ rDb) Qb (ρ rW) k (p + 4 * (ρ rW + 1) + 1) (p + divStepSize (ρ rW))).reverse))
+  | 0, Xb, Qb, p, ρ, pos, hz, _, h7, h8, h9, h10, h11, h12, _, _, _, _, _, _, _ => by
+    refine ⟨ρ, fun _ _ => rfl, hz, h7, by omega, by omega, h10, by simpa using h11, h12, rfl, ?_⟩
+    simp only [divLoopG, List.reverse_nil, compile]
+    exact ⟨2, by omega, Exec.whileZ h7⟩
+  | k + 1, Xb, Qb, p, ρ, pos, hz, hW1eq, h7, h8, h9, h10, h11, h12,
+      hXm, hQm, hDbm, hpm, hXO, hQO, hDbO =>
+    emitDivLoopRevTail_succ (m := m) (w := w) rW rW1 rDb hW hW1 hDb
+      k Xb Qb p ρ pos hz hW1eq h7 h8 h9 h10 h11 h12 hXm hQm hDbm hpm hXO hQO hDbO
+      (fun Xb Qb p ρ pos => emitDivLoopRevTail_spec rW rW1 rDb hW hW1 hDb
+        k Xb Qb p ρ pos)
 
 
 
