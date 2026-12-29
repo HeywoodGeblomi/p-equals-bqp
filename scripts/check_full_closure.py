@@ -78,8 +78,8 @@ def main() -> int:
         print(f"FAIL: {UMBRELLA} is not declared in lakefile.toml")
         return 1
     required = [n for n in libs if n != UMBRELLA]
-    if len(required) != 149:
-        print(f"FAIL: expected 149 libraries, found {len(required)}")
+    if len(required) != 150:
+        print(f"FAIL: expected 150 libraries, found {len(required)}")
         return 1
 
     lean_files = sorted(
