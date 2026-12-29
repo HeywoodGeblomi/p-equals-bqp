@@ -451,7 +451,6 @@ private theorem lsb_eq_mod2 (σ : Asg) (b w : Nat) :
   rw [hv]
   cases σ b <;> simp
 
-set_option maxHeartbeats 2000000 in
 /-- **PROVED.** `evenFactorCheckG` flips `out` iff `4 ≤ N ∧ N % 2 = 0 ∧ 2 ≤ k`, cleanly
     restoring all scratch wires to `false`. -/
 theorem evenFactorCheckG_spec (Nb Kb out w p : Nat) (hw : 2 ≤ w)
