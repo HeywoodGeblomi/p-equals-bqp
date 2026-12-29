@@ -91,6 +91,7 @@ IMPORTS = [
     "Stage4RMEmitSweepCore",  # core Shor CF/GCD sweep RM emitters
     "FullClosure",            # umbrella importing all 148 original libraries
     "SemanticPredicates",     # circuit-equivalence-invariant semantic predicates for Pillars 3, 4, and 6
+    "CliffordTBridge",        # exact P-uniform equivalence between dyadic {X,CNOT,Toffoli,H} and complex {H,S,T,CNOT} Clifford+T
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1184,6 +1185,15 @@ THEOREMS = [
     "PvsBQP.SemanticPredicates.parityTreewidthSextupleWitness_not_semSymSubspace",
     "PvsBQP.SemanticPredicates.parityTreewidthSextupleWitness_not_semMatchgate",
     "PvsBQP.SemanticPredicates.parityTreewidthSextupleWitness_intrinsic_triple_escape",
+    # Roadmap Item 5: Dyadic <-> Complex Clifford+T Bridge
+    "PvsBQP.CliffordTBridge.uniformBQP_subset_complexCliffordTUniformBQP",
+    "PvsBQP.CliffordTBridge.compileFamilyCTToQ_decides",
+    "PvsBQP.CliffordTBridge.compileFamilyCTToQ_pUniform",
+    "PvsBQP.CliffordTBridge.complexCliffordTUniformBQP_subset_uniformBQP",
+    "PvsBQP.CliffordTBridge.uniformBQP_iff_complexCliffordTUniformBQP",
+    "PvsBQP.CliffordTBridge.uniformBQP_eq_complexCliffordTUniformBQP",
+    "PvsBQP.CliffordTBridge.factoring_in_complexCliffordTUniformBQP",
+    "PvsBQP.CliffordTBridge.allSevenCoreCompressionOpen_iff_complexCliffordT",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)

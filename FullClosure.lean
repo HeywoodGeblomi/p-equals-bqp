@@ -1,3 +1,4 @@
+import CliffordTBridge
 import SemanticPredicates
 import FullSeparationMatrix
 import NonTrivialWitnesses
