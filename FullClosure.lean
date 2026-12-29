@@ -1,3 +1,4 @@
+import SemanticPredicates
 import FullSeparationMatrix
 import NonTrivialWitnesses
 import Forrelation
