@@ -816,22 +816,362 @@ private theorem cmFwdLoop37_spec {m : Nat} {w : List OutSym} (Ab Bb W : Nat) :
     refine ⟨c1 + c2 + 4, ?_, by rw [← hout]; unfold cmFwdLoop37; exact Exec.whileS (by omega) e1 e2⟩
     rw [Nat.add_mul, Nat.one_mul]; omega
 
-private def cmRevLoop37 : Stmt 37 :=
-  .whileNZ 18
-    (.seq (.dec 18)
-    (.seq (subCopies 16 17 26 4)
-    (.seq (subIncs 17 7)
-    (.seq (zeroReg 14)
-    (.seq (addCopies 17 14 26 1)
-    (.seq (subCopies 16 14 26 1)
-    (.seq (zeroReg 15)
-    (.seq (addCopies 17 15 26 1)
-    (.seq (subCopies 16 15 26 1)
-    (.seq (.dec 15)
-    (.seq (shiftStmt 12 (emitCmStepRevAt 0 1 2 3 4 5))
-          (.inc 13))))))))))))
+private def cmRevPrep37 : Stmt 37 :=
+  .seq (.dec 18)
+  (.seq (subCopies 16 17 26 4)
+  (.seq (subIncs 17 7)
+  (.seq (zeroReg 14)
+  (.seq (addCopies 17 14 26 1)
+  (.seq (subCopies 16 14 26 1)
+  (.seq (zeroReg 15)
+  (.seq (addCopies 17 15 26 1)
+  (.seq (subCopies 16 15 26 1)
+        (.dec 15)))))))))
 
-set_option maxHeartbeats 400000 in
+private def cmRevBody37 : Stmt 37 :=
+  .seq cmRevPrep37
+    (.seq (shiftStmt 12 (emitCmStepRevAt 0 1 2 3 4 5))
+          (.inc 13))
+
+private def cmRevLoop37 : Stmt 37 :=
+  .whileNZ 18 cmRevBody37
+
+private theorem nat_lt_of_add_succ_le {a k m : Nat} (h : a + (k + 1) ≤ m) : a < m := by
+  omega
+
+private theorem cmRev_offR_add_W_le (W k pPrev m : Nat)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m) :
+    pPrev + k * cmStepSize W + cmOffR W + W ≤ m := by
+  have hsz : cmStepSize W = 4 * W + 7 := rfl
+  have hR : cmOffR W = 3 * W + 7 := rfl
+  have hk : (k + 1) * cmStepSize W = k * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  omega
+
+private theorem cmRev_offOv2_lt (W k pPrev m : Nat)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m) :
+    pPrev + k * cmStepSize W + cmOffOv2 W < m := by
+  have hsz : cmStepSize W = 4 * W + 7 := rfl
+  have hO : cmOffOv2 W = 3 * W + 6 := rfl
+  have hk : (k + 1) * cmStepSize W = k * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  omega
+
+private theorem cmRev_offR_le_m (W k pPrev m : Nat)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m) :
+    pPrev + k * cmStepSize W + cmOffR W ≤ m := by
+  have := cmRev_offR_add_W_le W k pPrev m hPm
+  omega
+
+private theorem cmRev_offOv2_le_m (W k pPrev m : Nat)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m) :
+    pPrev + k * cmStepSize W + cmOffOv2 W ≤ m := by
+  have := cmRev_offOv2_lt W k pPrev m hPm
+  omega
+
+private theorem cmRev_prev_end_le_m (W k pPrev m : Nat)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m) :
+    pPrev + (k + 1) * cmStepSize W ≤ m := by
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  omega
+
+private theorem cmRev_step_end_le_m (W k pPrev m : Nat)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m) :
+    pPrev + (k + 1) * cmStepSize W + cmStepSize W ≤ m := by
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  omega
+
+private theorem cmRev_succ_le_m {a k m : Nat} (h : a + (k + 1) ≤ m) : a + 1 + k ≤ m := by
+  omega
+
+private theorem cmRev_rb_out (W k pPrev : Nat) :
+    pPrev + k * cmStepSize W + cmOffR W + W ≤ pPrev + (k + 1) * cmStepSize W := by
+  have hsz : cmStepSize W = 4 * W + 7 := rfl
+  have hR : cmOffR W = 3 * W + 7 := rfl
+  have hk : (k + 1) * cmStepSize W = k * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]
+  omega
+
+private theorem cmRev_ov_out (W k pPrev : Nat) :
+    pPrev + k * cmStepSize W + cmOffOv2 W < pPrev + (k + 1) * cmStepSize W := by
+  have hsz : cmStepSize W = 4 * W + 7 := rfl
+  have hO : cmOffOv2 W = 3 * W + 6 := rfl
+  have hk : (k + 1) * cmStepSize W = k * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]
+  omega
+
+private theorem cmRev_AbP_step (Ab W k pPrev : Nat)
+    (h : Ab + W ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1 + 1) * cmStepSize W ≤ Ab) :
+    Ab + W ≤ pPrev + (k + 1) * cmStepSize W ∨
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W ≤ Ab := by
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  have hge : pPrev + cmStepSize W ≤ pPrev + (k + 1) * cmStepSize W := by
+    have : cmStepSize W ≤ (k + 1) * cmStepSize W := Nat.le_mul_of_pos_left _ (Nat.succ_pos k)
+    omega
+  rcases h with h | h
+  · left; omega
+  · right; omega
+
+private theorem cmRev_BbP_step (b0 W k pPrev : Nat)
+    (h : b0 + (k + 1) ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1 + 1) * cmStepSize W ≤ b0) :
+    b0 < pPrev + (k + 1) * cmStepSize W ∨
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W ≤ b0 := by
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  have hge : pPrev + cmStepSize W ≤ pPrev + (k + 1) * cmStepSize W := by
+    have : cmStepSize W ≤ (k + 1) * cmStepSize W := Nat.le_mul_of_pos_left _ (Nat.succ_pos k)
+    omega
+  rcases h with h | h
+  · left; omega
+  · right; omega
+
+private theorem cmRev_AbP_rec (Ab W k pPrev : Nat)
+    (h : Ab + W ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1 + 1) * cmStepSize W ≤ Ab) :
+    Ab + W ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1) * cmStepSize W ≤ Ab := by
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  rcases h with h | h
+  · left; exact h
+  · right; omega
+
+private theorem cmRev_BbP_rec (b0 W k pPrev : Nat)
+    (h : b0 + (k + 1) ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1 + 1) * cmStepSize W ≤ b0) :
+    (b0 + 1) + k ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1) * cmStepSize W ≤ b0 + 1 := by
+  have hp : pPrev + (k + 1 + 1) * cmStepSize W =
+      pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  rcases h with h | h
+  · left; omega
+  · right; omega
+
+/-- Prefix of one reverse-loop iteration: rebuild the previous-step pointers. -/
+private theorem cmRevPrep37_spec {w : List OutSym} (Ab W pPrev k b0 : Nat)
+    (ρ : Regs 37) (pos : Nat)
+    (hz : ZeroFrom 22 ρ)
+    (h12 : ρ 12 = Ab) (h13 : ρ 13 = b0) (h16 : ρ 16 = W)
+    (h17 : ρ 17 = pPrev + (k + 1 + 1) * cmStepSize W) (h18 : ρ 18 = k + 1) :
+    ∃ ρ10 : Regs 37,
+      ZeroFrom 22 ρ10 ∧
+      ρ10 12 = Ab ∧ ρ10 13 = b0 ∧ ρ10 16 = W ∧
+      ρ10 17 = pPrev + (k + 1) * cmStepSize W ∧ ρ10 18 = k ∧
+      ρ10 14 = pPrev + k * cmStepSize W + cmOffR W ∧
+      ρ10 15 = pPrev + k * cmStepSize W + cmOffOv2 W ∧
+      (∀ j : Fin 38, j.val ≠ 14 → j.val ≠ 15 → j.val ≠ 17 → j.val ≠ 18 → ρ10 j = ρ j) ∧
+      Runs w cmRevPrep37 ρ pos ρ10 pos
+        (2 + (4 * (16 * W + 4) + (2 * 7 + ((6 * ρ 14 + 2) +
+          ((1 * (16 * (pPrev + (k + 1) * cmStepSize W) + 10) + 1) + ((1 * (16 * W + 4)) +
+          ((6 * ρ 15 + 2) + ((1 * (16 * (pPrev + (k + 1) * cmStepSize W) + 10) + 1) +
+          ((1 * (16 * W + 4)) + 2))))))))) [] := by
+  have hsz : cmStepSize W = 4 * W + 7 := rfl
+  have hR : cmOffR W = 3 * W + 7 := rfl
+  have hO : cmOffOv2 W = 3 * W + 6 := rfl
+  have hpStep : pPrev + (k + 1 + 1) * cmStepSize W = pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  have h26 : ρ 26 = 0 := hz 26 (by decide)
+  have s1 : Runs w (.dec 18) ρ pos (setR ρ 18 (ρ 18 - 1)) pos 2 [] :=
+    ⟨2, Nat.le_refl _, Exec.dec 18 ρ pos⟩
+  set ρ1 := setR ρ 18 (ρ 18 - 1)
+  have s2 := subCopies_spec (w := w) (16 : Fin 38) 17 26 (by decide) (by decide) (by decide) 4 ρ1 pos
+    (by simp [ρ1, setR_other, h26])
+  set ρ2 := setR ρ1 17 (ρ1 17 - 4 * ρ1 16)
+  have s3 := subIncs_spec (w := w) (17 : Fin 38) 7 ρ2 pos
+  set ρ3 := setR ρ2 17 (ρ2 17 - 7)
+  have s4 := zeroReg_run (w := w) (14 : Fin 38) ρ3 pos
+  set ρ4 := setR ρ3 14 0
+  have s5 := addCopies_spec (w := w) (17 : Fin 38) 14 26 (by decide) (by decide) (by decide) 1 ρ4 pos
+    (by simp [ρ4, ρ3, ρ2, ρ1, setR_other, h26])
+  set ρ5 := setR ρ4 14 (ρ4 14 + 1 * ρ4 17)
+  have s6 := subCopies_spec (w := w) (16 : Fin 38) 14 26 (by decide) (by decide) (by decide) 1 ρ5 pos
+    (by simp [ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h26])
+  set ρ6 := setR ρ5 14 (ρ5 14 - 1 * ρ5 16)
+  have s7 := zeroReg_run (w := w) (15 : Fin 38) ρ6 pos
+  set ρ7 := setR ρ6 15 0
+  have s8 := addCopies_spec (w := w) (17 : Fin 38) 15 26 (by decide) (by decide) (by decide) 1 ρ7 pos
+    (by simp [ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h26])
+  set ρ8 := setR ρ7 15 (ρ7 15 + 1 * ρ7 17)
+  have s9 := subCopies_spec (w := w) (16 : Fin 38) 15 26 (by decide) (by decide) (by decide) 1 ρ8 pos
+    (by simp [ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h26])
+  set ρ9 := setR ρ8 15 (ρ8 15 - 1 * ρ8 16)
+  have s10 : Runs w (.dec 15) ρ9 pos (setR ρ9 15 (ρ9 15 - 1)) pos 2 [] :=
+    ⟨2, Nat.le_refl _, Exec.dec 15 ρ9 pos⟩
+  set ρ10 := setR ρ9 15 (ρ9 15 - 1)
+  have h10_12 : ρ10 12 = Ab := by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h12]
+  have h10_13 : ρ10 13 = b0 := by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h13]
+  have h10_16 : ρ10 16 = W := by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h16]
+  have h3_16 : ρ3 16 = W := by simp [ρ3, ρ2, ρ1, setR_other, h16]
+  have h3_17 : ρ3 17 = pPrev + (k + 1) * cmStepSize W := by
+    have h1_16' : ρ1 16 = W := by simp [ρ1, setR_other, h16]
+    have h1_17' : ρ1 17 = pPrev + (k + 1 + 1) * cmStepSize W := by simp [ρ1, setR_other, h17]
+    have h2_17' : ρ2 17 = ρ1 17 - 4 * ρ1 16 := by simp [ρ2, setR_same]
+    have h3_17' : ρ3 17 = ρ2 17 - 7 := by simp [ρ3, setR_same]
+    rw [h3_17', h2_17', h1_17', h1_16']; omega
+  have h10_17 : ρ10 17 = pPrev + (k + 1) * cmStepSize W := by
+    simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, setR_other, h3_17]
+  have hk_step : pPrev + (k + 1) * cmStepSize W = pPrev + k * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  have h10_14 : ρ10 14 = pPrev + k * cmStepSize W + cmOffR W := by
+    have h6_14 : ρ6 14 = ρ3 17 - W := by
+      simp [ρ6, ρ5, ρ4, setR_same, setR_other, h3_16]
+    have : ρ10 14 = ρ6 14 := by simp [ρ10, ρ9, ρ8, ρ7, setR_other]
+    rw [this, h6_14, h3_17]; omega
+  have h10_15 : ρ10 15 = pPrev + k * cmStepSize W + cmOffOv2 W := by
+    have h9_15 : ρ9 15 = ρ3 17 - W := by
+      simp [ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, setR_same, setR_other, h3_16]
+    have : ρ10 15 = ρ9 15 - 1 := by simp [ρ10, setR_same]
+    rw [this, h9_15, h3_17]; omega
+  have h10_18 : ρ10 18 = k := by
+    simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h18]
+  have h10_z : ZeroFrom 22 ρ10 := fun j hj => by
+    simp only [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1,
+      setR_ne (by omega : j.val ≠ (15 : Fin 38).val),
+      setR_ne (by omega : j.val ≠ (14 : Fin 38).val),
+      setR_ne (by omega : j.val ≠ (17 : Fin 38).val),
+      setR_ne (by omega : j.val ≠ (18 : Fin 38).val)]
+    exact hz j hj
+  have h10_keep : ∀ j : Fin 38, j.val ≠ 14 → j.val ≠ 15 → j.val ≠ 17 → j.val ≠ 18 → ρ10 j = ρ j :=
+    fun j hj14 hj15 hj17 hj18 => by
+      have n14 : j ≠ 14 := fun h => hj14 (congrArg Fin.val h)
+      have n15 : j ≠ 15 := fun h => hj15 (congrArg Fin.val h)
+      have n17 : j ≠ 17 := fun h => hj17 (congrArg Fin.val h)
+      have n18 : j ≠ 18 := fun h => hj18 (congrArg Fin.val h)
+      simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, n14, n15, n17, n18]
+  have hprep := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5 (runs_seq s6
+    (runs_seq s7 (runs_seq s8 (runs_seq s9 s10))))))))
+  simp only [List.append_nil] at hprep
+  have h1_16 : ρ1 16 = W := by simp [ρ1, setR_other, h16]
+  have h3_14 : ρ3 14 = ρ 14 := by simp [ρ3, ρ2, ρ1, setR_other]
+  have h4_17 : ρ4 17 = pPrev + (k + 1) * cmStepSize W := by simp [ρ4, setR_other, h3_17]
+  have h5_16 : ρ5 16 = W := by simp [ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h16]
+  have h6_15 : ρ6 15 = ρ 15 := by simp [ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other]
+  have h7_17 : ρ7 17 = pPrev + (k + 1) * cmStepSize W := by simp [ρ7, ρ6, ρ5, ρ4, setR_other, h3_17]
+  have h8_16 : ρ8 16 = W := by simp [ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h16]
+  rw [h1_16, h3_14, h4_17, h5_16, h6_15, h7_17, h8_16] at hprep
+  exact ⟨ρ10, h10_z, h10_12, h10_13, h10_16, h10_17, h10_18, h10_14, h10_15, h10_keep, hprep⟩
+
+/-- Reverse `cmStep` plus the `b0` increment, starting from the rebuilt pointers. -/
+private theorem cmRevEmit37_spec {m : Nat} {w : List OutSym} (Ab W pPrev k b0 : Nat)
+    (ρ10 : Regs 37) (pos : Nat)
+    (hz : ZeroFrom 22 ρ10)
+    (h12 : ρ10 12 = Ab) (h13 : ρ10 13 = b0) (h16 : ρ10 16 = W)
+    (h17 : ρ10 17 = pPrev + (k + 1) * cmStepSize W)
+    (h14 : ρ10 14 = pPrev + k * cmStepSize W + cmOffR W)
+    (h15 : ρ10 15 = pPrev + k * cmStepSize W + cmOffOv2 W)
+    (hAbm : Ab + W ≤ m) (hBbm : b0 + (k + 1) ≤ m)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m)
+    (hAbP : Ab + W ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1 + 1) * cmStepSize W ≤ Ab)
+    (hBbP : b0 + (k + 1) ≤ pPrev + cmStepSize W ∨ pPrev + (k + 1 + 1) * cmStepSize W ≤ b0) :
+    ∃ ρ12 : Regs 37,
+      ZeroFrom 22 ρ12 ∧
+      ρ12 12 = Ab ∧ ρ12 13 = b0 + 1 ∧ ρ12 16 = W ∧
+      ρ12 17 = pPrev + (k + 1) * cmStepSize W ∧
+      ρ12 14 = pPrev + k * cmStepSize W + cmOffR W ∧
+      ρ12 15 = pPrev + k * cmStepSize W + cmOffOv2 W ∧
+      ρ12 18 = ρ10 18 ∧
+      (∀ j : Fin 38, j.val ≠ 13 → ρ12 j = ρ10 j) ∧
+      Runs w (.seq (shiftStmt 12 (emitCmStepRevAt 0 1 2 3 4 5)) (.inc 13))
+        ρ10 pos ρ12 pos (W * (2592 * m + 550) + 6000 * m + 3000 + 1)
+        (encodeQuantumGates (compile m
+          (cmStepG Ab b0 (pPrev + k * cmStepSize W + cmOffR W)
+            (pPrev + k * cmStepSize W + cmOffOv2 W) W
+            (pPrev + (k + 1) * cmStepSize W)).reverse)) := by
+  have hsz : cmStepSize W = 4 * W + 7 := rfl
+  have hR : cmOffR W = 3 * W + 7 := rfl
+  have hO : cmOffOv2 W = 3 * W + 6 := rfl
+  have hk_eq : pPrev + (k + 1) * cmStepSize W = pPrev + k * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  have hk_ge : pPrev + cmStepSize W ≤ pPrev + (k + 1) * cmStepSize W := by
+    have : cmStepSize W ≤ (k + 1) * cmStepSize W := by rw [Nat.add_mul, Nat.one_mul]; omega
+    omega
+  let σ0 : Regs 25 := fun i => ρ10 (shiftReg 12 25 i)
+  have hσ0_z : ZeroFrom 14 σ0 := fun j hj => by
+    have : (shiftReg 12 25 j).val ≥ 22 := by simp [shiftReg]; omega
+    exact hz (shiftReg 12 25 j) this
+  have hσ_0 : σ0 0 = Ab := h12
+  have hσ_1 : σ0 1 = b0 := h13
+  have hσ_2 : σ0 2 = pPrev + k * cmStepSize W + cmOffR W := h14
+  have hσ_3 : σ0 3 = pPrev + k * cmStepSize W + cmOffOv2 W := h15
+  have hσ_4 : σ0 4 = W := h16
+  have hσ_5 : σ0 5 = pPrev + (k + 1) * cmStepSize W := h17
+  have hStep0 := emitCmStepRevAt_spec (m := m) (w := w) 0 1 2 3 4 5
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    σ0 pos hσ0_z
+    (by rw [hσ_0, hσ_4]; exact hAbm)
+    (by rw [hσ_1]; exact nat_lt_of_add_succ_le hBbm)
+    (by rw [hσ_2, hσ_4]; exact cmRev_offR_add_W_le W k pPrev m hPm)
+    (by rw [hσ_3]; exact cmRev_offOv2_lt W k pPrev m hPm)
+    (by rw [hσ_5, hσ_4]; exact cmRev_step_end_le_m W k pPrev m hPm)
+    (by rw [hσ_0, hσ_4, hσ_5]; exact cmRev_AbP_step Ab W k pPrev hAbP)
+    (by rw [hσ_2, hσ_4, hσ_5]; left; exact cmRev_rb_out W k pPrev)
+    (by rw [hσ_1, hσ_5, hσ_4]; exact cmRev_BbP_step b0 W k pPrev hBbP)
+    (by rw [hσ_3, hσ_5]; left; exact cmRev_ov_out W k pPrev)
+  rw [hσ_0, hσ_1, hσ_2, hσ_3, hσ_4, hσ_5] at hStep0
+  have s11 := runs_shiftStmt_self hStep0 ρ10 (fun _ => rfl)
+  have s12 : Runs w (.inc 13) ρ10 pos (setR ρ10 13 (ρ10 13 + 1)) pos 1 [] :=
+    ⟨1, Nat.le_refl _, Exec.inc 13 ρ10 pos⟩
+  set ρ12 := setR ρ10 13 (ρ10 13 + 1)
+  have h12_z : ZeroFrom 22 ρ12 := fun j hj => by
+    simp only [ρ12, setR_ne (by omega : j.val ≠ (13 : Fin 38).val)]
+    exact hz j hj
+  have hseq := runs_seq s11 s12
+  simp only [List.append_nil] at hseq
+  refine ⟨ρ12, h12_z, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hseq⟩
+  · simp [ρ12, setR_other, h12]
+  · simp [ρ12, setR_same, h13]
+  · simp [ρ12, setR_other, h16]
+  · simp [ρ12, setR_other, h17]
+  · simp [ρ12, setR_other, h14]
+  · simp [ρ12, setR_other, h15]
+  · simp [ρ12, setR_other]
+  · intro j hj; exact setR_other _ _ (fun h => hj (congrArg Fin.val h))
+
+private theorem cmRevLoop37_cost_bound (W m k pPrev ρ14 ρ15 c1 c2 : Nat)
+    (h14 : ρ14 ≤ m) (h15 : ρ15 ≤ m)
+    (hPm : pPrev + (k + 1 + 1) * cmStepSize W ≤ m)
+    (hc1 : c1 ≤
+      (2 + (4 * (16 * W + 4) + (2 * 7 + ((6 * ρ14 + 2) +
+        ((1 * (16 * (pPrev + (k + 1) * cmStepSize W) + 10) + 1) + ((1 * (16 * W + 4)) +
+        ((6 * ρ15 + 2) + ((1 * (16 * (pPrev + (k + 1) * cmStepSize W) + 10) + 1) +
+        ((1 * (16 * W + 4)) + 2))))))))) +
+      (W * (2592 * m + 550) + 6000 * m + 3000 + 1))
+    (hc2 : c2 ≤ k * (W * (2592 * m + 750) + 6070 * m + 3120) + 2) :
+    c1 + c2 + 4 ≤ (k + 1) * (W * (2592 * m + 750) + 6070 * m + 3120) + 2 := by
+  have hW_slack : W * (2592 * m + 550) + 200 * W = W * (2592 * m + 750) := by
+    rw [Nat.mul_comm 200 W, ← Nat.mul_add]
+  have hsz : cmStepSize W = 4 * W + 7 := rfl
+  have hpStep : pPrev + (k + 1 + 1) * cmStepSize W = pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  have hp : pPrev + (k + 1) * cmStepSize W ≤ m := by omega
+  rw [Nat.add_mul, Nat.one_mul]
+  omega
+
+private theorem cmRevLoop37_out (Ab W pPrev k b0 m : Nat) :
+    encodeQuantumGates (compile m
+      (cmStepG Ab b0 (pPrev + k * cmStepSize W + cmOffR W) (pPrev + k * cmStepSize W + cmOffOv2 W)
+        W (pPrev + (k + 1) * cmStepSize W)).reverse) ++
+    encodeQuantumGates (compile m
+      (cmLoopG Ab (b0 + 1) W k (pPrev + cmOffR W) (pPrev + cmOffOv2 W) (pPrev + cmStepSize W)).reverse) =
+    encodeQuantumGates (compile m
+      (cmLoopG Ab b0 W (k + 1) (pPrev + cmOffR W) (pPrev + cmOffOv2 W) (pPrev + cmStepSize W)).reverse) := by
+  rw [cmLoopG_snoc Ab W k b0 (pPrev + cmOffR W) (pPrev + cmOffOv2 W) (pPrev + cmStepSize W)]
+  rw [cmFinalR_from_prev, cmFinalOv_from_prev, List.reverse_append, encodeQuantumGates_compile_append]
+  have hp' : pPrev + cmStepSize W + k * cmStepSize W = pPrev + (k + 1) * cmStepSize W := by
+    rw [Nat.add_mul, Nat.one_mul]; omega
+  rw [hp']
+
 private theorem cmRevLoop37_spec {m : Nat} {w : List OutSym} (Ab W pPrev : Nat) :
     ∀ (k b0 : Nat) (ρ : Regs 37) (pos : Nat),
       ZeroFrom 22 ρ →
@@ -873,130 +1213,21 @@ private theorem cmRevLoop37_spec {m : Nat} {w : List OutSym} (Ab W pPrev : Nat) 
     have hO : cmOffOv2 W = 3 * W + 6 := rfl
     have hpStep : pPrev + (k + 1 + 1) * cmStepSize W = pPrev + (k + 1) * cmStepSize W + cmStepSize W := by
       rw [Nat.add_mul, Nat.one_mul]; omega
-    have h26 : ρ 26 = 0 := hz 26 (by decide)
-    have s1 : Runs w (.dec 18) ρ pos (setR ρ 18 (ρ 18 - 1)) pos 2 [] :=
-      ⟨2, Nat.le_refl _, Exec.dec 18 ρ pos⟩
-    set ρ1 := setR ρ 18 (ρ 18 - 1)
-    have s2 := subCopies_spec (w := w) (16 : Fin 38) 17 26 (by decide) (by decide) (by decide) 4 ρ1 pos
-      (by simp [ρ1, setR_other, h26])
-    set ρ2 := setR ρ1 17 (ρ1 17 - 4 * ρ1 16)
-    have s3 := subIncs_spec (w := w) (17 : Fin 38) 7 ρ2 pos
-    set ρ3 := setR ρ2 17 (ρ2 17 - 7)
-    have s4 := zeroReg_run (w := w) (14 : Fin 38) ρ3 pos
-    set ρ4 := setR ρ3 14 0
-    have s5 := addCopies_spec (w := w) (17 : Fin 38) 14 26 (by decide) (by decide) (by decide) 1 ρ4 pos
-      (by simp [ρ4, ρ3, ρ2, ρ1, setR_other, h26])
-    set ρ5 := setR ρ4 14 (ρ4 14 + 1 * ρ4 17)
-    have s6 := subCopies_spec (w := w) (16 : Fin 38) 14 26 (by decide) (by decide) (by decide) 1 ρ5 pos
-      (by simp [ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h26])
-    set ρ6 := setR ρ5 14 (ρ5 14 - 1 * ρ5 16)
-    have s7 := zeroReg_run (w := w) (15 : Fin 38) ρ6 pos
-    set ρ7 := setR ρ6 15 0
-    have s8 := addCopies_spec (w := w) (17 : Fin 38) 15 26 (by decide) (by decide) (by decide) 1 ρ7 pos
-      (by simp [ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h26])
-    set ρ8 := setR ρ7 15 (ρ7 15 + 1 * ρ7 17)
-    have s9 := subCopies_spec (w := w) (16 : Fin 38) 15 26 (by decide) (by decide) (by decide) 1 ρ8 pos
-      (by simp [ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h26])
-    set ρ9 := setR ρ8 15 (ρ8 15 - 1 * ρ8 16)
-    have s10 : Runs w (.dec 15) ρ9 pos (setR ρ9 15 (ρ9 15 - 1)) pos 2 [] :=
-      ⟨2, Nat.le_refl _, Exec.dec 15 ρ9 pos⟩
-    set ρ10 := setR ρ9 15 (ρ9 15 - 1)
-    -- Check values at ρ10
-    have h10_12 : ρ10 12 = Ab := by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h12]
-    have h10_13 : ρ10 13 = b0 := by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h13]
-    have h10_16 : ρ10 16 = W := by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h16]
-    have h3_16 : ρ3 16 = W := by simp [ρ3, ρ2, ρ1, setR_other, h16]
-    have h3_17 : ρ3 17 = pPrev + (k + 1) * cmStepSize W := by
-      have h1_16' : ρ1 16 = W := by simp [ρ1, setR_other, h16]
-      have h1_17' : ρ1 17 = pPrev + (k + 1 + 1) * cmStepSize W := by simp [ρ1, setR_other, h17]
-      have h2_17' : ρ2 17 = ρ1 17 - 4 * ρ1 16 := by simp [ρ2, setR_same]
-      have h3_17' : ρ3 17 = ρ2 17 - 7 := by simp [ρ3, setR_same]
-      rw [h3_17', h2_17', h1_17', h1_16']; omega
-    have h10_17 : ρ10 17 = pPrev + (k + 1) * cmStepSize W := by
-      simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, setR_other, h3_17]
-    have hk_step : pPrev + (k + 1) * cmStepSize W = pPrev + k * cmStepSize W + cmStepSize W := by
-      rw [Nat.add_mul, Nat.one_mul]; omega
-    have h10_14 : ρ10 14 = pPrev + k * cmStepSize W + cmOffR W := by
-      have h6_14 : ρ6 14 = ρ3 17 - W := by
-        simp [ρ6, ρ5, ρ4, setR_same, setR_other, h3_16]
-      have : ρ10 14 = ρ6 14 := by simp [ρ10, ρ9, ρ8, ρ7, setR_other]
-      rw [this, h6_14, h3_17]; omega
-    have h10_15 : ρ10 15 = pPrev + k * cmStepSize W + cmOffOv2 W := by
-      have h9_15 : ρ9 15 = ρ3 17 - W := by
-        simp [ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, setR_same, setR_other, h3_16]
-      have : ρ10 15 = ρ9 15 - 1 := by simp [ρ10, setR_same]
-      rw [this, h9_15, h3_17]; omega
-    have h10_18 : ρ10 18 = k := by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h18]
-    -- Run shiftStmt 12 (emitCmStepRevAt 0 1 2 3 4 5) on ρ10
-    let σ0 : Regs 25 := fun i => ρ10 (shiftReg 12 25 i)
-    have hσ0_z : ZeroFrom 14 σ0 := fun j hj => by
-      have : (shiftReg 12 25 j).val ≥ 22 := by simp [shiftReg]; omega
-      simp only [σ0, ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1,
-        setR_ne (by omega : (shiftReg 12 25 j).val ≠ (15 : Fin 38).val),
-        setR_ne (by omega : (shiftReg 12 25 j).val ≠ (14 : Fin 38).val),
-        setR_ne (by omega : (shiftReg 12 25 j).val ≠ (17 : Fin 38).val),
-        setR_ne (by omega : (shiftReg 12 25 j).val ≠ (18 : Fin 38).val)]
-      exact hz (shiftReg 12 25 j) this
-    have hk_eq : pPrev + (k + 1) * cmStepSize W = pPrev + k * cmStepSize W + cmStepSize W := by
-      rw [Nat.add_mul, Nat.one_mul]; omega
-    have hk_ge : pPrev + cmStepSize W ≤ pPrev + (k + 1) * cmStepSize W := by
-      have : cmStepSize W ≤ (k + 1) * cmStepSize W := by rw [Nat.add_mul, Nat.one_mul]; omega
-      omega
-    have hσ_0 : σ0 0 = Ab := h10_12
-    have hσ_1 : σ0 1 = b0 := h10_13
-    have hσ_2 : σ0 2 = pPrev + k * cmStepSize W + cmOffR W := h10_14
-    have hσ_3 : σ0 3 = pPrev + k * cmStepSize W + cmOffOv2 W := h10_15
-    have hσ_4 : σ0 4 = W := h10_16
-    have hσ_5 : σ0 5 = pPrev + (k + 1) * cmStepSize W := h10_17
-    have hStep0 := emitCmStepRevAt_spec (m := m) (w := w) 0 1 2 3 4 5
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      σ0 pos hσ0_z
-      (by rw [hσ_0, hσ_4]; exact hAbm)
-      (by rw [hσ_1]; omega)
-      (by rw [hσ_2, hσ_4]; omega)
-      (by rw [hσ_3]; omega)
-      (by rw [hσ_5, hσ_4]; omega)
-      (by rw [hσ_0, hσ_4, hσ_5]; rcases hAbP with h | h
-          · left; omega
-          · right; omega)
-      (by rw [hσ_2, hσ_4, hσ_5]; left; omega)
-      (by rw [hσ_1, hσ_5, hσ_4]; rcases hBbP with h | h
-          · left; omega
-          · right; omega)
-      (by rw [hσ_3, hσ_5]; left; omega)
-    rw [hσ_0, hσ_1, hσ_2, hσ_3, hσ_4, hσ_5] at hStep0
-    have s11 := runs_shiftStmt_self hStep0 ρ10 (fun _ => rfl)
-    have s12 : Runs w (.inc 13) ρ10 pos (setR ρ10 13 (ρ10 13 + 1)) pos 1 [] :=
-      ⟨1, Nat.le_refl _, Exec.inc 13 ρ10 pos⟩
-    set ρ12 := setR ρ10 13 (ρ10 13 + 1)
-    have hbody := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5 (runs_seq s6
-      (runs_seq s7 (runs_seq s8 (runs_seq s9 (runs_seq s10 (runs_seq s11 s12))))))))))
-    simp only [List.nil_append, List.append_nil] at hbody
-    -- Recurse on k with b0 + 1
-    have h12_z : ZeroFrom 22 ρ12 := fun j hj => by
-      simp only [ρ12, ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1,
-        setR_ne (by omega : j.val ≠ (13 : Fin 38).val),
-        setR_ne (by omega : j.val ≠ (15 : Fin 38).val),
-        setR_ne (by omega : j.val ≠ (14 : Fin 38).val),
-        setR_ne (by omega : j.val ≠ (17 : Fin 38).val),
-        setR_ne (by omega : j.val ≠ (18 : Fin 38).val)]
-      exact hz j hj
+    obtain ⟨ρ10, h10_z, h10_12, h10_13, h10_16, h10_17, h10_18, h10_14, h10_15, h10_keep, hprep⟩ :=
+      cmRevPrep37_spec (w := w) Ab W pPrev k b0 ρ pos hz h12 h13 h16 h17 h18
+    obtain ⟨ρ12, h12_z, h12_12, h12_13, h12_16, h12_17, h12_14v, h12_15v, h12_18, h12_keep, hemit⟩ :=
+      cmRevEmit37_spec (m := m) (w := w) Ab W pPrev k b0 ρ10 pos h10_z
+        h10_12 h10_13 h10_16 h10_17 h10_14 h10_15 hAbm hBbm hPm hAbP hBbP
+    have hbody := runs_seq hprep hemit
+    simp only [List.nil_append] at hbody
     obtain ⟨Rb', ovB', hRb'm, hovB'm, hrec⟩ :=
       cmRevLoop37_spec (m := m) (w := w) Ab W pPrev k (b0 + 1) ρ12 pos h12_z
-        (by simp [ρ12, setR_other, h10_12])
-        (by simp [ρ12, setR_same, h10_13])
-        (by simp [ρ12, setR_other, h10_16])
-        (by simp [ρ12, setR_other, h10_17])
-        (by simp [ρ12, setR_other, h10_18])
-        (by simp [ρ12, setR_other, h10_14]; omega)
-        (by simp [ρ12, setR_other, h10_15]; omega)
-        hAbm (by omega) (by omega)
-        (by rcases hAbP with h | h
-            · left; exact h
-            · right; omega)
-        (by rcases hBbP with h | h
-            · left; omega
-            · right; omega)
+        h12_12 h12_13 h12_16 h12_17 (by rw [h12_18, h10_18])
+        (by rw [h12_14v]; exact cmRev_offR_le_m W k pPrev m hPm)
+        (by rw [h12_15v]; exact cmRev_offOv2_le_m W k pPrev m hPm)
+        hAbm (cmRev_succ_le_m hBbm) (cmRev_prev_end_le_m W k pPrev m hPm)
+        (cmRev_AbP_rec Ab W k pPrev hAbP)
+        (cmRev_BbP_rec b0 W k pPrev hBbP)
     have hfin :
         setR (setR (setR (setR (setR ρ12 13 (b0 + 1 + k)) 14 Rb') 15 ovB')
           17 (pPrev + cmStepSize W)) 18 0 =
@@ -1013,35 +1244,18 @@ private theorem cmRevLoop37_spec {m : Nat} {w : List OutSym} (Ab W pPrev : Nat) 
       rw [setR_other _ _ j14, setR_other _ _ j14]
       by_cases j13 : j = 13; · subst j13; simp [setR_same]; omega
       rw [setR_other _ _ j13, setR_other _ _ j13]
-      simp [ρ12, ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, j18, j17, j15, j14, j13]
+      have hj14 : j.val ≠ 14 := fun h => j14 (Fin.eq_of_val_eq h)
+      have hj15 : j.val ≠ 15 := fun h => j15 (Fin.eq_of_val_eq h)
+      have hj17 : j.val ≠ 17 := fun h => j17 (Fin.eq_of_val_eq h)
+      have hj18 : j.val ≠ 18 := fun h => j18 (Fin.eq_of_val_eq h)
+      have hj13 : j.val ≠ 13 := fun h => j13 (Fin.eq_of_val_eq h)
+      rw [h12_keep j hj13, h10_keep j hj14 hj15 hj17 hj18]
     rw [hfin] at hrec
-    have hout :
-        encodeQuantumGates (compile m
-          (cmStepG Ab b0 (pPrev + k * cmStepSize W + cmOffR W) (pPrev + k * cmStepSize W + cmOffOv2 W)
-            W (pPrev + (k + 1) * cmStepSize W)).reverse) ++
-        encodeQuantumGates (compile m
-          (cmLoopG Ab (b0 + 1) W k (pPrev + cmOffR W) (pPrev + cmOffOv2 W) (pPrev + cmStepSize W)).reverse) =
-        encodeQuantumGates (compile m
-          (cmLoopG Ab b0 W (k + 1) (pPrev + cmOffR W) (pPrev + cmOffOv2 W) (pPrev + cmStepSize W)).reverse) := by
-      rw [cmLoopG_snoc Ab W k b0 (pPrev + cmOffR W) (pPrev + cmOffOv2 W) (pPrev + cmStepSize W)]
-      rw [cmFinalR_from_prev, cmFinalOv_from_prev, List.reverse_append, encodeQuantumGates_compile_append]
-      have hp' : pPrev + cmStepSize W + k * cmStepSize W = pPrev + (k + 1) * cmStepSize W := by
-        rw [Nat.add_mul, Nat.one_mul]; omega
-      rw [hp']
-    -- Bound body cost
-    have h1_16 : ρ1 16 = W := by simp [ρ1, setR_other, h16]
-    have h3_14 : ρ3 14 = ρ 14 := by simp [ρ3, ρ2, ρ1, setR_other]
-    have h4_17 : ρ4 17 = pPrev + (k + 1) * cmStepSize W := by simp [ρ4, setR_other, h3_17]
-    have h5_16 : ρ5 16 = W := by simp [ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h16]
-    have h6_15 : ρ6 15 = ρ 15 := by simp [ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other]
-    have h7_17 : ρ7 17 = pPrev + (k + 1) * cmStepSize W := by simp [ρ7, ρ6, ρ5, ρ4, setR_other, h3_17]
-    have h8_16 : ρ8 16 = W := by simp [ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h16]
-    rw [h1_16, h3_14, h4_17, h5_16, h6_15, h7_17, h8_16] at hbody
-    have hW_slack : W * (2592 * m + 550) + 200 * W = W * (2592 * m + 750) := by
-      rw [Nat.mul_comm 200 W, ← Nat.mul_add]
+    have hout := cmRevLoop37_out Ab W pPrev k b0 m
     rcases hbody with ⟨c1, hc1, e1⟩; rcases hrec with ⟨c2, hc2, e2⟩
-    refine ⟨Rb', ovB', hRb'm, hovB'm, c1 + c2 + 4, ?_, by rw [← hout]; unfold cmRevLoop37; exact Exec.whileS (by omega) e1 e2⟩
-    rw [Nat.add_mul, Nat.one_mul]; omega
+    refine ⟨Rb', ovB', hRb'm, hovB'm, c1 + c2 + 4, ?_,
+      by rw [← hout]; unfold cmRevLoop37 cmRevBody37; exact Exec.whileS (by omega) e1 e2⟩
+    exact cmRevLoop37_cost_bound W m k pPrev (ρ 14) (ρ 15) c1 c2 h14m h15m hPm hc1 hc2
 
 /-- Setup registers 12..21 for `emitCappedMulCleanAt`. -/
 private def cmSetup37 (rAb rBb rOutR rOutOv rW rP : Fin 38) : Stmt 37 :=
