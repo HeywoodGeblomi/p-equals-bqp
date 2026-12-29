@@ -573,42 +573,147 @@ def emitBodyGeqAdd : Stmt 15 :=
   (.seq (emitAddG 4 5 6 7 8 9 11 12 13 14)
   (.seq (zeroReg 5) (.seq (zeroReg 6) (.seq (zeroReg 7) (.seq (zeroReg 8) (zeroReg 9)))))))))))))))
 
-set_option maxHeartbeats 800000 in
-private theorem emitBodyGeqAdd_spec (n k Rb p : Nat) (ρ0 : Regs 15)
+private def GeqAddReady (n k Rb p : Nat) (ρ : Regs 15) : Prop :=
+  ρ 0 = n ∧ ρ 1 = k ∧ ρ 2 = Rb ∧ ρ 3 = p ∧
+  ρ 4 = n + 2 ∧ ρ 5 = p ∧ ρ 6 = p + (n + 2) ∧
+  ρ 7 = p + 2 * (n + 2) ∧ ρ 8 = p + 2 * (n + 2) + 1 ∧
+  ρ 9 = p + 3 * (n + 2) + 1 ∧
+  ρ 10 = 0 ∧ ρ 11 = 0 ∧ ρ 12 = 0 ∧ ρ 13 = 0 ∧ ρ 14 = 0 ∧ ρ 15 = 0
+
+private def emitBodyGeqAddLoad : Stmt 15 :=
+  .seq (addLin 0 4 15 1 2)
+  (.seq (addLin 3 5 15 1 0)
+  (.seq (addLin 3 6 15 1 0)
+  (.seq (addLin 0 6 15 1 2)
+  (.seq (addLin 3 7 15 1 0)
+  (.seq (addLin 0 7 15 2 4)
+  (.seq (addLin 3 8 15 1 0)
+  (.seq (addLin 0 8 15 2 5)
+  (.seq (addLin 3 9 15 1 0)
+        (addLin 0 9 15 3 7)))))))))
+
+private def emitBodyGeqAddClear : Stmt 15 :=
+  .seq (zeroReg 5) (.seq (zeroReg 6) (.seq (zeroReg 7) (.seq (zeroReg 8) (zeroReg 9))))
+
+private def emitBodyGeqAddExec : Stmt 15 :=
+  .seq (emitAddG 4 5 6 7 8 9 11 12 13 14) emitBodyGeqAddClear
+
+private theorem p_le_divBound (n p : Nat)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    p ≤ 20 * (n + 1) ^ 2 := by
+  have hMle := divTotal_le n
+  unfold divStepSize at hp
+  omega
+
+private theorem exec_seq_nil {k : Nat} {a b : Stmt k} {ρ ρ' : Regs k} {p p' c : Nat}
+    (h : Exec [] (.seq a b) ρ p ρ' p' c []) :
+    ∃ (ρ1 : Regs k) (p1 c1 c2 : Nat),
+      c = c1 + c2 ∧ Exec [] a ρ p ρ1 p1 c1 [] ∧ Exec [] b ρ1 p1 ρ' p' c2 [] := by
+  suffices ∀ (out : List OutSym), out = [] →
+      Exec [] (.seq a b) ρ p ρ' p' c out →
+      ∃ (ρ1 : Regs k) (p1 c1 c2 : Nat),
+        c = c1 + c2 ∧ Exec [] a ρ p ρ1 p1 c1 [] ∧ Exec [] b ρ1 p1 ρ' p' c2 [] from
+    this [] rfl h
+  intro out hout h
+  match h with
+  | .seq (ρ1 := ρ1) (p1 := p1) (c1 := c1) (c2 := c2) (o1 := o1) (o2 := o2) e1 e2 =>
+    have hnil := List.append_eq_nil_iff.mp (hout ▸ rfl : o1 ++ o2 = [])
+    have e1' : Exec [] a ρ p ρ1 p1 c1 [] := by
+      rw [hnil.1] at e1
+      exact hout ▸ e1
+    have e2' : Exec [] b ρ1 p1 ρ' p' c2 [] := by
+      rw [hnil.2] at e2
+      exact hout ▸ e2
+    exact ⟨ρ1, p1, c1, c2, rfl, e1', e2'⟩
+
+private theorem emitBodyGeqAddLoad_spec (n k Rb p : Nat) (ρ0 : Regs 15)
     (hc : LoopRegs n k Rb p ρ0)
     (hp : p + divStepSize (n + 1) ≤ divTotal n) :
-    ∃ ρF, LoopRegs n k Rb p ρF ∧
-      Runs [] emitBodyGeqAdd ρ0 0 ρF 0 (120000 * (n + 1) ^ 3 + 40000 * (n + 1) ^ 2 + 8000)
-        (encodeQuantumGates (compile (divTotal n)
-          (addG p (p + (n + 2)) (p + 2 * (n + 2)) (p + 3 * (n + 2) + 1) (n + 2)))) := by
+    ∃ ρM, GeqAddReady n k Rb p ρM ∧
+      Runs [] emitBodyGeqAddLoad ρ0 0 ρM 0 (16000 * (n + 1) ^ 2 + 3000) [] := by
   rcases hc with ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
-  have hM : divTotal n = 5 * n ^ 2 + 20 * n + 17 := rfl
   have s1 := addLin_spec (w := []) (0 : Fin 16) 4 15 (by decide) (by decide) (by decide) 1 2 ρ0 0 h15
   set ρ1 := setR ρ0 4 (ρ0 4 + 1 * ρ0 0 + 2)
-  have s2 := addLin_spec (w := []) (3 : Fin 16) 5 15 (by decide) (by decide) (by decide) 1 0 ρ1 0 (by simp [ρ1, setR_other, h15])
+  have h1_15 : ρ1 15 = 0 := by simp [ρ1, setR_other, h15]
+  have s2 := addLin_spec (w := []) (3 : Fin 16) 5 15 (by decide) (by decide) (by decide) 1 0 ρ1 0 h1_15
   set ρ2 := setR ρ1 5 (ρ1 5 + 1 * ρ1 3 + 0)
-  have s3 := addLin_spec (w := []) (3 : Fin 16) 6 15 (by decide) (by decide) (by decide) 1 0 ρ2 0 (by simp [ρ2, ρ1, setR_other, h15])
+  have h2_15 : ρ2 15 = 0 := by simp [ρ2, setR_other, h1_15]
+  have s3 := addLin_spec (w := []) (3 : Fin 16) 6 15 (by decide) (by decide) (by decide) 1 0 ρ2 0 h2_15
   set ρ3 := setR ρ2 6 (ρ2 6 + 1 * ρ2 3 + 0)
-  have s4 := addLin_spec (w := []) (0 : Fin 16) 6 15 (by decide) (by decide) (by decide) 1 2 ρ3 0 (by simp [ρ3, ρ2, ρ1, setR_other, h15])
+  have h3_15 : ρ3 15 = 0 := by simp [ρ3, setR_other, h2_15]
+  have s4 := addLin_spec (w := []) (0 : Fin 16) 6 15 (by decide) (by decide) (by decide) 1 2 ρ3 0 h3_15
   set ρ4 := setR ρ3 6 (ρ3 6 + 1 * ρ3 0 + 2)
-  have s5 := addLin_spec (w := []) (3 : Fin 16) 7 15 (by decide) (by decide) (by decide) 1 0 ρ4 0 (by simp [ρ4, ρ3, ρ2, ρ1, setR_other, h15])
+  have h4_15 : ρ4 15 = 0 := by simp [ρ4, setR_other, h3_15]
+  have s5 := addLin_spec (w := []) (3 : Fin 16) 7 15 (by decide) (by decide) (by decide) 1 0 ρ4 0 h4_15
   set ρ5 := setR ρ4 7 (ρ4 7 + 1 * ρ4 3 + 0)
-  have s6 := addLin_spec (w := []) (0 : Fin 16) 7 15 (by decide) (by decide) (by decide) 2 4 ρ5 0 (by simp [ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h15])
+  have h5_15 : ρ5 15 = 0 := by simp [ρ5, setR_other, h4_15]
+  have s6 := addLin_spec (w := []) (0 : Fin 16) 7 15 (by decide) (by decide) (by decide) 2 4 ρ5 0 h5_15
   set ρ6 := setR ρ5 7 (ρ5 7 + 2 * ρ5 0 + 4)
-  have s7 := addLin_spec (w := []) (3 : Fin 16) 8 15 (by decide) (by decide) (by decide) 1 0 ρ6 0 (by simp [ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h15])
+  have h6_15 : ρ6 15 = 0 := by simp [ρ6, setR_other, h5_15]
+  have s7 := addLin_spec (w := []) (3 : Fin 16) 8 15 (by decide) (by decide) (by decide) 1 0 ρ6 0 h6_15
   set ρ7 := setR ρ6 8 (ρ6 8 + 1 * ρ6 3 + 0)
-  have s8 := addLin_spec (w := []) (0 : Fin 16) 8 15 (by decide) (by decide) (by decide) 2 5 ρ7 0 (by simp [ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h15])
+  have h7_15 : ρ7 15 = 0 := by simp [ρ7, setR_other, h6_15]
+  have s8 := addLin_spec (w := []) (0 : Fin 16) 8 15 (by decide) (by decide) (by decide) 2 5 ρ7 0 h7_15
   set ρ8 := setR ρ7 8 (ρ7 8 + 2 * ρ7 0 + 5)
-  have s9 := addLin_spec (w := []) (3 : Fin 16) 9 15 (by decide) (by decide) (by decide) 1 0 ρ8 0 (by simp [ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h15])
+  have h8_15 : ρ8 15 = 0 := by simp [ρ8, setR_other, h7_15]
+  have s9 := addLin_spec (w := []) (3 : Fin 16) 9 15 (by decide) (by decide) (by decide) 1 0 ρ8 0 h8_15
   set ρ9 := setR ρ8 9 (ρ8 9 + 1 * ρ8 3 + 0)
-  have s10 := addLin_spec (w := []) (0 : Fin 16) 9 15 (by decide) (by decide) (by decide) 3 7 ρ9 0 (by simp [ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h15])
+  have h9_15 : ρ9 15 = 0 := by simp [ρ9, setR_other, h8_15]
+  have s10 := addLin_spec (w := []) (0 : Fin 16) 9 15 (by decide) (by decide) (by decide) 3 7 ρ9 0 h9_15
   set ρ10 := setR ρ9 9 (ρ9 9 + 3 * ρ9 0 + 7)
-  have h10_regs : ρ10 4 = n + 2 ∧ ρ10 5 = p ∧ ρ10 6 = p + (n + 2) ∧
-      ρ10 7 = p + 2 * (n + 2) ∧ ρ10 8 = p + 2 * (n + 2) + 1 ∧ ρ10 9 = p + 3 * (n + 2) + 1 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other,
-        h0, h3, h4, h5, h6, h7, h8, h9] <;> omega
-  have s11 := emitAddG_spec (m := divTotal n) (w := []) (4 : Fin 16) 5 6 7 8 9 11 12 13 14
+  have hready : GeqAddReady n k Rb p ρ10 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h0]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h1]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h2]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h3]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h0, h4]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h3, h5]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h0, h3, h6]; omega
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h0, h3, h7]; omega
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h0, h3, h8]; omega
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other, h0, h3, h9]; omega
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h10]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h11]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h12]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h13]
+    · simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h14]
+    · simp [ρ10, setR_other, h9_15]
+  have hv : ρ0 0 = n ∧ ρ1 3 = p ∧ ρ2 3 = p ∧ ρ3 0 = n ∧ ρ4 3 = p ∧ ρ5 0 = n ∧
+      ρ6 3 = p ∧ ρ7 0 = n ∧ ρ8 3 = p ∧ ρ9 0 = n := by
+    refine ⟨h0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [ρ1, setR_other, h3]
+    · simp [ρ2, ρ1, setR_other, h3]
+    · simp [ρ3, ρ2, ρ1, setR_other, h0]
+    · simp [ρ4, ρ3, ρ2, ρ1, setR_other, h3]
+    · simp [ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h0]
+    · simp [ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h3]
+    · simp [ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h0]
+    · simp [ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h3]
+    · simp [ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h0]
+  rcases hv with ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9⟩
+  rw [v0] at s1; rw [v1] at s2; rw [v2] at s3; rw [v3] at s4; rw [v4] at s5
+  rw [v5] at s6; rw [v6] at s7; rw [v7] at s8; rw [v8] at s9; rw [v9] at s10
+  have hple := p_le_divBound n p hp
+  have hnle : n + 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  have hrun := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5
+    (runs_seq s6 (runs_seq s7 (runs_seq s8 (runs_seq s9 s10))))))))
+  have hrun' := runs_mono (b' := 16000 * (n + 1) ^ 2 + 3000) (by omega) hrun
+  exact ⟨ρ10, hready, by simpa only [emitBodyGeqAddLoad, List.nil_append] using hrun'⟩
+
+private theorem emitBodyGeqAdd_apply_spec (n k Rb p : Nat) (ρM : Regs 15)
+    (hr : GeqAddReady n k Rb p ρM)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    Runs [] (emitAddG 4 5 6 7 8 9 11 12 13 14) ρM 0
+      (setR (setR (setR (setR (setR (setR ρM 5 (p + (n + 2)))
+        6 (p + (n + 2) + (n + 2))) 7 (p + 2 * (n + 2) + (n + 2)))
+        8 (p + 2 * (n + 2) + 1 + (n + 2))) 9 (p + 3 * (n + 2) + 1 + (n + 2))) 4 0) 0
+      ((n + 2) * (384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
+        600 * (p + 2 * (n + 2) + 1 + (n + 2)) + 288 * (p + 3 * (n + 2) + 1 + (n + 2)) + 320) + 2)
+      (encodeQuantumGates (compile (divTotal n)
+        (addG p (p + (n + 2)) (p + 2 * (n + 2)) (p + 3 * (n + 2) + 1) (n + 2)))) := by
+  rcases hr with ⟨_, _, _, _, h4, h5, h6, h7, h8, h9, _, h11, h12, h13, h14, _⟩
+  exact emitAddG_spec (m := divTotal n) (w := []) (4 : Fin 16) 5 6 7 8 9 11 12 13 14
     (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)
@@ -623,53 +728,168 @@ private theorem emitBodyGeqAdd_spec (n k Rb p : Nat) (ρ0 : Regs 15)
     (by unfold divStepSize at hp; omega) (by unfold divStepSize at hp; omega)
     (by unfold divStepSize at hp; omega) (by unfold divStepSize at hp; omega)
     (by omega) (by omega) (by omega) (by omega) (by omega)
-    ρ10 0
-    h10_regs.1 h10_regs.2.1 h10_regs.2.2.1 h10_regs.2.2.2.1 h10_regs.2.2.2.2.1 h10_regs.2.2.2.2.2
-    (by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h11])
-    (by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h12])
-    (by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h13])
-    (by simp [ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h14])
-  set ρ11 := setR (setR (setR (setR (setR (setR ρ10 5 (p + (n + 2)))
-    6 (p + (n + 2) + (n + 2))) 7 (p + 2 * (n + 2) + (n + 2)))
-    8 (p + 2 * (n + 2) + 1 + (n + 2))) 9 (p + 3 * (n + 2) + 1 + (n + 2))) 4 0
-  have s12 := zeroReg_spec (w := []) (5 : Fin 16) (p + (n + 2)) ρ11 0 (by simp [ρ11, setR_same, setR_other])
+    ρM 0 h4 h5 h6 h7 h8 h9 h11 h12 h13 h14
+
+private theorem emitBodyGeqAddClear_spec (n k Rb p : Nat) (ρ11 : Regs 15)
+    (h0 : ρ11 0 = n) (h1 : ρ11 1 = k) (h2 : ρ11 2 = Rb) (h3 : ρ11 3 = p)
+    (h4 : ρ11 4 = 0) (h5 : ρ11 5 = p + (n + 2))
+    (h6 : ρ11 6 = p + (n + 2) + (n + 2))
+    (h7 : ρ11 7 = p + 2 * (n + 2) + (n + 2))
+    (h8 : ρ11 8 = p + 2 * (n + 2) + 1 + (n + 2))
+    (h9 : ρ11 9 = p + 3 * (n + 2) + 1 + (n + 2))
+    (h10 : ρ11 10 = 0) (h11 : ρ11 11 = 0) (h12 : ρ11 12 = 0)
+    (h13 : ρ11 13 = 0) (h14 : ρ11 14 = 0) (h15 : ρ11 15 = 0)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    ∃ ρF, LoopRegs n k Rb p ρF ∧
+      Runs [] emitBodyGeqAddClear ρ11 0 ρF 0 (20000 * (n + 1) ^ 2 + 2000) [] := by
+  have s12 := zeroReg_spec (w := []) (5 : Fin 16) (p + (n + 2)) ρ11 0 h5
   set ρ12 := setR ρ11 5 0
-  have s13 := zeroReg_spec (w := []) (6 : Fin 16) (p + (n + 2) + (n + 2)) ρ12 0 (by simp [ρ12, ρ11, setR_same, setR_other])
+  have h12_6 : ρ12 6 = p + (n + 2) + (n + 2) := by simp [ρ12, setR_other, h6]
+  have s13 := zeroReg_spec (w := []) (6 : Fin 16) (p + (n + 2) + (n + 2)) ρ12 0 h12_6
   set ρ13 := setR ρ12 6 0
-  have s14 := zeroReg_spec (w := []) (7 : Fin 16) (p + 2 * (n + 2) + (n + 2)) ρ13 0 (by simp [ρ13, ρ12, ρ11, setR_same, setR_other])
+  have h13_7 : ρ13 7 = p + 2 * (n + 2) + (n + 2) := by simp [ρ13, ρ12, setR_other, h7]
+  have s14 := zeroReg_spec (w := []) (7 : Fin 16) (p + 2 * (n + 2) + (n + 2)) ρ13 0 h13_7
   set ρ14 := setR ρ13 7 0
-  have s15 := zeroReg_spec (w := []) (8 : Fin 16) (p + 2 * (n + 2) + 1 + (n + 2)) ρ14 0 (by simp [ρ14, ρ13, ρ12, ρ11, setR_same, setR_other])
+  have h14_8 : ρ14 8 = p + 2 * (n + 2) + 1 + (n + 2) := by simp [ρ14, ρ13, ρ12, setR_other, h8]
+  have s15 := zeroReg_spec (w := []) (8 : Fin 16) (p + 2 * (n + 2) + 1 + (n + 2)) ρ14 0 h14_8
   set ρ15 := setR ρ14 8 0
-  have s16 := zeroReg_spec (w := []) (9 : Fin 16) (p + 3 * (n + 2) + 1 + (n + 2)) ρ15 0 (by simp [ρ15, ρ14, ρ13, ρ12, ρ11, setR_same, setR_other])
+  have h15_9 : ρ15 9 = p + 3 * (n + 2) + 1 + (n + 2) := by simp [ρ15, ρ14, ρ13, ρ12, setR_other, h9]
+  have s16 := zeroReg_spec (w := []) (9 : Fin 16) (p + 3 * (n + 2) + 1 + (n + 2)) ρ15 0 h15_9
   set ρ16 := setR ρ15 9 0
-  have hrun := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5
-    (runs_seq s6 (runs_seq s7 (runs_seq s8 (runs_seq s9 (runs_seq s10
-    (runs_seq s11 (runs_seq s12 (runs_seq s13 (runs_seq s14 (runs_seq s15 s16))))))))))))))
   have hclean : LoopRegs n k Rb p ρ16 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp [ρ16, ρ15, ρ14, ρ13, ρ12, ρ11, ρ10, ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_same, setR_other,
-        h0, h1, h2, h3, h10, h11, h12, h13, h14, h15]
-  have hv : ρ0 0 = n ∧ ρ1 3 = p ∧ ρ2 3 = p ∧ ρ3 0 = n ∧ ρ4 3 = p ∧ ρ5 0 = n ∧
-      ρ6 3 = p ∧ ρ7 0 = n ∧ ρ8 3 = p ∧ ρ9 0 = n := by
-    refine ⟨h0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp [ρ9, ρ8, ρ7, ρ6, ρ5, ρ4, ρ3, ρ2, ρ1, setR_other, h0, h3]
-  rcases hv with ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9⟩
-  rw [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] at hrun
-  have hMle := divTotal_le n
-  have hple : p ≤ 20 * (n + 1) ^ 2 := by unfold divStepSize at hp; omega
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h0]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h1]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h2]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h3]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h4]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_same, setR_other]
+    · simp [ρ16, ρ15, ρ14, ρ13, setR_same, setR_other]
+    · simp [ρ16, ρ15, ρ14, setR_same, setR_other]
+    · simp [ρ16, ρ15, setR_same, setR_other]
+    · simp [ρ16, setR_same]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h10]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h11]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h12]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h13]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h14]
+    · simp [ρ16, ρ15, ρ14, ρ13, ρ12, setR_other, h15]
+  have hple := p_le_divBound n p hp
   have hnle : n + 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
-  have hsq : 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.mul_pos (Nat.succ_pos n) (Nat.succ_pos n)
-  have hprod : (n + 2) * (384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
+  have hrun := runs_seq s12 (runs_seq s13 (runs_seq s14 (runs_seq s15 s16)))
+  have hrun' := runs_mono (b' := 20000 * (n + 1) ^ 2 + 2000) (by omega) hrun
+  exact ⟨ρ16, hclean, by simpa only [emitBodyGeqAddClear, List.nil_append] using hrun'⟩
+
+private theorem geqAdd_prod_le (n p : Nat)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    (n + 2) * (384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
       600 * (p + 2 * (n + 2) + 1 + (n + 2)) + 288 * (p + 3 * (n + 2) + 1 + (n + 2)) + 320) ≤
       120000 * (n + 1) ^ 3 := by
-    have hinner : 384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
-        600 * (p + 2 * (n + 2) + 1 + (n + 2)) + 288 * (p + 3 * (n + 2) + 1 + (n + 2)) + 320 ≤
-        60000 * (n + 1) ^ 2 := by omega
-    calc _ ≤ (2 * (n + 1)) * (60000 * (n + 1) ^ 2) := Nat.mul_le_mul (by omega) hinner
-      _ = (2 * 60000) * ((n + 1) ^ 2 * (n + 1)) := by ac_rfl
-      _ = 120000 * (n + 1) ^ 3 := by rw [← Nat.pow_succ]
-  have hrun' := runs_mono (b' := 120000 * (n + 1) ^ 3 + 40000 * (n + 1) ^ 2 + 8000) (by omega) hrun
-  exact ⟨ρ16, hclean, by simpa [emitBodyGeqAdd] using hrun'⟩
+  have hple := p_le_divBound n p hp
+  have hnle : n + 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  have hinner : 384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
+      600 * (p + 2 * (n + 2) + 1 + (n + 2)) + 288 * (p + 3 * (n + 2) + 1 + (n + 2)) + 320 ≤
+      60000 * (n + 1) ^ 2 := by omega
+  calc _ ≤ (2 * (n + 1)) * (60000 * (n + 1) ^ 2) := Nat.mul_le_mul (by omega) hinner
+    _ = (2 * 60000) * ((n + 1) ^ 2 * (n + 1)) := by ac_rfl
+    _ = 120000 * (n + 1) ^ 3 := by rw [← Nat.pow_succ]
+
+private theorem geqAdd_exec_budget (n p : Nat)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    ((n + 2) * (384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
+        600 * (p + 2 * (n + 2) + 1 + (n + 2)) + 288 * (p + 3 * (n + 2) + 1 + (n + 2)) + 320) + 2) +
+      (20000 * (n + 1) ^ 2 + 2000) ≤
+      120000 * (n + 1) ^ 3 + 20000 * (n + 1) ^ 2 + 4000 := by
+  have hprod := geqAdd_prod_le n p hp
+  refine Nat.le_trans (Nat.add_le_add (Nat.add_le_add_right hprod 2) (Nat.le_refl _)) ?_
+  omega
+
+private theorem emitBodyGeqAddExec_spec (n k Rb p : Nat) (ρM : Regs 15)
+    (hr : GeqAddReady n k Rb p ρM)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    ∃ ρF, LoopRegs n k Rb p ρF ∧
+      Runs [] emitBodyGeqAddExec ρM 0 ρF 0 (120000 * (n + 1) ^ 3 + 20000 * (n + 1) ^ 2 + 4000)
+        (encodeQuantumGates (compile (divTotal n)
+          (addG p (p + (n + 2)) (p + 2 * (n + 2)) (p + 3 * (n + 2) + 1) (n + 2)))) := by
+  rcases hr with ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
+  have s11 := emitBodyGeqAdd_apply_spec n k Rb p ρM
+    ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩ hp
+  set ρ11 := setR (setR (setR (setR (setR (setR ρM 5 (p + (n + 2)))
+    6 (p + (n + 2) + (n + 2))) 7 (p + 2 * (n + 2) + (n + 2)))
+    8 (p + 2 * (n + 2) + 1 + (n + 2))) 9 (p + 3 * (n + 2) + 1 + (n + 2))) 4 0
+  have h11_0 : ρ11 0 = n := by simp [ρ11, setR_other, h0]
+  have h11_1 : ρ11 1 = k := by simp [ρ11, setR_other, h1]
+  have h11_2 : ρ11 2 = Rb := by simp [ρ11, setR_other, h2]
+  have h11_3 : ρ11 3 = p := by simp [ρ11, setR_other, h3]
+  have h11_4 : ρ11 4 = 0 := by simp [ρ11, setR_same]
+  have h11_5 : ρ11 5 = p + (n + 2) := by simp [ρ11, setR_same, setR_other]
+  have h11_6 : ρ11 6 = p + (n + 2) + (n + 2) := by simp [ρ11, setR_same, setR_other]
+  have h11_7 : ρ11 7 = p + 2 * (n + 2) + (n + 2) := by simp [ρ11, setR_same, setR_other]
+  have h11_8 : ρ11 8 = p + 2 * (n + 2) + 1 + (n + 2) := by simp [ρ11, setR_same, setR_other]
+  have h11_9 : ρ11 9 = p + 3 * (n + 2) + 1 + (n + 2) := by
+    change setR _ (4 : Fin 16) 0 9 = _
+    rw [setR_other _ _ (by decide : (9 : Fin 16) ≠ 4)]
+    exact setR_same _ _ _
+  have h11_10 : ρ11 10 = 0 := by simp [ρ11, setR_other, h10]
+  have h11_11 : ρ11 11 = 0 := by simp [ρ11, setR_other, h11]
+  have h11_12 : ρ11 12 = 0 := by simp [ρ11, setR_other, h12]
+  have h11_13 : ρ11 13 = 0 := by simp [ρ11, setR_other, h13]
+  have h11_14 : ρ11 14 = 0 := by simp [ρ11, setR_other, h14]
+  have h11_15 : ρ11 15 = 0 := by simp [ρ11, setR_other, h15]
+  obtain ⟨ρF, hclean, hclr⟩ := emitBodyGeqAddClear_spec n k Rb p ρ11
+    h11_0 h11_1 h11_2 h11_3 h11_4 h11_5 h11_6 h11_7 h11_8 h11_9
+    h11_10 h11_11 h11_12 h11_13 h11_14 h11_15 hp
+  have hrun := runs_seq s11 hclr
+  have hrun' := runs_mono (geqAdd_exec_budget n p hp) hrun
+  exact ⟨ρF, hclean, by simpa only [emitBodyGeqAddExec, List.append_nil] using hrun'⟩
+
+private theorem geqAdd_total_budget (n : Nat) :
+    (16000 * (n + 1) ^ 2 + 3000) +
+      (120000 * (n + 1) ^ 3 + 20000 * (n + 1) ^ 2 + 4000) ≤
+      120000 * (n + 1) ^ 3 + 40000 * (n + 1) ^ 2 + 8000 := by
+  omega
+
+private theorem emitBodyGeqAdd_spec (n k Rb p : Nat) (ρ0 : Regs 15)
+    (hc : LoopRegs n k Rb p ρ0)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    ∃ ρF, LoopRegs n k Rb p ρF ∧
+      Runs [] emitBodyGeqAdd ρ0 0 ρF 0 (120000 * (n + 1) ^ 3 + 40000 * (n + 1) ^ 2 + 8000)
+        (encodeQuantumGates (compile (divTotal n)
+          (addG p (p + (n + 2)) (p + 2 * (n + 2)) (p + 3 * (n + 2) + 1) (n + 2)))) := by
+  obtain ⟨ρM, hr, h1⟩ := emitBodyGeqAddLoad_spec n k Rb p ρ0 hc hp
+  obtain ⟨ρF, hcF, h2⟩ := emitBodyGeqAddExec_spec n k Rb p ρM hr hp
+  obtain ⟨c1, hc1, he1⟩ := h1
+  obtain ⟨c2, hc2, he2⟩ := h2
+  refine ⟨ρF, hcF, ⟨c1 + c2, Nat.le_trans (Nat.add_le_add hc1 hc2) (geqAdd_total_budget n), ?_⟩⟩
+  -- Rebuild the original right-associated `seq` nest of `emitBodyGeqAdd`.
+  change Exec []
+      (.seq (addLin 0 4 15 1 2)
+        (.seq (addLin 3 5 15 1 0)
+          (.seq (addLin 3 6 15 1 0)
+            (.seq (addLin 0 6 15 1 2)
+              (.seq (addLin 3 7 15 1 0)
+                (.seq (addLin 0 7 15 2 4)
+                  (.seq (addLin 3 8 15 1 0)
+                    (.seq (addLin 0 8 15 2 5)
+                      (.seq (addLin 3 9 15 1 0) (addLin 0 9 15 3 7))))))))))
+      ρ0 0 ρM 0 c1 [] at he1
+  obtain ⟨ρa, pa, ca, c1b, hca, e1, he1b⟩ := exec_seq_nil he1
+  obtain ⟨ρb, pb, cb, c1c, hcb, e2, he1c⟩ := exec_seq_nil he1b
+  obtain ⟨ρc, pc, cc, c1d, hcc, e3, he1d⟩ := exec_seq_nil he1c
+  obtain ⟨ρd, pd, cd, c1e, hcd, e4, he1e⟩ := exec_seq_nil he1d
+  obtain ⟨ρe, pe, ce, c1f, hce, e5, he1f⟩ := exec_seq_nil he1e
+  obtain ⟨ρf, pf, cf, c1g, hcf, e6, he1g⟩ := exec_seq_nil he1f
+  obtain ⟨ρg, pg, cg, c1h, hcg, e7, he1h⟩ := exec_seq_nil he1g
+  obtain ⟨ρh, ph, ch, c1i, hch, e8, he1i⟩ := exec_seq_nil he1h
+  obtain ⟨ρi, pi, ci, c10, hci, e9, e10⟩ := exec_seq_nil he1i
+  have hex := Exec.seq e1 (Exec.seq e2 (Exec.seq e3 (Exec.seq e4 (Exec.seq e5
+    (Exec.seq e6 (Exec.seq e7 (Exec.seq e8 (Exec.seq e9 (Exec.seq e10 he2)))))))))
+  have hcost : c1 + c2 =
+      ca + (cb + (cc + (cd + (ce + (cf + (cg + (ch + (ci + (c10 + c2))))))))) := by
+    omega
+  rw [hcost]
+  simpa [emitBodyGeqAdd, emitBodyGeqAddExec, emitBodyGeqAddClear, List.nil_append,
+    List.append_nil] using hex
 
 /-- Sub-step E1: load the 7 index/counter registers for `emitSelG`. -/
 def emitBodySelPrep : Stmt 15 :=
@@ -752,13 +972,68 @@ private theorem emitBodySelPrep_spec (n k Rb p : Nat) (ρ0 : Regs 15)
   have hrun' := runs_mono (b' := 16000 * (n + 1) ^ 2 + 3000) (by omega) hrun
   exact ⟨ρ11, hready, by simpa only [emitBodySelPrep, List.nil_append] using hrun'⟩
 
+private def SelDone (n k Rb p : Nat) (ρ : Regs 15) : Prop :=
+  ρ 0 = n ∧ ρ 1 = k ∧ ρ 2 = Rb ∧ ρ 3 = p ∧
+  ρ 4 = 0 ∧ ρ 5 = 0 ∧ ρ 6 = p + 3 * (n + 2) ∧
+  ρ 7 = p + 3 * (n + 2) + 1 + (n + 2) ∧ ρ 8 = p + (n + 2) ∧
+  ρ 9 = p + 4 * (n + 2) + 1 + (n + 2) ∧
+  ρ 10 = p + 4 * (n + 2) + 1 + (n + 2) ∧
+  ρ 11 = 0 ∧ ρ 12 = 0 ∧ ρ 13 = 0 ∧ ρ 14 = 0 ∧ ρ 15 = 0
+
+private def emitBodySelClear : Stmt 15 :=
+  .seq (zeroReg 6)
+  (.seq (zeroReg 7)
+  (.seq (zeroReg 8)
+  (.seq (zeroReg 9)
+        (zeroReg 10))))
+
+private theorem selExec_prod_le (n p : Nat)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    (n + 2) * (192 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
+      96 * (p + (n + 2)) + 192 * (p + 4 * (n + 2) + 1 + (n + 2)) + 74) ≤
+      60000 * (n + 1) ^ 3 := by
+  have hple := p_le_divBound n p hp
+  have hnle : n + 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  have ha : 192 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
+      96 * (p + (n + 2)) + 192 * (p + 4 * (n + 2) + 1 + (n + 2)) + 74 ≤ 30000 * (n + 1) ^ 2 := by omega
+  calc _ ≤ (2 * (n + 1)) * (30000 * (n + 1) ^ 2) := Nat.mul_le_mul (by omega) ha
+    _ = (2 * 30000) * ((n + 1) ^ 2 * (n + 1)) := by ac_rfl
+    _ = 60000 * (n + 1) ^ 3 := by rw [← Nat.pow_succ]
+
+private theorem selExec_sel_budget (n p : Nat)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    (n + 2) * (192 * (p + 3 * (n + 2)) + 96 * ((p + 3 * (n + 2) + 1) + (n + 2)) +
+        96 * (p + (n + 2)) + 192 * ((p + 4 * (n + 2) + 1) + (n + 2)) + 74) +
+      192 * (p + 3 * (n + 2)) + 50 ≤
+      60000 * (n + 1) ^ 3 + 10000 * (n + 1) ^ 2 + 2000 := by
+  have hple := p_le_divBound n p hp
+  have hnle : n + 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  have hprod := selExec_prod_le n p hp
+  have hlin : 192 * (p + 3 * (n + 2)) + 50 ≤ 10000 * (n + 1) ^ 2 + 2000 := by omega
+  have hsum := Nat.add_le_add hprod hlin
+  have hshape :
+      (n + 2) * (192 * (p + 3 * (n + 2)) + 96 * ((p + 3 * (n + 2) + 1) + (n + 2)) +
+          96 * (p + (n + 2)) + 192 * ((p + 4 * (n + 2) + 1) + (n + 2)) + 74) +
+        192 * (p + 3 * (n + 2)) + 50 =
+      (n + 2) * (192 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
+          96 * (p + (n + 2)) + 192 * (p + 4 * (n + 2) + 1 + (n + 2)) + 74) +
+        (192 * (p + 3 * (n + 2)) + 50) := by
+    ac_rfl
+  rw [hshape]
+  refine Nat.le_trans hsum ?_
+  have hdone : 60000 * (n + 1) ^ 3 + (10000 * (n + 1) ^ 2 + 2000) ≤
+      60000 * (n + 1) ^ 3 + 10000 * (n + 1) ^ 2 + 2000 := by
+    clear hp hple hnle hprod hlin hsum hshape
+    omega
+  exact hdone
+
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem emitBodySelExec_spec (n k Rb p : Nat) (ρM : Regs 15)
+private theorem emitBodySelExec_sel_spec (n k Rb p : Nat) (ρM : Regs 15)
     (hr : SelReady n k Rb p ρM)
     (hp : p + divStepSize (n + 1) ≤ divTotal n) :
-    ∃ ρF, LoopRegs n k Rb p ρF ∧
-      Runs [] emitBodySelExec ρM 0 ρF 0 (60000 * (n + 1) ^ 3 + 20000 * (n + 1) ^ 2 + 4000)
+    ∃ ρS, SelDone n k Rb p ρS ∧
+      Runs [] (emitSelG 4 5 6 7 8 9 10 11 12 13 14) ρM 0 ρS 0
+        (60000 * (n + 1) ^ 3 + 10000 * (n + 1) ^ 2 + 2000)
         (encodeQuantumGates (compile (divTotal n)
           (selG (p + 3 * (n + 2)) (p + 3 * (n + 2) + 1) p (p + 4 * (n + 2) + 1) (n + 2)))) := by
   rcases hr with ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
@@ -778,34 +1053,86 @@ private theorem emitBodySelExec_spec (n k Rb p : Nat) (ρM : Regs 15)
     ρM 0 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14
   set ρ12 := setR (setR (setR (setR (setR (setR ρM 7 (p + 3 * (n + 2) + 1 + (n + 2)))
     9 (p + 4 * (n + 2) + 1 + (n + 2))) 4 0) 8 (p + (n + 2))) 10 (p + 4 * (n + 2) + 1 + (n + 2))) 5 0
-  have s13 := zeroReg_spec (w := []) (6 : Fin 16) (p + 3 * (n + 2)) ρ12 0 (by simp [ρ12, setR_other, h6])
+  have hdone : SelDone n k Rb p ρ12 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [ρ12, setR_other, h0]
+    · simp [ρ12, setR_other, h1]
+    · simp [ρ12, setR_other, h2]
+    · simp [ρ12, setR_other, h3]
+    · simp [ρ12, setR_same, setR_other]
+    · simp [ρ12, setR_same]
+    · simp [ρ12, setR_other, h6]
+    · simp [ρ12, setR_same, setR_other]
+    · simp [ρ12, setR_same, setR_other]
+    · simp [ρ12, setR_same, setR_other]
+    · simp [ρ12, setR_same, setR_other]
+    · simp [ρ12, setR_other, h11]
+    · simp [ρ12, setR_other, h12]
+    · simp [ρ12, setR_other, h13]
+    · simp [ρ12, setR_other, h14]
+    · simp [ρ12, setR_other, h15]
+  have hrun' := runs_mono (selExec_sel_budget n p hp) s12
+  exact ⟨ρ12, hdone, hrun'⟩
+
+private theorem emitBodySelClear_spec (n k Rb p : Nat) (ρ12 : Regs 15)
+    (hd : SelDone n k Rb p ρ12)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    ∃ ρF, LoopRegs n k Rb p ρF ∧
+      Runs [] emitBodySelClear ρ12 0 ρF 0 (10000 * (n + 1) ^ 2 + 2000) [] := by
+  rcases hd with ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
+  have s13 := zeroReg_spec (w := []) (6 : Fin 16) (p + 3 * (n + 2)) ρ12 0 h6
   set ρ13 := setR ρ12 6 0
-  have s14 := zeroReg_spec (w := []) (7 : Fin 16) (p + 3 * (n + 2) + 1 + (n + 2)) ρ13 0 (by simp [ρ13, ρ12, setR_same, setR_other])
+  have h13_7 : ρ13 7 = p + 3 * (n + 2) + 1 + (n + 2) := by simp [ρ13, setR_other, h7]
+  have s14 := zeroReg_spec (w := []) (7 : Fin 16) (p + 3 * (n + 2) + 1 + (n + 2)) ρ13 0 h13_7
   set ρ14 := setR ρ13 7 0
-  have s15 := zeroReg_spec (w := []) (8 : Fin 16) (p + (n + 2)) ρ14 0 (by simp [ρ14, ρ13, ρ12, setR_same, setR_other])
+  have h14_8 : ρ14 8 = p + (n + 2) := by simp [ρ14, ρ13, setR_other, h8]
+  have s15 := zeroReg_spec (w := []) (8 : Fin 16) (p + (n + 2)) ρ14 0 h14_8
   set ρ15 := setR ρ14 8 0
-  have s16 := zeroReg_spec (w := []) (9 : Fin 16) (p + 4 * (n + 2) + 1 + (n + 2)) ρ15 0 (by simp [ρ15, ρ14, ρ13, ρ12, setR_same, setR_other])
+  have h15_9 : ρ15 9 = p + 4 * (n + 2) + 1 + (n + 2) := by simp [ρ15, ρ14, ρ13, setR_other, h9]
+  have s16 := zeroReg_spec (w := []) (9 : Fin 16) (p + 4 * (n + 2) + 1 + (n + 2)) ρ15 0 h15_9
   set ρ17 := setR ρ15 9 0
-  have s17 := zeroReg_spec (w := []) (10 : Fin 16) (p + 4 * (n + 2) + 1 + (n + 2)) ρ17 0 (by simp [ρ17, ρ15, ρ14, ρ13, ρ12, setR_same, setR_other])
+  have h17_10 : ρ17 10 = p + 4 * (n + 2) + 1 + (n + 2) := by simp [ρ17, ρ15, ρ14, ρ13, setR_other, h10]
+  have s17 := zeroReg_spec (w := []) (10 : Fin 16) (p + 4 * (n + 2) + 1 + (n + 2)) ρ17 0 h17_10
   set ρ18 := setR ρ17 10 0
   have hclean : LoopRegs n k Rb p ρ18 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp [ρ18, ρ17, ρ15, ρ14, ρ13, ρ12, setR_same, setR_other,
-        h0, h1, h2, h3, h11, h12, h13, h14, h15]
-  have hMle := divTotal_le n
-  have hple : p ≤ 20 * (n + 1) ^ 2 := by unfold divStepSize at hp; omega
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h0]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h1]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h2]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h3]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h4]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h5]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_same, setR_other]
+    · simp [ρ18, ρ17, ρ15, ρ14, setR_same, setR_other]
+    · simp [ρ18, ρ17, ρ15, setR_same, setR_other]
+    · simp [ρ18, ρ17, setR_same, setR_other]
+    · simp [ρ18, setR_same]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h11]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h12]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h13]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h14]
+    · simp [ρ18, ρ17, ρ15, ρ14, ρ13, setR_other, h15]
+  have hple := p_le_divBound n p hp
   have hnle : n + 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
-  have hsq : 1 ≤ (n + 1) ^ 2 := by rw [Nat.pow_two]; exact Nat.mul_pos (Nat.succ_pos n) (Nat.succ_pos n)
-  have hprod : (n + 2) * (192 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
-      96 * (p + (n + 2)) + 192 * (p + 4 * (n + 2) + 1 + (n + 2)) + 74) ≤ 60000 * (n + 1) ^ 3 := by
-    have ha : 192 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
-        96 * (p + (n + 2)) + 192 * (p + 4 * (n + 2) + 1 + (n + 2)) + 74 ≤ 30000 * (n + 1) ^ 2 := by omega
-    calc _ ≤ (2 * (n + 1)) * (30000 * (n + 1) ^ 2) := Nat.mul_le_mul (by omega) ha
-      _ = (2 * 30000) * ((n + 1) ^ 2 * (n + 1)) := by ac_rfl
-      _ = 60000 * (n + 1) ^ 3 := by rw [← Nat.pow_succ]
-  have hrun := runs_seq s12 (runs_seq s13 (runs_seq s14 (runs_seq s15 (runs_seq s16 s17))))
-  have hrun' := runs_mono (b' := 60000 * (n + 1) ^ 3 + 20000 * (n + 1) ^ 2 + 4000) (by omega) hrun
-  exact ⟨ρ18, hclean, by simpa only [emitBodySelExec, List.append_nil] using hrun'⟩
+  have hrun := runs_seq s13 (runs_seq s14 (runs_seq s15 (runs_seq s16 s17)))
+  have hrun' := runs_mono (b' := 10000 * (n + 1) ^ 2 + 2000) (by omega) hrun
+  exact ⟨ρ18, hclean, by simpa only [emitBodySelClear, List.nil_append] using hrun'⟩
+
+set_option maxRecDepth 8000 in
+private theorem emitBodySelExec_spec (n k Rb p : Nat) (ρM : Regs 15)
+    (hr : SelReady n k Rb p ρM)
+    (hp : p + divStepSize (n + 1) ≤ divTotal n) :
+    ∃ ρF, LoopRegs n k Rb p ρF ∧
+      Runs [] emitBodySelExec ρM 0 ρF 0 (60000 * (n + 1) ^ 3 + 20000 * (n + 1) ^ 2 + 4000)
+        (encodeQuantumGates (compile (divTotal n)
+          (selG (p + 3 * (n + 2)) (p + 3 * (n + 2) + 1) p (p + 4 * (n + 2) + 1) (n + 2)))) := by
+  obtain ⟨ρS, hd, hsel⟩ := emitBodySelExec_sel_spec n k Rb p ρM hr hp
+  obtain ⟨ρF, hcF, hclr⟩ := emitBodySelClear_spec n k Rb p ρS hd hp
+  have hbud : (60000 * (n + 1) ^ 3 + 10000 * (n + 1) ^ 2 + 2000) +
+      (10000 * (n + 1) ^ 2 + 2000) ≤
+      60000 * (n + 1) ^ 3 + 20000 * (n + 1) ^ 2 + 4000 := by omega
+  have hrun := runs_mono hbud (runs_seq hsel hclr)
+  exact ⟨ρF, hcF, by simpa only [emitBodySelExec, emitBodySelClear, List.append_nil] using hrun⟩
 
 private theorem emitBodySel_spec (n k Rb p : Nat) (ρ0 : Regs 15)
     (hc : LoopRegs n k Rb p ρ0)
