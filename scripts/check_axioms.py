@@ -85,6 +85,11 @@ IMPORTS = [
     "TreewidthUniform",       # P-uniform compileTreewidth, quadruple StabRank+Cutwidth+Matchgate+SymSubspace separation, tightened open residual
     "UnifiedFrontier",        # unified seven-pillar capstone, cumulative open residual, sextuple separation
     "NonTrivialWitnesses",    # parity language and non-trivial sextuple separation
+    "Stage3CleanWitness",     # concrete N=21 clean-ancilla witness
+    "Stage4RMEmitParseFull",  # full parsePair RM emitter
+    "Stage4RMEmitSweep",      # Shor CF/GCD sweep RM emitters
+    "Stage4RMEmitSweepCore",  # core Shor CF/GCD sweep RM emitters
+    "FullClosure",            # umbrella importing all 148 original libraries
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1098,6 +1103,14 @@ THEOREMS = [
     "PvsBQP.NonTrivialWitnesses.parityLang_in_uniformP",
     "PvsBQP.NonTrivialWitnesses.parityTreewidthSextupleWitness_sextuple_separation",
     "PvsBQP.NonTrivialWitnesses.nonTrivial_sextuple_separation_exists",
+    # Previously uncovered library roots now imported by FullClosure
+    "PvsBQP.Stage4.cleanWitness21",
+    "PvsBQP.Stage4.clean_spec_satisfiable_21",
+    "PvsBQP.Stage4.RMEmitParseFull.parsePairFamily_pUniform",
+    "PvsBQP.Stage4.RMEmitSweep.shorHalfWitnessFamily_pUniform",
+    "PvsBQP.Stage4.RMEmitSweep.cfSweepWitnessFamily_pUniform",
+    "PvsBQP.Stage4.RMEmitSweep.emitCfSweepWitnessAt_spec",
+    "PvsBQP.Stage4.RMEmitSweepCore.emitCfSweepWitnessAt_spec",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)

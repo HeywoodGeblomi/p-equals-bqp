@@ -22,6 +22,8 @@ import Stage4RMEmitCF
 import Stage4RMEmitModPowFull
 import Stage4RMEmitGcdWitnessFull
 
+set_option maxRecDepth 100000
+
 namespace PvsBQP.Stage4.RMEmitSweep
 
 open PvsBQP
@@ -2547,6 +2549,274 @@ private theorem poly6_bound (k m C1 C2 C3 C4 C5 C6 C7 C8 B K M P : Nat)
         (Nat.add_mul _ _ _).symm
     _ ≤ B * P ^ 6 := Nat.mul_le_mul_right _ hcoef
 
+/-! ### Stmt 37 size helpers used by `addShorHalfSize37`
+
+These combinators are private in `Stage4RMEmitGcdWitnessFull`, so this module
+carries a local copy. They add `gcdSize` / `divCheckSize` into a destination
+register using the same scratch layout (`12`, `13`, `15`). -/
+
+private theorem fin38_ne_of_lt {a b : Fin 38} (h : a.val < b.val) : a ≠ b :=
+  Fin.ne_of_val_ne (Nat.ne_of_lt h)
+
+private theorem setR38_ne {ρ : Regs 37} {r i : Fin 38} {v : Nat}
+    (h : i.val ≠ r.val) : setR ρ r v i = ρ i :=
+  setR_other ρ v (Fin.ne_of_val_ne h)
+
+/-- Add `(ρ rCnt) * (c * ρ rBase + d)` to `rDst`, zeroing `rCnt`, using zeroed `rTmp`. -/
+private def addMulLin37 (rBase rCnt rDst rTmp : Fin 38) (c d : Nat) : Stmt 37 :=
+  .whileNZ rCnt (.seq (.dec rCnt) (.seq (addCopies rBase rDst rTmp c) (addIncs rDst d)))
+
+private theorem addMulLin37_spec {m : Nat} {w : List OutSym}
+    (rBase rCnt rDst rTmp : Fin 38)
+    (hBC : rBase ≠ rCnt) (hBD : rBase ≠ rDst) (hBT : rBase ≠ rTmp)
+    (hCD : rCnt ≠ rDst) (hCT : rCnt ≠ rTmp) (hDT : rDst ≠ rTmp) (c d : Nat) :
+    ∀ (k pCur : Nat) (ρ : Regs 37) (pos : Nat),
+      ρ rTmp = 0 → ρ rCnt = k → ρ rDst = pCur → ρ rBase ≤ m →
+      Runs w (addMulLin37 rBase rCnt rDst rTmp c d) ρ pos
+        (setR (setR ρ rDst (pCur + k * (c * ρ rBase + d))) rCnt 0) pos
+        (k * (c * (16 * m + 10) + 2 * d + 10) + 2) []
+  | 0, pCur, ρ, pos, _, hc, hd, _ => by
+    have hfin : setR (setR ρ rDst (pCur + 0 * (c * ρ rBase + d))) rCnt 0 = ρ := by
+      funext i
+      by_cases hiC : i = rCnt
+      · subst hiC; rw [setR_same, hc]
+      · rw [setR_other _ _ hiC]
+        by_cases hiD : i = rDst
+        · subst hiD; rw [setR_same, Nat.zero_mul, Nat.add_zero, hd]
+        · rw [setR_other _ _ hiD]
+    rw [hfin]
+    exact ⟨2, by omega, Exec.whileZ hc⟩
+  | k + 1, pCur, ρ, pos, ht, hc, hd, hBm => by
+    have hdec : Runs w (.dec rCnt) ρ pos (setR ρ rCnt (ρ rCnt - 1)) pos 2 [] :=
+      ⟨2, Nat.le_refl _, Exec.dec rCnt ρ pos⟩
+    set ρ1 := setR ρ rCnt (ρ rCnt - 1)
+    have h1_B : ρ1 rBase = ρ rBase := setR_other _ _ hBC
+    have h1_D : ρ1 rDst = pCur := by dsimp only [ρ1]; rw [setR_other _ _ hCD.symm, hd]
+    have h1_T : ρ1 rTmp = 0 := by dsimp only [ρ1]; rw [setR_other _ _ hCT.symm, ht]
+    have h1_C : ρ1 rCnt = k := by simp [ρ1, setR_same, hc]
+    have hcp := addCopies_spec (w := w) rBase rDst rTmp hBD hBT hDT c ρ1 pos h1_T
+    set ρ2 := setR ρ1 rDst (ρ1 rDst + c * ρ1 rBase)
+    have hinc := addIncs_spec (w := w) rDst d ρ2 pos
+    set ρ3 := setR ρ2 rDst (ρ2 rDst + d)
+    have h3_B : ρ3 rBase = ρ rBase := by simp [ρ3, ρ2, setR_other _ _ hBD, h1_B]
+    have h3_T : ρ3 rTmp = 0 := by simp [ρ3, ρ2, setR_other _ _ hDT.symm, h1_T]
+    have h3_C : ρ3 rCnt = k := by simp [ρ3, ρ2, setR_other _ _ hCD, h1_C]
+    have h3_D : ρ3 rDst = pCur + (c * ρ rBase + d) := by
+      simp [ρ3, ρ2, setR_same, h1_D, h1_B]; omega
+    have hbody := runs_seq hdec (runs_seq hcp hinc)
+    simp only [List.append_nil] at hbody
+    have hih := addMulLin37_spec (m := m) (w := w) rBase rCnt rDst rTmp hBC hBD hBT hCD hCT hDT c d
+      k (pCur + (c * ρ rBase + d)) ρ3 pos h3_T h3_C h3_D (by rw [h3_B]; exact hBm)
+    obtain ⟨cb, hcb, heb⟩ := hbody
+    obtain ⟨cr, hcr, her⟩ := hih
+    have hfin : setR (setR ρ3 rDst (pCur + (c * ρ rBase + d) + k * (c * ρ3 rBase + d))) rCnt 0 =
+        setR (setR ρ rDst (pCur + (k + 1) * (c * ρ rBase + d))) rCnt 0 := by
+      funext i
+      by_cases hiC : i = rCnt
+      · subst hiC; simp [setR_same]
+      · rw [setR_other _ _ hiC, setR_other _ _ hiC]
+        by_cases hiD : i = rDst
+        · subst hiD; rw [setR_same, setR_same, h3_B, Nat.add_mul, Nat.one_mul]; omega
+        · simp [ρ3, ρ2, ρ1, setR_other _ _ hiD, setR_other _ _ hiC]
+    rw [hfin] at her
+    rw [h1_B] at hcb
+    have hmul : c * (16 * ρ rBase + 10) ≤ c * (16 * m + 10) :=
+      Nat.mul_le_mul_left c (by omega)
+    have htot : (k + 1) * (c * (16 * m + 10) + 2 * d + 10) + 2 =
+        k * (c * (16 * m + 10) + 2 * d + 10) + 2 + (c * (16 * m + 10) + 2 * d + 10) := by
+      rw [Nat.add_mul, Nat.one_mul]; omega
+    exact ⟨cb + cr + 4, by omega, Exec.whileS (by omega : ρ rCnt ≠ 0) heb her⟩
+
+/-- Step A of `addGcdSize`: compute `euSize W` into register `12`, preserving `< 12` and `ZeroFrom 13`. -/
+private def setEuSize12 (rW1 : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 12 15 10)
+  (.seq (addIncs 12 2)
+  (.seq (addCopies rW1 13 15 1)
+        (addMulLin37 rW1 13 12 15 18 5)))
+
+private theorem setEuSize12_spec {m : Nat} {w : List OutSym}
+    (rW1 : Fin 38) (hW1 : rW1.val < 10) (W : Nat) (ρ : Regs 37) (pos : Nat)
+    (hz : ZeroFrom 12 ρ) (hW1eq : ρ rW1 = W + 1) (hWm : W + 1 ≤ m) :
+    Runs w (setEuSize12 rW1) ρ pos (setR ρ 12 (euSize W)) pos
+      ((W + 1) * (290 * m + 200) + 180 * m + 130) [] := by
+  have heu := euSize_closed W
+  have s1 := addCopies_spec (w := w) rW1 12 15 (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (by decide)
+    10 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 12 (ρ 12 + 10 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  have s2 := addIncs_spec (w := w) (12 : Fin 38) 2 ρ1 pos
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 12 (ρ1 12 + 2) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have h2_W1 : ρ2 rW1 = W + 1 := by rw [hρ2, setR38_ne (by omega), hρ1, setR38_ne (by omega), hW1eq]
+  have h2_15 : ρ2 15 = 0 := by rw [hρ2, setR38_ne (by decide), hρ1, setR38_ne (by decide)]; exact hz 15 (by decide)
+  have s3 := addCopies_spec (w := w) rW1 13 15 (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (by decide)
+    1 ρ2 pos h2_15
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 13 (ρ2 13 + 1 * ρ2 rW1) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have h3_W1 : ρ3 rW1 = W + 1 := by rw [hρ3, setR38_ne (by omega), h2_W1]
+  have h3_12 : ρ3 12 = 10 * (W + 1) + 2 := by
+    rw [hρ3, setR38_ne (by decide), hρ2, setR_same, hρ1, setR_same, hz 12 (by decide), hW1eq]; omega
+  have h3_13 : ρ3 13 = W + 1 := by
+    rw [hρ3, setR_same, h2_W1, hρ2, setR38_ne (by decide), hρ1, setR38_ne (by decide), hz 13 (by decide)]; omega
+  have h3_15 : ρ3 15 = 0 := by rw [hρ3, setR38_ne (by decide), h2_15]
+  have s4 := addMulLin37_spec (m := m) (w := w) rW1 13 12 15
+    (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega))
+    (by decide) (by decide) (by decide) 18 5 (W + 1) (10 * (W + 1) + 2) ρ3 pos h3_15 h3_13 h3_12 (by rw [h3_W1]; exact hWm)
+  have hfin : setR (setR ρ3 12 (10 * (W + 1) + 2 + (W + 1) * (18 * ρ3 rW1 + 5))) 13 0 =
+      setR ρ 12 (euSize W) := by
+    funext i
+    by_cases hi13 : i = 13
+    · subst hi13; rw [setR_same, setR38_ne (by decide), hz 13 (by decide)]
+    · rw [setR_other _ _ hi13]
+      by_cases hi12 : i = 12
+      · subst hi12; rw [setR_same, setR_same, h3_W1, heu]
+      · rw [setR_other _ _ hi12, setR_other _ _ hi12, hρ3, setR_other _ _ hi13,
+            hρ2, setR_other _ _ hi12, hρ1, setR_other _ _ hi12]
+  rw [hfin] at s4
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 s4))
+  simp only [List.append_nil] at hseq
+  refine runs_mono ?_ hseq
+  rw [hW1eq, h2_W1]
+  clear s1 s2 s3 s4 hseq hfin hρ1 hρ2 hρ3
+  have hstep : ∀ A B : Nat, A ≤ B →
+      10 * (16 * (W + 1) + 10) + 1 + (2 * 2 + 1 + (1 * (16 * (W + 1) + 10) + 1 + (A + 2))) ≤
+      B + 180 * m + 130 := by intros; omega
+  have hmul : (W + 1) * (18 * (16 * m + 10) + 2 * 5 + 10) ≤ (W + 1) * (290 * m + 200) :=
+    Nat.mul_le_mul_left (W + 1) (by rw [Nat.mul_add, ← Nat.mul_assoc]; omega)
+  exact hstep _ _ hmul
+
+/-- Add `gcdSize W` to `rDst` (`rDst.val < 12`), given `ρ rW1 = W + 1` (`rW1.val < 10`),
+    using `12, 13, 15` as scratch and preserving `ZeroFrom 12` and all other regs `< 12`. -/
+private def addGcdSize (rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 rDst 15 4)
+  (.seq (.inc rDst)
+  (.seq (setEuSize12 rW1)
+  (.seq (addCopies rW1 13 15 2)
+  (.seq (addMulLin37 12 13 rDst 15 1 0)
+        (zeroReg 12)))))
+
+private theorem addGcdSize_spec {m : Nat} {w : List OutSym}
+    (rW1 rDst : Fin 38) (hW1 : rW1.val < 10) (hDst : rDst.val < 12) (hWD : rW1 ≠ rDst)
+    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (hW1eq : ρ rW1 = W + 1) (hEuM : euSize W ≤ m) :
+    Runs w (addGcdSize rW1 rDst) ρ pos (setR ρ rDst (ρ rDst + gcdSize W)) pos
+      ((W + 1) * (350 * m + 250) + 290 * m + 220) [] := by
+  have heu := euSize_closed W
+  have hWm : W + 1 ≤ m := by omega
+  have s1 := addCopies_spec (w := w) rW1 rDst 15 hWD (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega))
+    4 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ rDst (ρ rDst + 4 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  have s2 : Runs w (.inc rDst) ρ1 pos (setR ρ1 rDst (ρ1 rDst + 1)) pos 1 [] :=
+    ⟨1, Nat.le_refl _, Exec.inc rDst ρ1 pos⟩
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 rDst (ρ1 rDst + 1) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have h2_W1 : ρ2 rW1 = W + 1 := by rw [hρ2, setR_other _ _ hWD, hρ1, setR_other _ _ hWD, hW1eq]
+  have h2_z : ZeroFrom 12 ρ2 := fun i hi => by
+    rw [hρ2, setR38_ne (by omega), hρ1, setR38_ne (by omega)]; exact hz i hi
+  have s3 := setEuSize12_spec (m := m) (w := w) rW1 hW1 W ρ2 pos h2_z h2_W1 hWm
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 12 (euSize W) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have h3_W1 : ρ3 rW1 = W + 1 := by rw [hρ3, setR38_ne (by omega), h2_W1]
+  have h3_15 : ρ3 15 = 0 := by rw [hρ3, setR38_ne (by decide)]; exact h2_z 15 (by decide)
+  have s4 := addCopies_spec (w := w) rW1 13 15 (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (by decide)
+    2 ρ3 pos h3_15
+  obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 13 (ρ3 13 + 2 * ρ3 rW1) := ⟨_, rfl⟩; rw [← hρ4] at s4
+  have h4_12 : ρ4 12 = euSize W := by rw [hρ4, setR38_ne (by decide), hρ3, setR_same]
+  have h4_13 : ρ4 13 = 2 * (W + 1) := by
+    rw [hρ4, setR_same, h3_W1, hρ3, setR38_ne (by decide), h2_z 13 (by decide)]; omega
+  have h4_15 : ρ4 15 = 0 := by rw [hρ4, setR38_ne (by decide), h3_15]
+  have h4_Dst : ρ4 rDst = ρ rDst + 4 * (W + 1) + 1 := by
+    rw [hρ4, setR38_ne (by omega), hρ3, setR38_ne (by omega), hρ2, setR_same, hρ1, setR_same, hW1eq]
+  have s5 := addMulLin37_spec (m := m) (w := w) 12 13 rDst 15
+    (by decide) (fin38_ne_of_lt (by omega)).symm (by decide)
+    (fin38_ne_of_lt (by omega)).symm (by decide) (fin38_ne_of_lt (by omega))
+    1 0 (2 * (W + 1)) (ρ rDst + 4 * (W + 1) + 1) ρ4 pos h4_15 h4_13 h4_Dst (by rw [h4_12]; exact hEuM)
+  obtain ⟨ρ5, hρ5⟩ : ∃ x, x = setR (setR ρ4 rDst (ρ rDst + 4 * (W + 1) + 1 + 2 * (W + 1) * (1 * ρ4 12 + 0))) 13 0 := ⟨_, rfl⟩
+  rw [← hρ5] at s5
+  have h5_12 : ρ5 12 = euSize W := by rw [hρ5, setR38_ne (by decide), setR38_ne (by omega), h4_12]
+  have s6 := zeroReg_spec (w := w) (12 : Fin 38) (euSize W) ρ5 pos h5_12
+  have hfin : setR ρ5 12 0 = setR ρ rDst (ρ rDst + gcdSize W) := by
+    funext i
+    by_cases hi12 : i = 12
+    · subst hi12; rw [setR_same, setR38_ne (by omega), hz 12 (by decide)]
+    · rw [setR_other _ _ hi12]
+      by_cases hi13 : i = 13
+      · subst hi13; rw [hρ5, setR_same, setR38_ne (by omega), hz 13 (by decide)]
+      · rw [hρ5, setR_other _ _ hi13]
+        by_cases hiD : i = rDst
+        · subst hiD; rw [setR_same, setR_same, h4_12, gcdSize_closed]; simp only [Nat.one_mul, Nat.add_zero]; omega
+        · rw [setR_other _ _ hiD, setR_other _ _ hiD, hρ4, setR_other _ _ hi13,
+              hρ3, setR_other _ _ hi12, hρ2, setR_other _ _ hiD, hρ1, setR_other _ _ hiD]
+  rw [hfin] at s6
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 (runs_seq s4 (runs_seq s5 s6))))
+  simp only [List.append_nil] at hseq
+  refine runs_mono ?_ hseq
+  rw [hW1eq, h3_W1]
+  clear s1 s2 s3 s4 s5 s6 hseq hfin hρ1 hρ2 hρ3 hρ4 hρ5
+  have hstep : ∀ A B C D : Nat, B ≤ C → A + C ≤ D →
+      4 * (16 * (W + 1) + 10) + 1 + (1 + (A + 180 * m + 130 + (2 * (16 * (W + 1) + 10) + 1 +
+      (B + 2 + (6 * euSize W + 2))))) ≤ D + 290 * m + 220 := by intros; omega
+  have hmul2 : 2 * (W + 1) * (1 * (16 * m + 10) + 2 * 0 + 10) ≤ (W + 1) * (40 * m + 40) := by
+    rw [show 2 * (W + 1) * (1 * (16 * m + 10) + 2 * 0 + 10) = (W + 1) * (2 * (16 * m + 20)) by
+      rw [Nat.mul_comm 2 (W + 1), Nat.mul_assoc]; apply congrArg ((W + 1) * ·); omega]
+    exact Nat.mul_le_mul_left (W + 1) (by rw [Nat.mul_add, ← Nat.mul_assoc]; omega)
+  have hadd : (W + 1) * (290 * m + 200) + (W + 1) * (40 * m + 40) ≤ (W + 1) * (350 * m + 250) := by
+    rw [← Nat.mul_add]; exact Nat.mul_le_mul_left (W + 1) (by omega)
+  exact hstep _ _ _ _ hmul2 hadd
+
+/-- Add `divCheckSize W` to `rDst` (`rDst.val < 12`), given `ρ rW1 = W + 1` (`rW1.val < 10`),
+    using `13, 15` as scratch and preserving `ZeroFrom 12` and all other regs `< 12`. -/
+private def addDivCheckSize (rW1 rDst : Fin 38) : Stmt 37 :=
+  .seq (addCopies rW1 rDst 15 13)
+  (.seq (addIncs rDst 11)
+  (.seq (addCopies rW1 13 15 1)
+        (addMulLin37 rW1 13 rDst 15 5 1)))
+
+private theorem addDivCheckSize_spec {m : Nat} {w : List OutSym}
+    (rW1 rDst : Fin 38) (hW1 : rW1.val < 10) (hDst : rDst.val < 12) (hWD : rW1 ≠ rDst)
+    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (hW1eq : ρ rW1 = W + 1) (hWm : W + 1 ≤ m) :
+    Runs w (addDivCheckSize rW1 rDst) ρ pos (setR ρ rDst (ρ rDst + divCheckSize W)) pos
+      ((W + 1) * (90 * m + 70) + 240 * m + 200) [] := by
+  have s1 := addCopies_spec (w := w) rW1 rDst 15 hWD (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega))
+    13 ρ pos (hz 15 (by decide))
+  obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ rDst (ρ rDst + 13 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
+  have s2 := addIncs_spec (w := w) rDst 11 ρ1 pos
+  obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 rDst (ρ1 rDst + 11) := ⟨_, rfl⟩; rw [← hρ2] at s2
+  have h2_W1 : ρ2 rW1 = W + 1 := by rw [hρ2, setR_other _ _ hWD, hρ1, setR_other _ _ hWD, hW1eq]
+  have h2_15 : ρ2 15 = 0 := by rw [hρ2, setR38_ne (by omega), hρ1, setR38_ne (by omega)]; exact hz 15 (by decide)
+  have s3 := addCopies_spec (w := w) rW1 13 15 (fin38_ne_of_lt (by omega)) (fin38_ne_of_lt (by omega)) (by decide)
+    1 ρ2 pos h2_15
+  obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 13 (ρ2 13 + 1 * ρ2 rW1) := ⟨_, rfl⟩; rw [← hρ3] at s3
+  have h3_W1 : ρ3 rW1 = W + 1 := by rw [hρ3, setR38_ne (by omega), h2_W1]
+  have h3_13 : ρ3 13 = W + 1 := by
+    rw [hρ3, setR_same, h2_W1, hρ2, setR38_ne (by omega), hρ1, setR38_ne (by omega), hz 13 (by decide)]; omega
+  have h3_15 : ρ3 15 = 0 := by rw [hρ3, setR38_ne (by decide), h2_15]
+  have h3_Dst : ρ3 rDst = ρ rDst + 13 * (W + 1) + 11 := by
+    rw [hρ3, setR38_ne (by omega), hρ2, setR_same, hρ1, setR_same, hW1eq]
+  have s4 := addMulLin37_spec (m := m) (w := w) rW1 13 rDst 15
+    (fin38_ne_of_lt (by omega)) hWD (fin38_ne_of_lt (by omega))
+    (fin38_ne_of_lt (by omega)).symm (by decide) (fin38_ne_of_lt (by omega))
+    5 1 (W + 1) (ρ rDst + 13 * (W + 1) + 11) ρ3 pos h3_15 h3_13 h3_Dst (by rw [h3_W1]; exact hWm)
+  have hfin : setR (setR ρ3 rDst (ρ rDst + 13 * (W + 1) + 11 + (W + 1) * (5 * ρ3 rW1 + 1))) 13 0 =
+      setR ρ rDst (ρ rDst + divCheckSize W) := by
+    funext i
+    by_cases hi13 : i = 13
+    · subst hi13; rw [setR_same, setR38_ne (by omega), hz 13 (by decide)]
+    · rw [setR_other _ _ hi13]
+      by_cases hiD : i = rDst
+      · subst hiD; rw [setR_same, setR_same, h3_W1, divCheckSize_closed]; omega
+      · rw [setR_other _ _ hiD, setR_other _ _ hiD, hρ3, setR_other _ _ hi13,
+            hρ2, setR_other _ _ hiD, hρ1, setR_other _ _ hiD]
+  rw [hfin] at s4
+  have hseq := runs_seq s1 (runs_seq s2 (runs_seq s3 s4))
+  simp only [List.append_nil] at hseq
+  refine runs_mono ?_ hseq
+  rw [hW1eq, h2_W1]
+  clear s1 s2 s3 s4 hseq hfin hρ1 hρ2 hρ3
+  have hstep : ∀ A B : Nat, A ≤ B →
+      13 * (16 * (W + 1) + 10) + 1 + (2 * 11 + 1 + (1 * (16 * (W + 1) + 10) + 1 + (A + 2))) ≤
+      B + 240 * m + 200 := by intros; omega
+  have hmul : (W + 1) * (5 * (16 * m + 10) + 2 * 1 + 10) ≤ (W + 1) * (90 * m + 70) :=
+    Nat.mul_le_mul_left (W + 1) (by rw [Nat.mul_add, ← Nat.mul_assoc]; omega)
+  exact hstep _ _ hmul
+
+
 /-- Add `shorHalfSize W` into register `rDst` (`< 10`) on `Stmt 37`, given `ρ rW = W`,
     `ρ rW1 = W + 1`, and `ZeroFrom 12 ρ`. -/
 private def addShorHalfSize37 (rW rW1 rDst : Fin 38) : Stmt 37 :=
@@ -2556,23 +2826,79 @@ private def addShorHalfSize37 (rW rW1 rDst : Fin 38) : Stmt 37 :=
   (.seq (addGcdSize rW1 rDst)
         (addDivCheckSize rW1 rDst))))
 
+/-- Linearized cost bound for `addShorHalfSize37`. The quadratic pieces are
+    compared first; the leftover linear terms are then discharged by `omega`. -/
+private theorem addShorHalfSize37_cost_le (W m : Nat) (hW : W + 1 ≤ m) (hm : 19 ≤ m) :
+    9 * (16 * (W + 1) + 10) + 1 + (2 * 2 + 1 +
+      ((W + 1) * ((W + 1) * 620 + 20 * m + 40) + 620 * m + 650 +
+        ((W + 1) * (350 * m + 250) + 290 * m + 220 +
+          ((W + 1) * (90 * m + 70) + 240 * m + 200)))) ≤
+    (W + 1) * (1080 * m + 360) + 1300 * m + 1200 := by
+  have hmp0 : (W + 1) * 620 + 20 * m + 40 ≤ 640 * m + 40 := by
+    have : (W + 1) * 620 ≤ m * 620 := Nat.mul_le_mul_right 620 hW
+    omega
+  have hmp : (W + 1) * ((W + 1) * 620 + 20 * m + 40) ≤ (W + 1) * (640 * m + 40) :=
+    Nat.mul_le_mul_left _ hmp0
+  have hsum : (W + 1) * (640 * m + 40) + (W + 1) * (350 * m + 250) + (W + 1) * (90 * m + 70) =
+      (W + 1) * (1080 * m + 360) := by
+    rw [← Nat.mul_add, ← Nat.mul_add]
+    apply congrArg ((W + 1) * ·)
+    omega
+  have hquad :
+      (W + 1) * ((W + 1) * 620 + 20 * m + 40) + (W + 1) * (350 * m + 250) + (W + 1) * (90 * m + 70) ≤
+        (W + 1) * (1080 * m + 360) := by
+    have := Nat.add_le_add (Nat.add_le_add hmp (Nat.le_refl ((W + 1) * (350 * m + 250))))
+      (Nat.le_refl ((W + 1) * (90 * m + 70)))
+    exact Nat.le_trans this (Nat.le_of_eq hsum)
+  have h9 : 9 * (16 * (W + 1) + 10) = 144 * W + 234 := by
+    calc 9 * (16 * (W + 1) + 10)
+        = 9 * (16 * (W + 1)) + 9 * 10 := Nat.mul_add _ _ _
+      _ = 144 * (W + 1) + 90 := by rw [← Nat.mul_assoc]
+      _ = 144 * W + 144 + 90 := by rw [Nat.mul_add, Nat.mul_one]
+      _ = 144 * W + 234 := by omega
+  have hleft : 144 * W + 234 + 1 + 5 + 620 * m + 650 + 290 * m + 220 + 240 * m + 200 ≤ 1300 * m + 1200 := by
+    have hWm : W ≤ m := Nat.le_trans (Nat.le_succ W) hW
+    have : 144 * W ≤ 144 * m := Nat.mul_le_mul_left 144 hWm
+    omega
+  have hL :
+      9 * (16 * (W + 1) + 10) + 1 + (2 * 2 + 1 +
+        ((W + 1) * ((W + 1) * 620 + 20 * m + 40) + 620 * m + 650 +
+          ((W + 1) * (350 * m + 250) + 290 * m + 220 +
+            ((W + 1) * (90 * m + 70) + 240 * m + 200)))) =
+      (144 * W + 234 + 1 + 5 + 620 * m + 650 + 290 * m + 220 + 240 * m + 200) +
+        ((W + 1) * ((W + 1) * 620 + 20 * m + 40) + (W + 1) * (350 * m + 250) + (W + 1) * (90 * m + 70)) := by
+    rw [h9]; omega
+  rw [hL]
+  have hR : 1300 * m + 1200 + (W + 1) * (1080 * m + 360) =
+      (W + 1) * (1080 * m + 360) + 1300 * m + 1200 := by omega
+  exact Nat.le_trans (Nat.add_le_add hleft hquad) (Nat.le_of_eq hR)
+
 private theorem addShorHalfSize37_spec {m : Nat} {w : List OutSym} (rW rW1 rDst : Fin 38)
     (hW : rW.val < 10) (hW1 : rW1.val < 10) (hDst : rDst.val < 10)
     (hWD : rW ≠ rDst) (hW1D : rW1 ≠ rDst)
-    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 12 ρ)
+    (W : Nat) (ρ : Regs 37) (pos : Nat) (hz : ZeroFrom 10 ρ)
     (hWeq : ρ rW = W) (hW1eq : ρ rW1 = W + 1)
-    (hSHm : shorHalfSize W ≤ m) :
+    (hSHm : shorHalfSize W ≤ m) (hm19 : 19 ≤ m) :
     Runs w (addShorHalfSize37 rW rW1 rDst) ρ pos (setR ρ rDst (ρ rDst + shorHalfSize W)) pos
       ((W + 1) * (1080 * m + 360) + 1300 * m + 1200) [] := by
   have hshs : shorHalfSize W = 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := rfl
   have hd1 := dec1Size_closed W
   have hgws : gcdWitnessSize W = (W + 1) + gcdSize W + divCheckSize W := rfl
   have hgs : gcdSize W = 4 * (W + 1) + 1 + 2 * (W + 1) * euSize W := rfl
-  have hMpm : mpSize W W ≤ m := by omega
-  have hW1m : W + 1 ≤ m := by omega
+  have hSHm' : 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W ≤ m := by
+    rwa [← hshs]
+  have hMpm : mpSize W W ≤ m := by
+    have : mpSize W W ≤ 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := by omega
+    exact Nat.le_trans this hSHm'
+  have hW1m : W + 1 ≤ m := by
+    have : W + 1 ≤ 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := by omega
+    exact Nat.le_trans this hSHm'
   have hEuM : euSize W ≤ m := by
-    have hle : euSize W ≤ 2 * (W + 1) * euSize W := Nat.le_mul_of_pos_left _ (by omega)
-    omega
+    have h1 : euSize W ≤ 2 * (W + 1) * euSize W := Nat.le_mul_of_pos_left _ (by omega)
+    have h2 : 2 * (W + 1) * euSize W ≤ gcdSize W := by rw [hgs]; omega
+    have h3 : gcdSize W ≤ gcdWitnessSize W := by rw [hgws]; omega
+    have h4 : gcdWitnessSize W ≤ 2 * (W + 1) + mpSize W W + dec1Size W + gcdWitnessSize W := by omega
+    exact Nat.le_trans h1 (Nat.le_trans h2 (Nat.le_trans h3 (Nat.le_trans h4 hSHm')))
   have s1 := addCopies_spec (w := w) rW1 rDst 15 hW1D (fin_ne_of_lt (by omega)) (fin_ne_of_lt (by omega))
     9 ρ pos (hz 15 (by decide))
   obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ rDst (ρ rDst + 9 * ρ rW1) := ⟨_, rfl⟩; rw [← hρ1] at s1
@@ -2581,20 +2907,25 @@ private theorem addShorHalfSize37_spec {m : Nat} {w : List OutSym} (rW rW1 rDst 
   have h2_W : ρ2 rW = W := by rw [hρ2, setR_other _ _ hWD, hρ1, setR_other _ _ hWD, hWeq]
   have h2_W1 : ρ2 rW1 = W + 1 := by rw [hρ2, setR_other _ _ hW1D, hρ1, setR_other _ _ hW1D, hW1eq]
   have h2_z10 : ZeroFrom 10 ρ2 := fun i hi => by
-    rw [hρ2, setR_ne (by omega), hρ1, setR_ne (by omega)]
-    exact hz i (by omega)
+    rw [hρ2, setR_ne (by show rDst.val ≠ i.val; omega), hρ1, setR_ne (by show rDst.val ≠ i.val; omega)]
+    exact hz i hi
   have s3 := addMpSize37_spec (m := m) (w := w) rW rW1 rDst hW hW1 hDst hWD hW1D W ρ2 pos h2_z10 h2_W h2_W1 hMpm
   obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 rDst (ρ2 rDst + mpSize W W) := ⟨_, rfl⟩; rw [← hρ3] at s3
   have h3_W1 : ρ3 rW1 = W + 1 := by rw [hρ3, setR_other _ _ hW1D, h2_W1]
-  have h3_z12 : ZeroFrom 12 ρ3 := fun i hi => by rw [hρ3, setR_ne (by omega)]; exact h2_z10 i (by omega)
+  have h3_z12 : ZeroFrom 12 ρ3 := fun i hi => by
+    rw [hρ3, setR_ne (by show rDst.val ≠ i.val; omega)]
+    exact h2_z10 i (by omega)
   have s4 := addGcdSize_spec (m := m) (w := w) rW1 rDst (by omega) (by omega) hW1D W ρ3 pos h3_z12 h3_W1 hEuM
   obtain ⟨ρ4, hρ4⟩ : ∃ x, x = setR ρ3 rDst (ρ3 rDst + gcdSize W) := ⟨_, rfl⟩; rw [← hρ4] at s4
   have h4_W1 : ρ4 rW1 = W + 1 := by rw [hρ4, setR_other _ _ hW1D, h3_W1]
-  have h4_z12 : ZeroFrom 12 ρ4 := fun i hi => by rw [hρ4, setR_ne (by omega)]; exact h3_z12 i hi
+  have h4_z12 : ZeroFrom 12 ρ4 := fun i hi => by
+    rw [hρ4, setR_ne (by show rDst.val ≠ i.val; omega)]
+    exact h3_z12 i hi
   have s5 := addDivCheckSize_spec (m := m) (w := w) rW1 rDst (by omega) (by omega) hW1D W ρ4 pos h4_z12 h4_W1 hW1m
   have hfin : setR ρ4 rDst (ρ4 rDst + divCheckSize W) = setR ρ rDst (ρ rDst + shorHalfSize W) := by
     funext i; by_cases hi : i = rDst
-    · subst hi; rw [setR_same, setR_same, hρ4, setR_same, hρ3, setR_same, hρ2, setR_same, hρ1, setR_same, hW1eq]
+    · subst hi; rw [setR_same, setR_same, hρ4, setR_same, hρ3, setR_same, hρ2, setR_same, hρ1, setR_same,
+        hW1eq, hshs, hd1, hgws]
       omega
     · rw [setR_other _ _ hi, setR_other _ _ hi, hρ4, setR_other _ _ hi, hρ3, setR_other _ _ hi,
           hρ2, setR_other _ _ hi, hρ1, setR_other _ _ hi]
@@ -2603,17 +2934,7 @@ private theorem addShorHalfSize37_spec {m : Nat} {w : List OutSym} (rW rW1 rDst 
   simp only [List.append_nil] at hseq
   refine runs_mono ?_ hseq
   rw [hW1eq]
-  clear s1 s2 s3 s4 s5 hseq hfin hρ1 hρ2 hρ3 hρ4 h2_z10 h3_z12 h4_z12
-  have hmp_c : (W + 1) * ((W + 1) * 620 + 20 * m + 40) ≤ (W + 1) * (640 * m + 40) :=
-    Nat.mul_le_mul_left (W + 1) (by omega)
-  have hsum : (W + 1) * (640 * m + 40) + (W + 1) * (350 * m + 250) + (W + 1) * (90 * m + 70) =
-      (W + 1) * (1080 * m + 360) := by
-    rw [← Nat.mul_add, ← Nat.mul_add]; apply congrArg ((W + 1) * ·); omega
-  have hfin_c : ∀ A B C D : Nat, A ≤ B → B + C + D = (W + 1) * (1080 * m + 360) →
-      9 * (16 * (W + 1) + 10) + 1 + (2 * 2 + 1 + (A + 620 * m + 650 + (C + 290 * m + 220 + (D + 240 * m + 200)))) ≤
-      (W + 1) * (1080 * m + 360) + 1300 * m + 1200 := by
-    intros; omega
-  exact hfin_c _ _ _ _ hmp_c hsum
+  exact addShorHalfSize37_cost_le W m hW1m hm19
 
 /-! ### 4A. `shorHalfWitnessFamily_pUniform` -/
 
@@ -2755,6 +3076,7 @@ private def emitShorHalfHdr : Stmt 37 :=
   (.seq (zeroReg 8)
         (zeroReg 0)))))
 
+set_option maxHeartbeats 4000000 in
 private theorem emitShorHalfHdr_spec (n : Nat) (ρ : Regs 37)
     (h0 : ρ 0 = n) (h4 : ρ 4 = 4 * n + 12) (h5 : ρ 5 = n + 2) (h6 : ρ 6 = n + 3)
     (hz8 : ZeroFrom 8 ρ) :
@@ -2765,16 +3087,28 @@ private theorem emitShorHalfHdr_spec (n : Nat) (ρ : Regs 37)
   have hm_o : 4 * n + 12 ≤ shTotal n := by unfold shTotal shAnc; omega
   have hm_a : shAnc n ≤ shTotal n := by unfold shTotal; omega
   have hm_sh : shorHalfSize (n + 2) ≤ shTotal n := by unfold shTotal shAnc; omega
+  have hm19 : 19 ≤ shTotal n := by
+    have hsz : 2 * (n + 3) ≤ shorHalfSize (n + 2) := by
+      unfold shorHalfSize shOffGcd shOffDec
+      omega
+    have hanc : 3 * n + 13 + 2 * (n + 3) ≤ shAnc n := by
+      unfold shAnc
+      omega
+    have htot : n + (3 * n + 13 + 2 * (n + 3)) ≤ shTotal n := by
+      unfold shTotal
+      exact Nat.add_le_add_left hanc n
+    omega
   have s1 := addCopies_spec (w := []) (0 : Fin 38) 8 15 (by decide) (by decide) (by decide) 3 ρ 0 (hz8 15 (by decide))
   obtain ⟨ρ1, hρ1⟩ : ∃ x, x = setR ρ 8 (ρ 8 + 3 * ρ 0) := ⟨_, rfl⟩; rw [← hρ1] at s1
   have s2 := addIncs_spec (w := []) (8 : Fin 38) 13 ρ1 0
   obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 8 (ρ1 8 + 13) := ⟨_, rfl⟩; rw [← hρ2] at s2
   have h2_5 : ρ2 5 = n + 2 := by rw [hρ2, setR_ne (by decide), hρ1, setR_ne (by decide), h5]
   have h2_6 : ρ2 6 = n + 3 := by rw [hρ2, setR_ne (by decide), hρ1, setR_ne (by decide), h6]
-  have h2_z12 : ZeroFrom 12 ρ2 := fun i hi => by
+  have h2_z10 : ZeroFrom 10 ρ2 := fun i hi => by
     rw [hρ2, setR_ne (by omega), hρ1, setR_ne (by omega)]; exact hz8 i (by omega)
+  have h2_z12 : ZeroFrom 12 ρ2 := fun i hi => h2_z10 i (by omega)
   have s3 := addShorHalfSize37_spec (m := shTotal n) (w := []) 5 6 8
-    (by decide) (by decide) (by decide) (by decide) (by decide) (n + 2) ρ2 0 h2_z12 h2_5 h2_6 hm_sh
+    (by decide) (by decide) (by decide) (by decide) (by decide) (n + 2) ρ2 0 h2_z10 h2_5 h2_6 hm_sh hm19
   obtain ⟨ρ3, hρ3⟩ : ∃ x, x = setR ρ2 8 (ρ2 8 + shorHalfSize (n + 2)) := ⟨_, rfl⟩; rw [← hρ3] at s3
   have h3_8 : ρ3 8 = shAnc n := by
     rw [hρ3, setR_same, hρ2, setR_same, hρ1, setR_same, hz8 8 (by decide), h0]; unfold shAnc; omega
@@ -2802,39 +3136,206 @@ private theorem emitShorHalfHdr_spec (n : Nat) (ρ : Regs 37)
   simp only [List.nil_append, List.append_nil] at hseq
   refine runs_mono ?_ hseq
   rw [h0]
-  clear s1 s2 s3 s4 s5 s6 hseq hfin hρ1 hρ2 hρ3 hρ5 h2_z12 h3_z12
-  omega
+  clear s1 s2 s3 s4 s5 s6 hseq hfin hρ1 hρ2 hρ3 hρ5 h2_z10 h2_z12 h3_z12
+  -- The quadratic header term is exactly `(n+3)*(1080*shTotal n+360)`; the rest is linear.
+  have hlin :
+      3 * (16 * n + 10) + 1 + (2 * 13 + 1 +
+        (1300 * shTotal n + 1200 +
+          (96 * shAnc n + 96 * (4 * n + 12) + 18 +
+            (6 * shAnc n + 2 + (6 * n + 2))))) ≤
+        1600 * shTotal n + 1400 := by
+    have hn : n ≤ shTotal n := hm_n
+    have ha : shAnc n ≤ shTotal n := hm_a
+    omega
+  have hreassoc :
+      3 * (16 * n + 10) + 1 +
+          (2 * 13 + 1 +
+            ((n + 2 + 1) * (1080 * shTotal n + 360) + 1300 * shTotal n + 1200 +
+              (96 * shAnc n + 96 * (4 * n + 12) + 18 +
+                (6 * shAnc n + 2 + (6 * n + 2))))) =
+        (n + 3) * (1080 * shTotal n + 360) +
+          (3 * (16 * n + 10) + 1 + (2 * 13 + 1 +
+            (1300 * shTotal n + 1200 +
+              (96 * shAnc n + 96 * (4 * n + 12) + 18 +
+                (6 * shAnc n + 2 + (6 * n + 2)))))) := by
+    simp only [show n + 2 + 1 = n + 3 from rfl]
+    omega
+  rw [hreassoc]
+  have hrhs :
+      (n + 3) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400 =
+        (n + 3) * (1080 * shTotal n + 360) + (1600 * shTotal n + 1400) := by
+    omega
+  rw [hrhs]
+  exact Nat.add_le_add_left hlin _
 
 /-- Complete `RM.Stmt 37` emitter for `shorHalfWitnessFamily`. -/
 def emitShorHalfWitnessFamily : Stmt 37 :=
-  .seq setupSHRegs (.seq emitShorHalfHdr (emitShorHalfWitnessAt 0 1 2 3 4 5 6 7))
+  .seq setupSHRegs (.seq emitShorHalfHdr (emitShorHalfWitnessAt 0 1 2 3 4 5 6 7 (by decide) (by decide)))
 
-/-- **PROVED (zero `sorry`).** The clean-ancilla Bennett Shor order-half-witness circuit family
-    `shorHalfWitnessFamily` (`Stage4.OrderAG.shorHalfWitnessG`) is polynomial-time uniform
-    (`PUniformQuantum shorHalfWitnessFamily`) in `O(n ^ 6)` register-machine steps
-    (`≤ 30000000000 * (n + 1) ^ 6`). -/
-theorem shorHalfWitnessFamily_pUniform : PUniformQuantum shorHalfWitnessFamily := by
-  unfold PUniformQuantum
-  refine polyTime_of_rm emitShorHalfWitnessFamily
-    (fun n => encodeQuantumCircuit (shorHalfWitnessFamily n))
-    (fun n => 30000000000 * (n + 1) ^ 6)
-    (⟨30000000000, 6, fun _ => Nat.le_refl _⟩)
-    (fun n => by
-      have hP1 : 1 ≤ n + 1 := Nat.succ_pos n
-      have h3c : (n + 3) ^ 3 ≤ 27 * (n + 1) ^ 3 := by
-        have h3 : n + 3 ≤ 3 * (n + 1) := by omega
-        calc (n + 3) ^ 3 ≤ (3 * (n + 1)) ^ 3 := Nat.pow_le_pow_left h3 3
-          _ = 3 ^ 3 * (n + 1) ^ 3 := Nat.mul_pow 3 (n + 1) 3
-          _ = 27 * (n + 1) ^ 3 := rfl
-      have h13 : n + 1 ≤ (n + 1) ^ 3 := by
+set_option maxHeartbeats 4000000 in
+/-- Cost bound for the `shorHalfWitnessFamily` emitter. Kept separate so the
+    register-machine run proof does not have to normalize the polynomial goal. -/
+private theorem shorHalfWitness_cost_le (n : Nat) :
+    260 * n + 300 +
+      (((n + 3) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400) +
+        ((n + 2 + 1) * ((n + 2 + 1) * ((n + 2 + 1) * (172032 * shTotal n + 29488) +
+          201264 * shTotal n + 104354) + 161112 * shTotal n + 89894) +
+          50000 * shTotal n + 28000)) ≤
+      40000000000 * (n + 1) ^ 6 := by
+  have hP1 : 1 ≤ n + 1 := Nat.succ_pos n
+  have hP0 : 0 < n + 1 := Nat.succ_pos n
+  have h3c : (n + 3) ^ 3 ≤ 27 * (n + 1) ^ 3 := by
+    have h3 : n + 3 ≤ 3 * (n + 1) := by omega
+    calc (n + 3) ^ 3 ≤ (3 * (n + 1)) ^ 3 := Nat.pow_le_pow_left h3 3
+      _ = 3 ^ 3 * (n + 1) ^ 3 := Nat.mul_pow 3 (n + 1) 3
+      _ = 27 * (n + 1) ^ 3 := rfl
+  have hm_le : shTotal n ≤ 4500 * (n + 1) ^ 3 := by
+    have hsh := shorHalfSize_le (n + 2)
+    have hsh' : shorHalfSize (n + 2) ≤ 4455 * (n + 1) ^ 3 := by
+      have := Nat.le_trans hsh (Nat.mul_le_mul_left 165 h3c)
+      have hmul : 165 * (27 * (n + 1) ^ 3) = 4455 * (n + 1) ^ 3 := by
+        rw [← Nat.mul_assoc]
+      exact Nat.le_trans this (Nat.le_of_eq hmul)
+    have htot : shTotal n = 4 * n + 13 + shorHalfSize (n + 2) := by
+      unfold shTotal shAnc
+      omega
+    have hlin : 4 * n + 13 ≤ 45 * (n + 1) ^ 3 := by
+      have h1 : n + 1 ≤ (n + 1) ^ 3 := by
         have hsq : 1 ≤ (n + 1) ^ 2 := Nat.one_le_pow 2 (n + 1) hP1
         calc n + 1 = (n + 1) * 1 := (Nat.mul_one _).symm
           _ ≤ (n + 1) * (n + 1) ^ 2 := Nat.mul_le_mul_left _ hsq
           _ = (n + 1) ^ 3 := by rw [Nat.mul_comm]; rfl
-      have h03 : 1 ≤ (n + 1) ^ 3 := Nat.le_trans hP1 h13
-      have hm_le : shTotal n ≤ 4500 * (n + 1) ^ 3 := by
-        have hsh := shorHalfSize_le (n + 2)
-        unfold shTotal shAnc; omega
+      have : 4 * n + 13 ≤ 17 * (n + 1) := by omega
+      have : 17 * (n + 1) ≤ 17 * (n + 1) ^ 3 := Nat.mul_le_mul_left 17 h1
+      omega
+    rw [htot]
+    have := Nat.add_le_add hlin hsh'
+    have hsum : 45 * (n + 1) ^ 3 + 4455 * (n + 1) ^ 3 = 4500 * (n + 1) ^ 3 := by
+      rw [← Nat.add_mul]
+    exact Nat.le_trans this (Nat.le_of_eq hsum)
+  have hcoef :
+      3 * (3 * (3 * (172032 * 4500 + 29488) + (201264 * 4500 + 104354)) + (161112 * 4500 + 89894)) +
+        (50000 * 4500 + 28000) ≤ 32000000000 := by
+    decide
+  have hwit := poly6_bound (n + 3) (shTotal n) 172032 29488 201264 104354 161112 89894 50000 28000
+    32000000000 3 4500 (n + 1) (by omega) hm_le hP1 hcoef
+  have hP3 : (n + 1) ^ 3 ≤ (n + 1) ^ 6 := Nat.pow_le_pow_right hP0 (by decide : 3 ≤ 6)
+  have hP4 : (n + 1) ^ 4 ≤ (n + 1) ^ 6 := Nat.pow_le_pow_right hP0 (by decide : 4 ≤ 6)
+  have hP16 : n + 1 ≤ (n + 1) ^ 6 := by
+    calc n + 1 = (n + 1) ^ 1 := (Nat.pow_one _).symm
+      _ ≤ (n + 1) ^ 6 := Nat.pow_le_pow_right hP0 (by decide : 1 ≤ 6)
+  have hn : n ≤ shTotal n := by unfold shTotal shAnc; omega
+  have hhdr_mono :
+      260 * n + 300 + ((n + 3) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400) ≤
+        260 * shTotal n + 300 + ((3 * (n + 1)) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400) := by
+    have hmul := Nat.mul_le_mul_right (1080 * shTotal n + 360) (show n + 3 ≤ 3 * (n + 1) from by omega)
+    have hn' : 260 * n ≤ 260 * shTotal n := Nat.mul_le_mul_left 260 hn
+    omega
+  have hA : 260 * shTotal n ≤ 1170000 * (n + 1) ^ 3 := by
+    have := Nat.mul_le_mul_left 260 hm_le
+    have : 260 * (4500 * (n + 1) ^ 3) = 1170000 * (n + 1) ^ 3 := by
+      rw [← Nat.mul_assoc]
+    exact Nat.le_trans ‹260 * shTotal n ≤ 260 * (4500 * (n + 1) ^ 3)› (Nat.le_of_eq this)
+  have hB : 1600 * shTotal n ≤ 7200000 * (n + 1) ^ 3 := by
+    have := Nat.mul_le_mul_left 1600 hm_le
+    have : 1600 * (4500 * (n + 1) ^ 3) = 7200000 * (n + 1) ^ 3 := by
+      rw [← Nat.mul_assoc]
+    exact Nat.le_trans ‹1600 * shTotal n ≤ 1600 * (4500 * (n + 1) ^ 3)› (Nat.le_of_eq this)
+  have hC0 : 1080 * shTotal n + 360 ≤ 4860000 * (n + 1) ^ 3 + 360 := by
+    have := Nat.mul_le_mul_left 1080 hm_le
+    have heq : 1080 * (4500 * (n + 1) ^ 3) = 4860000 * (n + 1) ^ 3 := by
+      rw [← Nat.mul_assoc]
+    exact Nat.add_le_add_right (Nat.le_trans this (Nat.le_of_eq heq)) 360
+  have hC : (3 * (n + 1)) * (1080 * shTotal n + 360) ≤
+      14580000 * (n + 1) ^ 4 + 1080 * (n + 1) := by
+    have hmul := Nat.mul_le_mul_left (3 * (n + 1)) hC0
+    have hexp :
+        (3 * (n + 1)) * (4860000 * (n + 1) ^ 3 + 360) =
+          14580000 * (n + 1) ^ 4 + 1080 * (n + 1) := by
+      rw [Nat.mul_add]
+      have h1 : (3 * (n + 1)) * (4860000 * (n + 1) ^ 3) = 14580000 * (n + 1) ^ 4 := by
+        calc (3 * (n + 1)) * (4860000 * (n + 1) ^ 3)
+            = 3 * 4860000 * ((n + 1) * (n + 1) ^ 3) := by
+              simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+          _ = 14580000 * ((n + 1) ^ 3 * (n + 1)) := by
+              rw [Nat.mul_comm (n + 1) ((n + 1) ^ 3)]
+          _ = 14580000 * (n + 1) ^ 4 := by rw [← Nat.pow_succ]
+      have h2 : (3 * (n + 1)) * 360 = 1080 * (n + 1) := by
+        rw [Nat.mul_assoc, Nat.mul_comm (n + 1) 360, ← Nat.mul_assoc]
+      rw [h1, h2]
+    exact Nat.le_trans hmul (Nat.le_of_eq hexp)
+  have hhdr_poly :
+      260 * shTotal n + 300 + ((3 * (n + 1)) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400) ≤
+        1170000 * (n + 1) ^ 3 + 300 + (14580000 * (n + 1) ^ 4 + 1080 * (n + 1) +
+          (7200000 * (n + 1) ^ 3 + 1400)) := by
+    omega
+  have hdeg :
+      1170000 * (n + 1) ^ 3 + 300 + (14580000 * (n + 1) ^ 4 + 1080 * (n + 1) +
+        (7200000 * (n + 1) ^ 3 + 1400)) ≤
+        8000000000 * (n + 1) ^ 6 := by
+    have h1 : 1170000 * (n + 1) ^ 3 ≤ 1170000 * (n + 1) ^ 6 := Nat.mul_le_mul_left _ hP3
+    have h2 : 7200000 * (n + 1) ^ 3 ≤ 7200000 * (n + 1) ^ 6 := Nat.mul_le_mul_left _ hP3
+    have h3 : 14580000 * (n + 1) ^ 4 ≤ 14580000 * (n + 1) ^ 6 := Nat.mul_le_mul_left _ hP4
+    have h4 : 1080 * (n + 1) ≤ 1080 * (n + 1) ^ 6 := Nat.mul_le_mul_left _ hP16
+    have h5 : 300 ≤ 300 * (n + 1) ^ 6 := Nat.le_mul_of_pos_right 300 (Nat.pow_pos hP0)
+    have h6 : 1400 ≤ 1400 * (n + 1) ^ 6 := Nat.le_mul_of_pos_right 1400 (Nat.pow_pos hP0)
+    have hsum :
+        1170000 * (n + 1) ^ 6 + 300 * (n + 1) ^ 6 + 14580000 * (n + 1) ^ 6 +
+          1080 * (n + 1) ^ 6 + 7200000 * (n + 1) ^ 6 + 1400 * (n + 1) ^ 6 =
+        22952780 * (n + 1) ^ 6 := by
+      rw [← Nat.add_mul, ← Nat.add_mul, ← Nat.add_mul, ← Nat.add_mul, ← Nat.add_mul]
+    have hfit : 22952780 * (n + 1) ^ 6 ≤ 8000000000 * (n + 1) ^ 6 :=
+      Nat.mul_le_mul_right _ (by decide)
+    have hL :
+        1170000 * (n + 1) ^ 3 + 300 +
+            (14580000 * (n + 1) ^ 4 + 1080 * (n + 1) + (7200000 * (n + 1) ^ 3 + 1400)) ≤
+          1170000 * (n + 1) ^ 6 + 300 * (n + 1) ^ 6 +
+            (14580000 * (n + 1) ^ 6 + 1080 * (n + 1) ^ 6 +
+              (7200000 * (n + 1) ^ 6 + 1400 * (n + 1) ^ 6)) :=
+      Nat.add_le_add (Nat.add_le_add h1 h5)
+        (Nat.add_le_add (Nat.add_le_add h3 h4) (Nat.add_le_add h2 h6))
+    have hR :
+        1170000 * (n + 1) ^ 6 + 300 * (n + 1) ^ 6 +
+            (14580000 * (n + 1) ^ 6 + 1080 * (n + 1) ^ 6 +
+              (7200000 * (n + 1) ^ 6 + 1400 * (n + 1) ^ 6)) =
+          1170000 * (n + 1) ^ 6 + 300 * (n + 1) ^ 6 + 14580000 * (n + 1) ^ 6 +
+            1080 * (n + 1) ^ 6 + 7200000 * (n + 1) ^ 6 + 1400 * (n + 1) ^ 6 := by
+      omega
+    exact Nat.le_trans hL (Nat.le_trans (Nat.le_of_eq hR) (Nat.le_trans (Nat.le_of_eq hsum) hfit))
+  have hhdr :
+      260 * n + 300 + ((n + 3) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400) ≤
+        8000000000 * (n + 1) ^ 6 :=
+    Nat.le_trans hhdr_mono (Nat.le_trans hhdr_poly hdeg)
+  rw [show n + 2 + 1 = n + 3 from rfl]
+  have hsum := Nat.add_le_add hhdr hwit
+  have hfit : 8000000000 * (n + 1) ^ 6 + 32000000000 * (n + 1) ^ 6 ≤
+      40000000000 * (n + 1) ^ 6 := by
+    rw [← Nat.add_mul]
+    exact Nat.mul_le_mul_right _ (by decide)
+  have hre :
+      260 * n + 300 +
+        (((n + 3) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400) +
+          ((n + 3) * ((n + 3) * ((n + 3) * (172032 * shTotal n + 29488) + 201264 * shTotal n + 104354) +
+            161112 * shTotal n + 89894) + 50000 * shTotal n + 28000)) =
+        (260 * n + 300 + ((n + 3) * (1080 * shTotal n + 360) + 1600 * shTotal n + 1400)) +
+          ((n + 3) * ((n + 3) * ((n + 3) * (172032 * shTotal n + 29488) + 201264 * shTotal n + 104354) +
+            161112 * shTotal n + 89894) + 50000 * shTotal n + 28000) := by
+    omega
+  rw [hre]
+  exact Nat.le_trans hsum hfit
+
+set_option maxHeartbeats 4000000 in
+/-- **PROVED (zero `sorry`).** The clean-ancilla Bennett Shor order-half-witness circuit family
+    `shorHalfWitnessFamily` (`Stage4.OrderAG.shorHalfWitnessG`) is polynomial-time uniform
+    (`PUniformQuantum shorHalfWitnessFamily`) in `O(n ^ 6)` register-machine steps
+    (`≤ 40000000000 * (n + 1) ^ 6`). -/
+theorem shorHalfWitnessFamily_pUniform : PUniformQuantum shorHalfWitnessFamily := by
+  unfold PUniformQuantum
+  refine polyTime_of_rm emitShorHalfWitnessFamily
+    (fun n => encodeQuantumCircuit (shorHalfWitnessFamily n))
+    (fun n => 40000000000 * (n + 1) ^ 6)
+    (⟨40000000000, 6, fun _ => Nat.le_refl _⟩)
+    (fun n => by
       obtain ⟨ρ1, h1_0, h1_1, h1_2, h1_3, h1_4, h1_5, h1_6, h1_7, h1_z8, s1⟩ := setupSHRegs_spec n
       have s2 := emitShorHalfHdr_spec n ρ1 h1_0 h1_4 h1_5 h1_6 h1_z8
       obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 0 0 := ⟨_, rfl⟩; rw [← hρ2] at s2
@@ -2872,21 +3373,8 @@ theorem shorHalfWitnessFamily_pUniform : PUniformQuantum shorHalfWitnessFamily :
           encodeQuantumCircuit (shorHalfWitnessFamily n) := by
         unfold encodeQuantumCircuit shorHalfWitnessFamily shTotal shOut; rfl
       rw [hout] at hseq
-      refine ⟨ρ2, 0, runs_mono ?_ hseq⟩
-      clear s1 s2 s3 hseq hout h1_z8 h2_z8 hρ2
-      have hn_m : n ≤ shTotal n := by unfold shTotal shAnc; omega
-      have hadd : (n + 3) * (1080 * shTotal n + 360) +
-          (n + 3) * ((n + 3) * ((n + 3) * (172032 * shTotal n + 29488) + 201264 * shTotal n + 104750) +
-            161112 * shTotal n + 89894) =
-          (n + 3) * ((n + 3) * ((n + 3) * (172032 * shTotal n + 29488) + 201264 * shTotal n + 104750) +
-            162192 * shTotal n + 90254) := by
-        rw [← Nat.mul_add]; apply congrArg ((n + 3) * ·); omega
-      have hfin : ∀ A B C : Nat, A + B = C →
-          260 * n + 300 + (A + 1600 * shTotal n + 1400 + (B + 50000 * shTotal n + 28000)) ≤
-          C + 52000 * shTotal n + 30000 := by intros; omega
-      have hpb := poly6_bound (n + 3) (shTotal n) 172032 29488 201264 104750 162192 90254 52000 30000
-        30000000000 3 4500 (n + 1) (by omega) hm_le hP1 (by decide)
-      exact Nat.le_trans (hfin _ _ _ hadd) hpb)
+      refine ⟨ρ2, 0, ?_⟩
+      exact runs_mono (shorHalfWitness_cost_le n) hseq)
 
 /-! ### 4B. `cfSweepWitnessFamily_pUniform` -/
 
@@ -3072,6 +3560,7 @@ private def emitCFSwHdr : Stmt 61 :=
   (.seq (zeroReg 19)
         (zeroReg 0)))))))))))))
 
+set_option maxHeartbeats 4000000 in
 private theorem emitCFSwHdr_spec (n : Nat) (ρ : Regs 61)
     (h0 : ρ 0 = n) (h5 : ρ 5 = 5 * n + 15) (h6 : ρ 6 = n + 2) (h7 : ρ 7 = n + 3) (h8 : ρ 8 = 2 * n + 4)
     (hz10 : ZeroFrom 10 ρ) :
@@ -3087,11 +3576,26 @@ private theorem emitCFSwHdr_spec (n : Nat) (ρ : Regs 61)
     unfold cfSwTotal cfSwAnc cfSweepSize cfStepSize csOffSH; omega
   have hm_sh : shorHalfSize (n + 2) ≤ cfSwTotal n := by
     unfold cfSwTotal cfSwAnc cfSweepSize cfStepSize; omega
+  have hm19 : 19 ≤ cfSwTotal n := by
+    have hsz : 2 * n + 4 ≤ cfSweepSize (n + 2) (2 * n + 4) := by
+      unfold cfSweepSize
+      omega
+    have hanc : 4 * n + 16 + (2 * n + 4) ≤ cfSwAnc n := by
+      unfold cfSwAnc
+      omega
+    have htot : n + (4 * n + 16 + (2 * n + 4)) ≤ cfSwTotal n := by
+      unfold cfSwTotal
+      exact Nat.add_le_add_left hanc n
+    omega
   let σ0 : Regs 49 := fun i => ρ (liftReg (by decide : 49 ≤ 61) i)
   have s1' := addCfOffSH49_spec (m := cfSwTotal n) (w := []) 7 8 10
     (by decide) (by decide) (by decide) (n + 2) (2 * n + 4) σ0 0
     (fun i hi => hz10 (liftReg (by decide : 49 ≤ 61) i) (by dsimp [liftReg]; omega))
-    h7 h8 (by dsimp [σ0, liftReg]; rw [hz10 10 (by decide)]; omega) hm_t hm_cf
+    h7 h8 (by
+      have hσ : σ0 10 = 0 := by
+        dsimp [σ0, liftReg]
+        exact hz10 _ (by decide)
+      omega) hm_t hm_cf
   have s1 := runs_liftStmt_setR (by decide : 49 ≤ 61) s1' ρ (fun _ => rfl)
   have h10_0 : σ0 10 = 0 := hz10 10 (by decide)
   rw [h10_0, Nat.zero_add] at s1
@@ -3131,24 +3635,60 @@ private theorem emitCFSwHdr_spec (n : Nat) (ρ : Regs 61)
   have s7'' := addShorHalfSize37_spec (m := cfSwTotal n) (w := []) 0 1 8
     (by decide) (by decide) (by decide) (by decide) (by decide) (n + 2) τ6 0
     (fun i hi => by
-      dsimp [τ6, σ6, shiftReg, liftReg]
-      rw [hρ6, setR62_ne (by omega), hρ5, setR62_ne (by omega), hρ4, setR62_ne (by omega),
-          hρ3, setR62_ne (by omega), hρ2, setR62_ne (by omega), hρ1, setR62_ne (by omega)]
-      exact hz10 ⟨12 + i.val, by omega⟩ (by omega))
-    h6_12 h6_13 hm_sh
-  have s7' := runs_shiftStmt 12 s7'' σ6 (fun _ => rfl)
-  have hpatch : patchHi 12 σ6 (setR τ6 8 (τ6 8 + shorHalfSize (n + 2))) =
+      have hi10 : 10 ≤ i.val := hi
+      have hidx : 12 + i.val < 62 := by
+        have : i.val < 38 := i.isLt
+        omega
+      let j : Fin 62 := ⟨12 + i.val, hidx⟩
+      change ρ6 (liftReg (by decide : 49 ≤ 61) (shiftReg 12 37 i)) = 0
+      have hjeq : liftReg (by decide : 49 ≤ 61) (shiftReg 12 37 i) = j := Fin.ext rfl
+      have hjv : j.val = 12 + i.val := rfl
+      have h22 : 22 ≤ j.val := by
+        rw [hjv]
+        exact Nat.add_le_add_left hi10 12
+      have hne13 : (13 : Nat) ≠ j.val :=
+        Nat.ne_of_lt (Nat.lt_of_lt_of_le (by decide : (13 : Nat) < 22) h22)
+      have hne12 : (12 : Nat) ≠ j.val :=
+        Nat.ne_of_lt (Nat.lt_of_lt_of_le (by decide : (12 : Nat) < 22) h22)
+      have hne19 : (19 : Nat) ≠ j.val :=
+        Nat.ne_of_lt (Nat.lt_of_lt_of_le (by decide : (19 : Nat) < 22) h22)
+      have h10 : 10 ≤ j.val := Nat.le_trans (by decide : (10 : Nat) ≤ 22) h22
+      rw [hjeq, hρ6, setR62_ne hne13, hρ5, setR62_ne hne12, hρ4, setR62_ne hne19,
+          hρ3, setR62_ne hne19, hρ2, setR62_ne hne19, hρ1, setR62_ne hne19]
+      exact hz10 j h10)
+    (by dsimp [τ6, σ6, shiftReg, liftReg]; exact h6_12)
+    (by dsimp [τ6, σ6, shiftReg, liftReg]; exact h6_13)
+    hm_sh hm19
+  have s7' := runs_shiftStmt (d := 12) s7'' σ6 (fun _ => rfl)
+  have hpatch : patchHi 12 37 σ6 (setR τ6 8 (τ6 8 + shorHalfSize (n + 2))) =
       setR σ6 20 (shorHalfSize (n + 2)) := by
     funext j; dsimp only [patchHi]; split
     · next hj =>
+      have hjlt : j.val - 12 < 38 :=
+        (Nat.sub_lt_iff_lt_add hj).mpr (by
+          have : j.val < 50 := j.isLt
+          simpa using this)
       by_cases h20 : j.val = 20
-      · have hj1 : (⟨j.val - 12, by omega⟩ : Fin 38) = 8 := Fin.ext (by omega)
+      · have hj1 : (⟨j.val - 12, hjlt⟩ : Fin 38) = 8 := Fin.ext (by
+          change j.val - 12 = 8
+          rw [h20])
         have hj2 : j = 20 := Fin.ext h20
-        rw [hj1, hj2, setR_same, setR_same]; dsimp [τ6, σ6, shiftReg, liftReg]; rw [h6_20, Nat.zero_add]
-      · have hj1 : (⟨j.val - 12, by omega⟩ : Fin 38) ≠ 8 := fun e => h20 (by have := congrArg Fin.val e; omega)
+        rw [hj1, hj2, setR_same, setR_same]
+        -- `⟨12 + 8, _⟩` is register 20, which is zero before the size is added.
+        have hτ : τ6 8 = 0 := by
+          dsimp [τ6, σ6, shiftReg, liftReg]
+          exact h6_20
+        rw [hτ, Nat.zero_add]
+      · have hj1 : (⟨j.val - 12, hjlt⟩ : Fin 38) ≠ 8 := by
+          intro e
+          apply h20
+          have hsub : j.val - 12 = 8 := congrArg Fin.val e
+          exact (Nat.sub_eq_iff_eq_add hj).mp hsub
         have hj2 : j ≠ 20 := fun e => h20 (congrArg Fin.val e)
-        rw [setR_other _ _ hj1, setR_other _ _ hj2]; dsimp [τ6, shiftReg]
-        exact congrArg σ6 (Fin.ext (by omega))
+        rw [setR_other _ _ hj1, setR_other _ _ hj2]
+        dsimp [τ6, shiftReg]
+        refine congrArg σ6 (Fin.ext ?_)
+        exact Nat.add_sub_of_le hj
     · next hj =>
       have hj2 : j ≠ 20 := fun e => hj (by rw [e]; decide)
       rw [setR_other _ _ hj2]
@@ -3248,53 +3788,281 @@ private theorem emitCFSwHdr_spec (n : Nat) (ρ : Regs 61)
 def emitCfSweepWitnessFamily : Stmt 61 :=
   .seq setupCFSwRegs (.seq emitCFSwHdr (emitCfSweepWitnessAt 0 1 2 3 4 5 6 7 8 9))
 
+set_option maxHeartbeats 4000000 in
+/-- Polynomial upper bound on `cfSwTotal n`. -/
+private theorem cfSwTotal_le (n : Nat) : cfSwTotal n ≤ 5800 * (n + 1) ^ 3 := by
+  have hP1 : 1 ≤ n + 1 := Nat.succ_pos n
+  have hP2 : 1 ≤ (n + 1) ^ 2 := Nat.one_le_pow 2 (n + 1) hP1
+  have h3c : (n + 3) ^ 3 ≤ 27 * (n + 1) ^ 3 := by
+    have h3 : n + 3 ≤ 3 * (n + 1) := by omega
+    calc (n + 3) ^ 3 ≤ (3 * (n + 1)) ^ 3 := Nat.pow_le_pow_left h3 3
+      _ = 3 ^ 3 * (n + 1) ^ 3 := Nat.mul_pow 3 (n + 1) 3
+      _ = 27 * (n + 1) ^ 3 := rfl
+  have h13 : n + 1 ≤ (n + 1) ^ 3 := by
+    calc n + 1 = (n + 1) * 1 := (Nat.mul_one _).symm
+      _ ≤ (n + 1) * (n + 1) ^ 2 := Nat.mul_le_mul_left _ hP2
+      _ = (n + 1) ^ 3 := by rw [Nat.mul_comm]; rfl
+  have hTeu : (2 * n + 4) * euSize (n + 2) ≤ 1260 * (n + 1) ^ 3 := by
+    have heu := euSize_le (n + 2)
+    have h1 : euSize (n + 2) ≤ 315 * (n + 1) ^ 2 := by
+      have hsq : (n + 2 + 1) ^ 2 ≤ 9 * (n + 1) ^ 2 := by
+        have hn3 : n + 3 ≤ 3 * (n + 1) := by omega
+        calc (n + 3) ^ 2 ≤ (3 * (n + 1)) ^ 2 := Nat.pow_le_pow_left hn3 2
+          _ = 9 * (n + 1) ^ 2 := by rw [Nat.mul_pow]
+      have heu' : euSize (n + 2) ≤ 35 * (9 * (n + 1) ^ 2) :=
+        Nat.le_trans heu (Nat.mul_le_mul_left 35 hsq)
+      have heq : 35 * (9 * (n + 1) ^ 2) = 315 * (n + 1) ^ 2 := by rw [← Nat.mul_assoc]
+      exact Nat.le_trans heu' (Nat.le_of_eq heq)
+    calc (2 * n + 4) * euSize (n + 2)
+      _ ≤ (4 * (n + 1)) * (315 * (n + 1) ^ 2) := Nat.mul_le_mul (by omega) h1
+      _ = 1260 * ((n + 1) ^ 2 * (n + 1)) := by
+        simp only [Nat.mul_assoc]
+        rw [Nat.mul_comm (n + 1) (315 * (n + 1) ^ 2), Nat.mul_assoc]
+        rw [← Nat.mul_assoc 4 315, Nat.mul_assoc]
+      _ = 1260 * (n + 1) ^ 3 := by rw [← Nat.pow_succ]
+  have hsh := shorHalfSize_le (n + 2)
+  have hsh3 : shorHalfSize (n + 2) ≤ 165 * (27 * (n + 1) ^ 3) :=
+    Nat.le_trans hsh (Nat.mul_le_mul_left 165 h3c)
+  have hsh' : shorHalfSize (n + 2) ≤ 4455 * (n + 1) ^ 3 := by
+    have hmul : 165 * (27 * (n + 1) ^ 3) = 4455 * (n + 1) ^ 3 := by rw [← Nat.mul_assoc]
+    exact Nat.le_trans hsh3 (Nat.le_of_eq hmul)
+  have hcf : cfSize (n + 2) (2 * n + 4) = 4 * (n + 3) + 1 + (2 * n + 4) * euSize (n + 2) := rfl
+  unfold cfSwTotal cfSwAnc cfSweepSize cfStepSize csOffSH
+  omega
+
+set_option maxHeartbeats 20000000 in
+/-- Cost bound for the `cfSweepWitnessFamily` emitter. -/
+private theorem cfSweepWitness_cost_le (n : Nat) :
+    400 * n + 450 +
+      (((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+        ((2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 768 * cfSwTotal n + 140) +
+          2500 * cfSwTotal n + 1300)) ≤
+      1000000000000 * (n + 1) ^ 7 := by
+  have hP1 : 1 ≤ n + 1 := Nat.succ_pos n
+  have hP0 : 0 < n + 1 := Nat.succ_pos n
+  have hP3 : 1 ≤ (n + 1) ^ 3 := Nat.one_le_pow 3 (n + 1) hP1
+  have hP4 : (n + 1) ^ 3 ≤ (n + 1) ^ 4 := Nat.pow_le_pow_right hP0 (by decide : 3 ≤ 4)
+  have hP6 : (n + 1) ^ 3 ≤ (n + 1) ^ 6 := Nat.pow_le_pow_right hP0 (by decide : 3 ≤ 6)
+  have hP67 : (n + 1) ^ 6 ≤ (n + 1) ^ 7 := Nat.pow_le_pow_right hP0 (by decide : 6 ≤ 7)
+  have hm_le := cfSwTotal_le n
+  have hstep_b : cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 10 ≤ 80000000000 * (n + 1) ^ 6 := by
+    unfold cfStepCost
+    have hinner2 : (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) +
+        64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320 ≤
+        5000000000 * (n + 1) ^ 5 := by
+      have hlin : ∀ c1 c2 : Nat, c1 * cfSwTotal n + c2 ≤ (c1 * 5800 + c2) * (n + 1) ^ 3 :=
+        fun c1 c2 => by
+          calc c1 * cfSwTotal n + c2
+            _ ≤ c1 * (5800 * (n + 1) ^ 3) + c2 * (n + 1) ^ 3 :=
+                Nat.add_le_add (Nat.mul_le_mul_left c1 hm_le) (Nat.le_mul_of_pos_right c2 hP3)
+            _ = (c1 * 5800 + c2) * (n + 1) ^ 3 := by rw [Nat.add_mul, Nat.mul_assoc]
+      have hL1 : (n + 3) * (48768 * cfSwTotal n + 8412) + (64400 * cfSwTotal n + 32600) ≤
+          (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) * (n + 1) ^ 4 := by
+        have a1 : (n + 3) * (48768 * cfSwTotal n + 8412) ≤
+            (3 * (48768 * 5800 + 8412)) * (n + 1) ^ 4 := by
+          calc (n + 3) * (48768 * cfSwTotal n + 8412)
+            _ ≤ (3 * (n + 1)) * ((48768 * 5800 + 8412) * (n + 1) ^ 3) :=
+                Nat.mul_le_mul (by omega) (hlin 48768 8412)
+            _ = (3 * (48768 * 5800 + 8412)) * ((n + 1) ^ 3 * (n + 1)) := by
+              simp only [Nat.mul_assoc]
+              rw [Nat.mul_comm (n + 1) ((48768 * 5800 + 8412) * (n + 1) ^ 3), Nat.mul_assoc]
+            _ = (3 * (48768 * 5800 + 8412)) * (n + 1) ^ 4 := by rw [← Nat.pow_succ]
+        have a2 := Nat.le_trans (hlin 64400 32600) (Nat.mul_le_mul_left _ hP4)
+        calc (n + 3) * (48768 * cfSwTotal n + 8412) + (64400 * cfSwTotal n + 32600)
+          _ ≤ (3 * (48768 * 5800 + 8412)) * (n + 1) ^ 4 + (64400 * 5800 + 32600) * (n + 1) ^ 4 :=
+              Nat.add_le_add a1 a2
+          _ = _ := (Nat.add_mul _ _ _).symm
+      have hP5 : (n + 1) ^ 3 ≤ (n + 1) ^ 5 :=
+        Nat.le_trans hP4 (Nat.pow_le_pow_right hP0 (by decide : 4 ≤ 5))
+      have a1 : (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) ≤
+          (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600))) * (n + 1) ^ 5 := by
+        calc (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600)
+          _ = (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + (64400 * cfSwTotal n + 32600)) := by
+              rw [Nat.add_assoc]
+          _ ≤ (3 * (n + 1)) * ((3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) * (n + 1) ^ 4) :=
+              Nat.mul_le_mul (by omega) hL1
+          _ = (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600))) * ((n + 1) ^ 4 * (n + 1)) := by
+            simp only [Nat.mul_assoc]
+            rw [Nat.mul_comm (n + 1) ((3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) * (n + 1) ^ 4),
+                Nat.mul_assoc]
+          _ = _ := by rw [← Nat.pow_succ]
+      have a2 := Nat.le_trans (hlin 56000 36320) (Nat.mul_le_mul_left _ hP5)
+      calc (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) +
+            56000 * cfSwTotal n + 36320
+        _ = (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) +
+            (56000 * cfSwTotal n + 36320) := by rw [Nat.add_assoc]
+        _ ≤ (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600))) * (n + 1) ^ 5 +
+            (56000 * 5800 + 36320) * (n + 1) ^ 5 := Nat.add_le_add a1 a2
+        _ = (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) + (56000 * 5800 + 36320)) *
+            (n + 1) ^ 5 := (Nat.add_mul _ _ _).symm
+        _ ≤ 5000000000 * (n + 1) ^ 5 := Nat.mul_le_mul_right _ (by decide)
+    have hb1 : (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) +
+        64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320) ≤
+        20000000000 * (n + 1) ^ 6 := by
+      calc (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) +
+            64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320)
+        _ ≤ (4 * (n + 1)) * (5000000000 * (n + 1) ^ 5) := Nat.mul_le_mul (by omega) hinner2
+        _ = 20000000000 * ((n + 1) ^ 5 * (n + 1)) := by
+          simp only [Nat.mul_assoc]
+          rw [Nat.mul_comm (n + 1) (5000000000 * (n + 1) ^ 5), Nat.mul_assoc]
+          rw [← Nat.mul_assoc 4 5000000000, Nat.mul_assoc]
+        _ = 20000000000 * (n + 1) ^ 6 := by rw [← Nat.pow_succ]
+    have hb2 :
+        (n + 3) * ((n + 3) * ((n + 3) * (172032 * cfSwTotal n + 29488) + 201264 * cfSwTotal n + 104750) +
+          164320 * cfSwTotal n + 91742) + 58000 * cfSwTotal n + 34000 ≤
+        50000000000 * (n + 1) ^ 6 :=
+      poly6_bound (n + 3) (cfSwTotal n) 172032 29488 201264 104750 164320 91742 58000 34000
+        50000000000 3 5800 (n + 1) (by omega) hm_le hP1 (by decide)
+    -- cfStepCost + 10 = hb1-term + hb2-term + 10, and 10 ≤ 10 * P^6
+    have h10 : 10 ≤ 10 * (n + 1) ^ 6 := Nat.le_mul_of_pos_right 10 (Nat.pow_pos hP0)
+    have hsum1 := Nat.add_le_add hb1 hb2
+    have hsum := Nat.add_le_add hsum1 h10
+    have hfit : 20000000000 * (n + 1) ^ 6 + 50000000000 * (n + 1) ^ 6 + 10 * (n + 1) ^ 6 ≤
+        80000000000 * (n + 1) ^ 6 := by
+      rw [← Nat.add_mul, ← Nat.add_mul]
+      exact Nat.mul_le_mul_right _ (by decide)
+    -- unfold already happened; match the sum
+    have hre :
+        (2 * n + 4) * ((n + 2 + 1) * ((n + 2 + 1) * (48768 * cfSwTotal n + 8412) +
+            64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320) +
+          ((n + 2 + 1) * ((n + 2 + 1) * ((n + 2 + 1) * (172032 * cfSwTotal n + 29488) +
+            201264 * cfSwTotal n + 104750) + 164320 * cfSwTotal n + 91742) +
+            58000 * cfSwTotal n + 34000) + 10 =
+        (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) +
+            64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320) +
+          ((n + 3) * ((n + 3) * ((n + 3) * (172032 * cfSwTotal n + 29488) + 201264 * cfSwTotal n + 104750) +
+            164320 * cfSwTotal n + 91742) + 58000 * cfSwTotal n + 34000) + 10 := by
+      simp only [show n + 2 + 1 = n + 3 from rfl]
+    rw [show n + 2 + 1 = n + 3 from rfl]
+    have hassoc :
+        (2 * n + 4) *
+              ((n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) +
+                56000 * cfSwTotal n + 36320) +
+            (n + 3) *
+              ((n + 3) * ((n + 3) * (172032 * cfSwTotal n + 29488) + 201264 * cfSwTotal n + 104750) +
+                164320 * cfSwTotal n + 91742) +
+          58000 * cfSwTotal n + 34000 + 10 =
+        (2 * n + 4) *
+              ((n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) +
+                56000 * cfSwTotal n + 36320) +
+            ((n + 3) *
+              ((n + 3) * ((n + 3) * (172032 * cfSwTotal n + 29488) + 201264 * cfSwTotal n + 104750) +
+                164320 * cfSwTotal n + 91742) +
+              58000 * cfSwTotal n + 34000) + 10 := by
+      simp only [Nat.add_assoc]
+    rw [hassoc]
+    exact Nat.le_trans hsum hfit
+  have hmain : (2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 768 * cfSwTotal n + 140) ≤
+      720000000000 * (n + 1) ^ 7 := by
+    have hinner : 2 * cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 768 * cfSwTotal n + 140 ≤
+        180000000000 * (n + 1) ^ 6 := by
+      have h2 : 2 * cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) ≤
+          2 * (80000000000 * (n + 1) ^ 6) :=
+        Nat.mul_le_mul_left 2 (Nat.le_trans (Nat.le_add_right _ 10) hstep_b)
+      have h2' : 2 * (80000000000 * (n + 1) ^ 6) = 160000000000 * (n + 1) ^ 6 := by
+        rw [← Nat.mul_assoc]
+      have h768 : 768 * cfSwTotal n ≤ 768 * (5800 * (n + 1) ^ 3) := Nat.mul_le_mul_left 768 hm_le
+      have h768' : 768 * (5800 * (n + 1) ^ 3) = 4454400 * (n + 1) ^ 3 := by rw [← Nat.mul_assoc]
+      have h768'' : 4454400 * (n + 1) ^ 3 ≤ 4454400 * (n + 1) ^ 6 := Nat.mul_le_mul_left _ hP6
+      have h140 : 140 ≤ 140 * (n + 1) ^ 6 := Nat.le_mul_of_pos_right 140 (Nat.pow_pos hP0)
+      have := Nat.add_le_add (Nat.add_le_add (Nat.le_trans h2 (Nat.le_of_eq h2'))
+        (Nat.le_trans h768 (Nat.le_trans (Nat.le_of_eq h768') h768''))) h140
+      have hfit : 160000000000 * (n + 1) ^ 6 + 4454400 * (n + 1) ^ 6 + 140 * (n + 1) ^ 6 ≤
+          180000000000 * (n + 1) ^ 6 := by
+        rw [← Nat.add_mul, ← Nat.add_mul]
+        exact Nat.mul_le_mul_right _ (by decide)
+      exact Nat.le_trans this hfit
+    calc (2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 768 * cfSwTotal n + 140)
+      _ ≤ (4 * (n + 1)) * (180000000000 * (n + 1) ^ 6) := Nat.mul_le_mul (by omega) hinner
+      _ = 720000000000 * ((n + 1) ^ 6 * (n + 1)) := by
+        simp only [Nat.mul_assoc]
+        rw [Nat.mul_comm (n + 1) (180000000000 * (n + 1) ^ 6), Nat.mul_assoc]
+        rw [← Nat.mul_assoc 4 180000000000, Nat.mul_assoc]
+      _ = 720000000000 * (n + 1) ^ 7 := by rw [← Nat.pow_succ]
+      _ ≤ 720000000000 * (n + 1) ^ 7 := Nat.le_refl _
+  have hhdr : 400 * n + 450 + ((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+      2500 * cfSwTotal n + 1300 ≤ 100000000000 * (n + 1) ^ 7 := by
+    have h1 := poly6_bound (n + 3) (cfSwTotal n) 0 0 0 0 1500 1300 4900 3750
+      100000000000 3 5800 (n + 1) (by omega) hm_le hP1 (by decide)
+    have hn_m : n ≤ cfSwTotal n := by unfold cfSwTotal cfSwAnc; omega
+    have h2 : 100000000000 * (n + 1) ^ 6 ≤ 100000000000 * (n + 1) ^ 7 :=
+      Nat.mul_le_mul_left _ hP67
+    simp only [Nat.zero_mul, Nat.mul_zero, Nat.zero_add, Nat.add_zero] at h1
+    have hmono :
+        400 * n + 450 + ((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+          2500 * cfSwTotal n + 1300 ≤
+        (n + 3) * (1500 * cfSwTotal n + 1300) + 4900 * cfSwTotal n + 3750 := by
+      have hn400 : 400 * n ≤ 400 * cfSwTotal n := Nat.mul_le_mul_left 400 hn_m
+      have hconst : 400 * cfSwTotal n + 450 + 2000 + 1300 ≤ 400 * cfSwTotal n + 3750 := by omega
+      have hm : 400 * cfSwTotal n + 2000 * cfSwTotal n + 2500 * cfSwTotal n ≤ 4900 * cfSwTotal n := by
+        rw [← Nat.add_mul, ← Nat.add_mul]
+        exact Nat.mul_le_mul_right _ (by decide)
+      -- group linear terms
+      have hL :
+          400 * n + 450 + ((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+            2500 * cfSwTotal n + 1300 ≤
+          400 * cfSwTotal n + 450 + ((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+            2500 * cfSwTotal n + 1300 :=
+        Nat.add_le_add_right
+          (Nat.add_le_add_right
+            (Nat.add_le_add_right (Nat.add_le_add_right hn400 450) _) _) _
+      have hR :
+          400 * cfSwTotal n + 450 + ((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+            2500 * cfSwTotal n + 1300 ≤
+          (n + 3) * (1500 * cfSwTotal n + 1300) + 4900 * cfSwTotal n + 3750 := by
+        let Q := (n + 3) * (1500 * cfSwTotal n + 1300)
+        let m := cfSwTotal n
+        have hEq :
+            400 * m + 450 + (Q + 2000 * m + 2000) + 2500 * m + 1300 =
+              Q + (400 * m + 2000 * m + 2500 * m) + 3750 := by
+          calc 400 * m + 450 + (Q + 2000 * m + 2000) + 2500 * m + 1300
+              = Q + (450 + (1300 + (2000 + (m * 400 + (m * 2000 + m * 2500))))) := by ac_rfl
+            _ = Q + (450 + (1300 + (2000 + (400 * m + (2000 * m + 2500 * m))))) := by
+                simp only [Nat.mul_comm]
+            _ = Q + ((450 + 1300 + 2000) + (400 * m + 2000 * m + 2500 * m)) := by
+                simp only [Nat.add_assoc]
+            _ = Q + (3750 + (400 * m + 2000 * m + 2500 * m)) := by
+                rw [show 450 + 1300 + 2000 = 3750 from by decide]
+            _ = Q + (400 * m + 2000 * m + 2500 * m) + 3750 := by
+                simp only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+        change 400 * m + 450 + (Q + 2000 * m + 2000) + 2500 * m + 1300 ≤ Q + 4900 * m + 3750
+        rw [hEq]
+        exact Nat.add_le_add (Nat.add_le_add_left hm Q) (Nat.le_refl 3750)
+      exact Nat.le_trans hL hR
+    exact Nat.le_trans hmono (Nat.le_trans h1 h2)
+  have hsum := Nat.add_le_add hhdr (Nat.add_le_add hmain (Nat.le_refl (0)))
+  -- assemble
+  have hfit : 100000000000 * (n + 1) ^ 7 + 720000000000 * (n + 1) ^ 7 ≤
+      1000000000000 * (n + 1) ^ 7 := by
+    rw [← Nat.add_mul]
+    exact Nat.mul_le_mul_right _ (by decide)
+  have hre :
+      400 * n + 450 +
+        (((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+          ((2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 768 * cfSwTotal n + 140) +
+            2500 * cfSwTotal n + 1300)) =
+      (400 * n + 450 + ((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
+        2500 * cfSwTotal n + 1300) +
+      ((2 * n + 4) * (2 * cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 768 * cfSwTotal n + 140)) := by
+    generalize hC : cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) = C
+    generalize hM : cfSwTotal n = M
+    omega
+  rw [hre]
+  have := Nat.add_le_add hhdr hmain
+  exact Nat.le_trans this hfit
+
+set_option maxHeartbeats 4000000 in
 /-- **PROVED (zero `sorry`).** The clean-ancilla Bennett Shor continued-fraction sweep factoring
     witness circuit family `cfSweepWitnessFamily` (`Stage4.SweepAG.cfSweepWitnessG`) is
     polynomial-time uniform (`PUniformQuantum cfSweepWitnessFamily`) in `O(n ^ 7)`
-    register-machine steps (`≤ 500000000000 * (n + 1) ^ 7`). -/
+    register-machine steps (`≤ 1000000000000 * (n + 1) ^ 7`). -/
 theorem cfSweepWitnessFamily_pUniform : PUniformQuantum cfSweepWitnessFamily := by
   unfold PUniformQuantum
   refine polyTime_of_rm emitCfSweepWitnessFamily
     (fun n => encodeQuantumCircuit (cfSweepWitnessFamily n))
-    (fun n => 500000000000 * (n + 1) ^ 7)
-    (⟨500000000000, 7, fun _ => Nat.le_refl _⟩)
+    (fun n => 1000000000000 * (n + 1) ^ 7)
+    (⟨1000000000000, 7, fun _ => Nat.le_refl _⟩)
     (fun n => by
-      have hP1 : 1 ≤ n + 1 := Nat.succ_pos n
-      have hP2 : 1 ≤ (n + 1) ^ 2 := Nat.one_le_pow 2 (n + 1) hP1
-      have hP3 : 1 ≤ (n + 1) ^ 3 := Nat.one_le_pow 3 (n + 1) hP1
-      have hP4 : (n + 1) ^ 3 ≤ (n + 1) ^ 4 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP1
-      have hP6 : (n + 1) ^ 3 ≤ (n + 1) ^ 6 := by
-        have h5 : (n + 1) ^ 4 ≤ (n + 1) ^ 5 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP1
-        have h6 : (n + 1) ^ 5 ≤ (n + 1) ^ 6 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP1
-        exact Nat.le_trans hP4 (Nat.le_trans h5 h6)
-      have hP67 : (n + 1) ^ 6 ≤ (n + 1) ^ 7 := by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP1
-      have h32 : (n + 3) ^ 2 ≤ 9 * (n + 1) ^ 2 := by
-        have h3 : n + 3 ≤ 3 * (n + 1) := by omega
-        calc (n + 3) ^ 2 ≤ (3 * (n + 1)) ^ 2 := Nat.pow_le_pow_left h3 2
-          _ = 3 ^ 2 * (n + 1) ^ 2 := Nat.mul_pow 3 (n + 1) 2
-          _ = 9 * (n + 1) ^ 2 := rfl
-      have h3c : (n + 3) ^ 3 ≤ 27 * (n + 1) ^ 3 := by
-        have h3 : n + 3 ≤ 3 * (n + 1) := by omega
-        calc (n + 3) ^ 3 ≤ (3 * (n + 1)) ^ 3 := Nat.pow_le_pow_left h3 3
-          _ = 3 ^ 3 * (n + 1) ^ 3 := Nat.mul_pow 3 (n + 1) 3
-          _ = 27 * (n + 1) ^ 3 := rfl
-      have h13 : n + 1 ≤ (n + 1) ^ 3 := by
-        calc n + 1 = (n + 1) * 1 := (Nat.mul_one _).symm
-          _ ≤ (n + 1) * (n + 1) ^ 2 := Nat.mul_le_mul_left _ hP2
-          _ = (n + 1) ^ 3 := by rw [Nat.mul_comm]; rfl
-      have hTeu : (2 * n + 4) * euSize (n + 2) ≤ 1260 * (n + 1) ^ 3 := by
-        have heu := euSize_le (n + 2)
-        have h1 : euSize (n + 2) ≤ 315 * (n + 1) ^ 2 := by omega
-        calc (2 * n + 4) * euSize (n + 2)
-          _ ≤ (4 * (n + 1)) * (315 * (n + 1) ^ 2) := Nat.mul_le_mul (by omega) h1
-          _ = 1260 * ((n + 1) ^ 2 * (n + 1)) := by
-            simp only [Nat.mul_assoc]; rw [Nat.mul_comm (n + 1) (315 * (n + 1) ^ 2), Nat.mul_assoc]
-            rw [← Nat.mul_assoc 4 315, Nat.mul_assoc]
-          _ = 1260 * (n + 1) ^ 3 := by rw [← Nat.pow_succ]
-      have hm_le : cfSwTotal n ≤ 5800 * (n + 1) ^ 3 := by
-        have hsh := shorHalfSize_le (n + 2)
-        have hcf : cfSize (n + 2) (2 * n + 4) = 4 * (n + 3) + 1 + (2 * n + 4) * euSize (n + 2) := rfl
-        unfold cfSwTotal cfSwAnc cfSweepSize cfStepSize csOffSH; omega
       obtain ⟨ρ1, h1_0, h1_1, h1_2, h1_3, h1_4, h1_5, h1_6, h1_7, h1_8, h1_9, h1_z10, s1⟩ := setupCFSwRegs_spec n
       have s2 := emitCFSwHdr_spec n ρ1 h1_0 h1_5 h1_6 h1_7 h1_8 h1_z10
       obtain ⟨ρ2, hρ2⟩ : ∃ x, x = setR ρ1 0 0 := ⟨_, rfl⟩; rw [← hρ2] at s2
@@ -3315,6 +4083,7 @@ theorem cfSweepWitnessFamily_pUniform : PUniformQuantum cfSweepWitnessFamily := 
         (by decide) (by decide) (by decide) (by decide) (by decide)
         ρ2 0 h2_z11
         (by rw [h2_7, h2_6]) (by rw [h2_6]; omega)
+        (by rw [h2_8]; omega)
         (by rw [h2_0, h2_6]; unfold cfSwTotal cfSwAnc; omega)
         (by rw [h2_1, h2_6]; unfold cfSwTotal cfSwAnc; omega)
         (by rw [h2_2, h2_6]; unfold cfSwTotal cfSwAnc; omega)
@@ -3340,97 +4109,7 @@ theorem cfSweepWitnessFamily_pUniform : PUniformQuantum cfSweepWitnessFamily := 
           encodeQuantumCircuit (cfSweepWitnessFamily n) := by
         unfold encodeQuantumCircuit cfSweepWitnessFamily cfSwTotal cfSwOut; rfl
       rw [hout] at hseq
-      refine ⟨ρ2, 0, runs_mono ?_ hseq⟩
-      clear s1 s2 s3 hseq hout h1_z10 h2_z11 hρ2
-      -- Bound cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 10 ≤ 50000000000 * (n + 1) ^ 6
-      have hstep_b : cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 10 ≤ 50000000000 * (n + 1) ^ 6 := by
-        unfold cfStepCost
-        have hb1 : (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) +
-            64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320) ≤
-            20000000000 * (n + 1) ^ 6 := by
-          have hinner := poly6_bound (n + 3) (cfSwTotal n) 0 0 48768 8412 64400 32600 56000 36320
-            5000000000 3 5800 (n + 1) (by omega) hm_le hP1 (by decide)
-          have hinner2 : (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) +
-              64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320 ≤
-              (4 * (n + 1)) * 0 + 5000000000 * (n + 1) ^ 5 := by
-            -- use degree-5 bound directly
-            have hlin : ∀ c1 c2 : Nat, c1 * cfSwTotal n + c2 ≤ (c1 * 5800 + c2) * (n + 1) ^ 3 :=
-              fun c1 c2 => by
-                calc c1 * cfSwTotal n + c2
-                  _ ≤ c1 * (5800 * (n + 1) ^ 3) + c2 * (n + 1) ^ 3 :=
-                      Nat.add_le_add (Nat.mul_le_mul_left c1 hm_le) (Nat.le_mul_of_pos_right c2 hP3)
-                  _ = (c1 * 5800 + c2) * (n + 1) ^ 3 := by rw [Nat.add_mul, Nat.mul_assoc]
-            have hL1 : (n + 3) * (48768 * cfSwTotal n + 8412) + (64400 * cfSwTotal n + 32600) ≤
-                (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) * (n + 1) ^ 4 := by
-              have a1 : (n + 3) * (48768 * cfSwTotal n + 8412) ≤
-                  (3 * (48768 * 5800 + 8412)) * (n + 1) ^ 4 := by
-                calc (n + 3) * (48768 * cfSwTotal n + 8412)
-                  _ ≤ (3 * (n + 1)) * ((48768 * 5800 + 8412) * (n + 1) ^ 3) :=
-                      Nat.mul_le_mul (by omega) (hlin 48768 8412)
-                  _ = (3 * (48768 * 5800 + 8412)) * ((n + 1) ^ 3 * (n + 1)) := by
-                    simp only [Nat.mul_assoc]
-                    rw [Nat.mul_comm (n + 1) ((48768 * 5800 + 8412) * (n + 1) ^ 3), Nat.mul_assoc]
-                  _ = (3 * (48768 * 5800 + 8412)) * (n + 1) ^ 4 := by rw [← Nat.pow_succ]
-              have a2 := Nat.le_trans (hlin 64400 32600) (Nat.mul_le_mul_left _ hP4)
-              calc (n + 3) * (48768 * cfSwTotal n + 8412) + (64400 * cfSwTotal n + 32600)
-                _ ≤ (3 * (48768 * 5800 + 8412)) * (n + 1) ^ 4 + (64400 * 5800 + 32600) * (n + 1) ^ 4 :=
-                    Nat.add_le_add a1 a2
-                _ = _ := (Nat.add_mul _ _ _).symm
-            have hP5 : (n + 1) ^ 3 ≤ (n + 1) ^ 5 :=
-              Nat.le_trans hP4 (by rw [Nat.pow_succ]; exact Nat.le_mul_of_pos_right _ hP1)
-            have a1 : (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) ≤
-                (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600))) * (n + 1) ^ 5 := by
-              calc (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600)
-                _ = (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + (64400 * cfSwTotal n + 32600)) := by
-                    rw [Nat.add_assoc]
-                _ ≤ (3 * (n + 1)) * ((3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) * (n + 1) ^ 4) :=
-                    Nat.mul_le_mul (by omega) hL1
-                _ = (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600))) * ((n + 1) ^ 4 * (n + 1)) := by
-                  simp only [Nat.mul_assoc]
-                  rw [Nat.mul_comm (n + 1) ((3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) * (n + 1) ^ 4),
-                      Nat.mul_assoc]
-                _ = _ := by rw [← Nat.pow_succ]
-            have a2 := Nat.le_trans (hlin 56000 36320) (Nat.mul_le_mul_left _ hP5)
-            calc (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) +
-                  56000 * cfSwTotal n + 36320
-              _ = (n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) + 64400 * cfSwTotal n + 32600) +
-                  (56000 * cfSwTotal n + 36320) := by rw [Nat.add_assoc]
-              _ ≤ (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600))) * (n + 1) ^ 5 +
-                  (56000 * 5800 + 36320) * (n + 1) ^ 5 := Nat.add_le_add a1 a2
-              _ = (3 * (3 * (48768 * 5800 + 8412) + (64400 * 5800 + 32600)) + (56000 * 5800 + 36320)) *
-                  (n + 1) ^ 5 := (Nat.add_mul _ _ _).symm
-              _ ≤ 5000000000 * (n + 1) ^ 5 := Nat.mul_le_mul_right _ (by decide)
-              _ = (4 * (n + 1)) * 0 + 5000000000 * (n + 1) ^ 5 := by simp
-          simp only [Nat.mul_zero, Nat.zero_add] at hinner2
-          calc (2 * n + 4) * ((n + 3) * ((n + 3) * (48768 * cfSwTotal n + 8412) +
-                64400 * cfSwTotal n + 32600) + 56000 * cfSwTotal n + 36320)
-            _ ≤ (4 * (n + 1)) * (5000000000 * (n + 1) ^ 5) := Nat.mul_le_mul (by omega) hinner2
-            _ = 20000000000 * ((n + 1) ^ 5 * (n + 1)) := by
-              simp only [Nat.mul_assoc]
-              rw [Nat.mul_comm (n + 1) (5000000000 * (n + 1) ^ 5), Nat.mul_assoc]
-              rw [← Nat.mul_assoc 4 5000000000, Nat.mul_assoc]
-            _ = 20000000000 * (n + 1) ^ 6 := by rw [← Nat.pow_succ]
-        have hb2 := poly6_bound (n + 3) (cfSwTotal n) 172032 29488 201264 104750 164320 91742 58000 34010
-          30000000000 3 5800 (n + 1) (by omega) hm_le hP1 (by decide)
-        omega
-      have hmain : 2 * (2 * n + 4) * (cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 10) ≤
-          400000000000 * (n + 1) ^ 7 := by
-        calc 2 * (2 * n + 4) * (cfStepCost (n + 2) (2 * n + 4) (cfSwTotal n) + 10)
-          _ ≤ (8 * (n + 1)) * (50000000000 * (n + 1) ^ 6) := Nat.mul_le_mul (by omega) hstep_b
-          _ = 400000000000 * ((n + 1) ^ 6 * (n + 1)) := by
-            simp only [Nat.mul_assoc]
-            rw [Nat.mul_comm (n + 1) (50000000000 * (n + 1) ^ 6), Nat.mul_assoc]
-            rw [← Nat.mul_assoc 8 50000000000, Nat.mul_assoc]
-          _ = 400000000000 * (n + 1) ^ 7 := by rw [← Nat.pow_succ]
-      have hhdr : 400 * n + 450 + ((n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000) +
-          2500 * cfSwTotal n + 1300 ≤ 100000000000 * (n + 1) ^ 7 := by
-        have h1 := poly6_bound (n + 3) (cfSwTotal n) 0 0 0 0 1500 1300 4900 3750
-          100000000000 3 5800 (n + 1) (by omega) hm_le hP1 (by decide)
-        have hn_m : n ≤ cfSwTotal n := by unfold cfSwTotal cfSwAnc; omega
-        have h2 : 100000000000 * (n + 1) ^ 6 ≤ 100000000000 * (n + 1) ^ 7 :=
-          Nat.mul_le_mul_left _ hP67
-        simp only [Nat.zero_mul, Nat.zero_add] at h1
-        omega
-      omega)
+      refine ⟨ρ2, 0, ?_⟩
+      exact runs_mono (cfSweepWitness_cost_le n) hseq)
 
 end PvsBQP.Stage4.RMEmitSweep
