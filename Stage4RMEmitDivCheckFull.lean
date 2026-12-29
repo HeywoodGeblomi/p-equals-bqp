@@ -152,6 +152,129 @@ theorem two_mul_30000 (n : Nat) : (2 * (n + 1)) * (30000 * (n + 1) ^ 2) = 60000 
   rw [Nat.pow_succ', Nat.mul_mul_mul_comm, ← Nat.mul_assoc, ← Nat.mul_assoc]
   simp [Nat.pow_succ, Nat.mul_assoc]
 
+private theorem p_le_quad {n p : Nat} (hp : p + divStepSize (n + 1) ≤ dcTotal n) :
+    p ≤ 70 * (n + 1) ^ 2 := by
+  have hstep : divStepSize (n + 1) = 5 * n + 11 := by unfold divStepSize; omega
+  have hM := dcTotal_le_quad n
+  omega
+
+private theorem revSel_inner1 (n p : Nat) (hp : p + divStepSize (n + 1) ≤ dcTotal n) :
+    96 * (p + 3 * (n + 2)) + 96 * (p + (n + 2)) + 96 * (p + 4 * (n + 2) + 1 + (n + 2)) + 50 ≤
+      30000 * (n + 1) ^ 2 := by
+  have hpl := p_le_quad hp
+  have hlin := hn_le_sq n
+  have hsq : n + 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  omega
+
+private theorem revSel_inner2 (n p : Nat) (hp : p + divStepSize (n + 1) ≤ dcTotal n) :
+    96 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
+      96 * (p + 4 * (n + 2) + 1 + (n + 2)) + 50 ≤
+      30000 * (n + 1) ^ 2 := by
+  have hpl := p_le_quad hp
+  have hlin := hn_le_sq n
+  have hsq : n + 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  omega
+
+private theorem revAdd_inner (n p : Nat) (hp : p + divStepSize (n + 1) ≤ dcTotal n) :
+    384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
+      672 * (p + 2 * (n + 2) + 1 + (n + 2)) + 384 * (p + 3 * (n + 2) + 1 + (n + 2)) + 300 ≤
+      150000 * (n + 1) ^ 2 := by
+  have hpl := p_le_quad hp
+  have hlin := hn_le_sq n
+  have hsq : n + 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  omega
+
+private theorem revBackup_budget (n kk : Nat) (hk : kk ≤ n + 1) :
+    1 +
+      (5 * (16 * n + 10) + 2 * 11 + 2 +
+        (16 * (5 * n + 11) + 4 +
+          (16 * (5 * n + 11) + 4 +
+            (6 * (5 * n + 11) + 2 +
+              (1 * (16 * n + 10) + 2 * 1 + 2 +
+                (1 * (16 * (kk + 1) + 4) + (1000 * (n + 1) ^ 2 + 1000 + (6 * (n - kk) + 2)))))))) ≤
+      2000 * (n + 1) ^ 2 + 2000 := by
+  have hlin := hn_le_sq n
+  have hsq : n + 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  have hnk : n - kk ≤ n := Nat.sub_le n kk
+  omega
+
+private theorem revSel_budget (n p : Nat) (hp : p + divStepSize (n + 1) ≤ dcTotal n)
+    (hmul :
+      (n + 2) * (96 * (p + 3 * (n + 2)) + 96 * (p + (n + 2)) + 96 * (p + 4 * (n + 2) + 1 + (n + 2)) + 50) +
+        (n + 2) * (96 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
+          96 * (p + 4 * (n + 2) + 1 + (n + 2)) + 50) ≤
+        120000 * (n + 1) ^ 3) :
+    1 * (16 * n + 10) + 2 * 2 + 2 +
+      (1 * (16 * n + 10) + 2 * 2 + 2 +
+        (1 * (16 * p + 10) + 1 +
+          (3 * (16 * n + 10) + 2 * 6 + 2 +
+            (1 * (16 * p + 10) + 1 +
+              (4 * (16 * n + 10) + 2 * 9 + 2 +
+                (1 * (16 * p + 10) + 1 +
+                  (1 * (16 * n + 10) + 2 * 2 + 2 +
+                    (1 * (16 * p + 10) + 1 +
+                      (5 * (16 * n + 10) + 2 * 11 + 2 +
+                        (1 * (16 * p + 10) + 1 +
+                          (5 * (16 * n + 10) + 2 * 11 + 2 +
+                            (2 * (96 * (p + 3 * (n + 2)) + 17) +
+                                      (n + 2) *
+                                        (96 * (p + 3 * (n + 2)) + 96 * (p + (n + 2)) +
+                                            96 * (p + 4 * (n + 2) + 1 + (n + 2)) +
+                                          50) +
+                                    2 +
+                                  (n + 2) *
+                                    (96 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) +
+                                        96 * (p + 4 * (n + 2) + 1 + (n + 2)) +
+                                      50) +
+                                2 +
+                              (48 * dcTotal n + 16))))))))))))) ≤
+      150000 * (n + 1) ^ 3 + 100000 * (n + 1) ^ 2 + 15000 := by
+  have hpl := p_le_quad hp
+  have hM := dcTotal_le_quad n
+  have hlin := hn_le_sq n
+  have hsq : n + 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  have hsq1 : 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.mul_pos (Nat.succ_pos n) (Nat.succ_pos n)
+  omega
+
+private theorem revAdd_budget (n p : Nat) (hp : p + divStepSize (n + 1) ≤ dcTotal n)
+    (hmul :
+      (n + 2) * (384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
+        672 * (p + 2 * (n + 2) + 1 + (n + 2)) + 384 * (p + 3 * (n + 2) + 1 + (n + 2)) + 300) ≤
+        300000 * (n + 1) ^ 3) :
+    1 * (16 * n + 10) + 2 * 2 + 2 +
+      (1 * (16 * p + 10) + 1 +
+        (1 * (16 * n + 10) + 2 * 2 + 2 +
+          (1 * (16 * p + 10) + 1 +
+            (2 * (16 * n + 10) + 2 * 4 + 2 +
+              (1 * (16 * p + 10) + 1 +
+                (3 * (16 * n + 10) + 2 * 6 + 2 +
+                  (1 * (16 * p + 10) + 1 +
+                    (3 * (16 * n + 10) + 2 * 7 + 2 +
+                      (1 * (16 * p + 10) + 1 +
+                        (4 * (16 * n + 10) + 2 * 9 + 2 +
+                          ((n + 2) *
+                                (384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
+                                      672 * (p + 2 * (n + 2) + 1 + (n + 2)) +
+                                    384 * (p + 3 * (n + 2) + 1 + (n + 2)) +
+                                  300) +
+                              2 +
+                            (48 * dcTotal n + 16)))))))))))) ≤
+      350000 * (n + 1) ^ 3 + 100000 * (n + 1) ^ 2 + 20000 := by
+  have hpl := p_le_quad hp
+  have hM := dcTotal_le_quad n
+  have hlin := hn_le_sq n
+  have hsq : n + 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.le_mul_of_pos_right _ (Nat.succ_pos n)
+  have hsq1 : 1 ≤ (n + 1) ^ 2 := by
+    rw [Nat.pow_two]; exact Nat.mul_pos (Nat.succ_pos n) (Nat.succ_pos n)
+  omega
+
 /-! ### 1.1 Reverse step sub-blocks -/
 
 /-- Arithmetic helper: the reverse-loop pointer `p` never exceeds `dcTotal n`. -/
@@ -280,7 +403,6 @@ def emitRevSel : Stmt 16 :=
   (.seq (addLin 0 11 12 5 11)
   (.seq (emitSelGRev 5 6 7 8 9 10 11 13 14 15 16) zeroWork5to12))))))))))))
 
-set_option maxHeartbeats 1000000 in
 theorem emitRevSel_spec (n m Rb p kk : Nat) (ρ : Regs 16) (hc : RevLoopRegs n m Rb p kk ρ)
     (hp : p + divStepSize (n + 1) ≤ dcTotal n) :
     ∃ ρ', RevLoopRegs n m Rb p kk ρ' ∧
@@ -455,13 +577,13 @@ theorem emitRevSel_spec (n m Rb p kk : Nat) (ρ : Regs 16) (hc : RevLoopRegs n m
       (n + 2) * (96 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) + 96 * (p + 4 * (n + 2) + 1 + (n + 2)) + 50)
       ≤ 120000 * (n + 1) ^ 3 := by
     have h2 : n + 2 ≤ 2 * (n + 1) := by omega
-    have b1 : 96 * (p + 3 * (n + 2)) + 96 * (p + (n + 2)) + 96 * (p + 4 * (n + 2) + 1 + (n + 2)) + 50 ≤ 30000 * (n + 1) ^ 2 := by omega
-    have b2 : 96 * (p + 3 * (n + 2)) + 96 * (p + 3 * (n + 2) + 1 + (n + 2)) + 96 * (p + 4 * (n + 2) + 1 + (n + 2)) + 50 ≤ 30000 * (n + 1) ^ 2 := by omega
+    have b1 := revSel_inner1 n p hp
+    have b2 := revSel_inner2 n p hp
     have m1 := Nat.mul_le_mul h2 b1
     have m2 := Nat.mul_le_mul h2 b2
     have e1 := two_mul_30000 n
     exact twoMulBound n _ _ _ _ m1 m2 e1 e1
-  omega
+  exact revSel_budget n p hp hmul
 
 
 
@@ -480,7 +602,6 @@ def emitRevAdd : Stmt 16 :=
   (.seq (addLin 0 10 12 4 9)
   (.seq (emitAddGRev 5 6 7 8 9 10 13 14 15 16) zeroWork5to12)))))))))))
 
-set_option maxHeartbeats 1000000 in
 theorem emitRevAdd_spec (n m Rb p kk : Nat) (ρ : Regs 16) (hc : RevLoopRegs n m Rb p kk ρ)
     (hp : p + divStepSize (n + 1) ≤ dcTotal n) :
     ∃ ρ', RevLoopRegs n m Rb p kk ρ' ∧
@@ -634,15 +755,13 @@ theorem emitRevAdd_spec (n m Rb p kk : Nat) (ρ : Regs 16) (hc : RevLoopRegs n m
       672 * (p + 2 * (n + 2) + 1 + (n + 2)) + 384 * (p + 3 * (n + 2) + 1 + (n + 2)) + 300) ≤
       300000 * (n + 1) ^ 3 := by
     have h2 : n + 2 ≤ 2 * (n + 1) := by omega
-    have b1 : 384 * (p + (n + 2)) + 384 * (p + (n + 2) + (n + 2)) +
-        672 * (p + 2 * (n + 2) + 1 + (n + 2)) + 384 * (p + 3 * (n + 2) + 1 + (n + 2)) + 300 ≤
-        150000 * (n + 1) ^ 2 := by omega
+    have b1 := revAdd_inner n p hp
     have m1 := Nat.mul_le_mul h2 b1
     have e1 : (2 * (n + 1)) * (150000 * (n + 1) ^ 2) = 300000 * (n + 1) ^ 3 := by
       rw [Nat.pow_succ', Nat.mul_mul_mul_comm, ← Nat.mul_assoc, ← Nat.mul_assoc]
       simp [Nat.pow_succ, Nat.mul_assoc]
     omega
-  omega
+  exact revAdd_budget n p hp hmul
 
 
 /-- Reverse of the `[.x (p + 2 * (n + 2))]` gate inside `geqG`. -/
@@ -1025,7 +1144,6 @@ def emitDCDivRevStep : Stmt 16 :=
 def revStepBudget (n : Nat) : Nat :=
   660000 * (n + 1) ^ 3 + 400000 * (n + 1) ^ 2 + 70000
 
-set_option maxHeartbeats 1000000 in
 theorem emitDCDivRevStep_spec (n m Rb p kk : Nat) (ρ : Regs 16) (hc : RevLoopRegs n m Rb p kk ρ)
     (hp : p + divStepSize (n + 1) ≤ dcTotal n) (hplo : 15 * n + 34 ≤ p) (hRb : Rb + (n + 2) ≤ p)
     (hk : kk ≤ n + 1) :
@@ -1077,7 +1195,6 @@ def emitRevBackup : Stmt 16 :=
   (.seq (subCopies 4 5 12 1)
   (.seq (.ifZ 5 (.seq (zeroReg 2) (addLin 0 2 12 13 30)) .skip) (zeroReg 5))))))))
 
-set_option maxHeartbeats 1000000 in
 theorem emitRevBackup_spec (n r Rb p kk : Nat) (ρ : Regs 16) (hc : RevLoopRegs n r Rb p kk ρ)
     (hr : 1 ≤ r) (hsum : r + kk = n + 1) (hp : p = 15 * n + 34 + r * divStepSize (n + 1))
     (hRb : Rb + (n + 2) = p) :
@@ -1225,7 +1342,7 @@ theorem emitRevBackup_spec (n r Rb p kk : Nat) (ρ : Regs 16) (hc : RevLoopRegs 
     have hkle : kk ≤ n + 1 := by omega
     have c64 : σ6 4 = kk + 1 := by simp [setR_other, σ6, d54]
     rw [c45, c64, e5]
-    omega
+    exact revBackup_budget n kk hkle
 
 /-- One iteration of the reverse division loop. -/
 def emitDCDivRevBody : Stmt 16 :=

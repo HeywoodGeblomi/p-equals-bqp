@@ -55,7 +55,6 @@ theorem invInitG_valid (Ab Nr w p : Nat)
   refine valid_append (valid_append (copyG_valid _ _ _ (by omega)) (copyG_valid _ _ _ (by omega))) ?_
   intro g hg; simp at hg; rcases hg with h | h <;> subst h <;> trivial
 
-set_option maxHeartbeats 2000000 in
 /-- After `invInitG` on a zeroed block, the state is `euStart N a`. -/
 theorem invInit_spec (Ab Nr w p : Nat) (σ : Asg)
     (hA : Out Ab (w + 1) p (invStateSize w)) (hN : Out Nr (w + 1) p (invStateSize w))
@@ -282,7 +281,6 @@ theorem invA_valid (Ab Nr w p : Nat) (hA : Out Ab (w + 1) p (invSize w))
       omega
   exact valid_append (valid_append v0 v1) v2
 
-set_option maxHeartbeats 4000000 in
 /-- **In-circuit modular inverse (proved).**  On a zeroed region, with `2 ≤ N ≤ 2^w`,
     `a < N`, `gcd(N,a)=1` held in registers, `invA` leaves `euOut (euIter … (euStart N a))`
     (= `a⁻¹ mod N` by `eu_inverse`) in `invRes` and changes nothing outside its region. -/
