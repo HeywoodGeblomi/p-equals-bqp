@@ -1669,7 +1669,267 @@ theorem clampPairG_touch (Nb Ab OutN OutA w p : Nat) (hw : 1 ≤ w) :
       (copyG_touch (p + clampOffSa w) OutA (w + 1))
   exact touch_append (touch_append htf (touch_append ht1 ht2)) (touch_reverse htf)
 
-set_option maxHeartbeats 800000 in
+/-- Prefix of `clampPairFwdG` that writes `safeM` into `sn`. -/
+private def clampPairSnG (Nb w p : Nat) : List AG :=
+  let c2 := p + clampOffC2 w
+  let g1 := p + clampOffG1 w
+  let fM := g1 + 2 * (w + 1)
+  let sn := p + clampOffSn w
+  [AG.x (c2 + 1)] ++
+  geqG Nb c2 (w + 1) g1 ++
+  ccopyG fM Nb sn (w + 1) ++
+  [AG.x fM, AG.cx fM (sn + 1), AG.x fM]
+
+/-- Suffix of `clampPairFwdG` that writes `safeA` into `sa`. -/
+private def clampPairSaG (Ab w p : Nat) : List AG :=
+  let sn := p + clampOffSn w
+  let g2 := p + clampOffG2 w
+  let fGE := g2 + 2 * (w + 1)
+  let sa := p + clampOffSa w
+  geqG Ab sn (w + 1) g2 ++
+  [AG.x fGE] ++
+  ccopyG fGE Ab sa (w + 1) ++
+  [AG.x fGE]
+
+private theorem clampPairFwdG_eq_sn_sa (Nb Ab w p : Nat) :
+    clampPairFwdG Nb Ab w p = clampPairSnG Nb w p ++ clampPairSaG Ab w p := by
+  simp [clampPairFwdG, clampPairSnG, clampPairSaG, List.append_assoc]
+
+/-- After the `safeM` half of `clampPairFwdG`. -/
+private theorem clampPairFwd_sn (Nb Ab w p : Nat) (hw : 1 ≤ w)
+    (hN : Out Nb (w + 1) p (clampPairSize w)) (hA : Out Ab (w + 1) p (clampPairSize w))
+    (σ : Asg) (hz : ∀ i, p ≤ i → i < p + clampPairSize w → σ i = false) :
+    let M := val σ Nb (w + 1)
+    let a := val σ Ab (w + 1)
+    let sn := p + clampOffSn w
+    let g2 := p + clampOffG2 w
+    val (run (clampPairSnG Nb w p) σ) sn (w + 1) = safeM M ∧
+    (∀ i, ¬ (p ≤ i ∧ i < g2) → run (clampPairSnG Nb w p) σ i = σ i) ∧
+    val (run (clampPairSnG Nb w p) σ) Ab (w + 1) = a ∧
+    (∀ i, g2 ≤ i → i < g2 + geqSize (w + 1) → run (clampPairSnG Nb w p) σ i = false) := by
+  intro M a sn g2
+  unfold clampPairSnG
+  simp only [run_append]
+  set c2 := p + clampOffC2 w
+  set g1 := p + clampOffG1 w
+  set fM := g1 + 2 * (w + 1)
+  have hc2_eq : c2 = p := by simp [c2, clampOffC2]
+  have hg1_eq : g1 = p + (w + 1) := rfl
+  have hsn_eq : sn = p + ((w + 1) + geqSize (w + 1)) := rfl
+  have hg2_eq : g2 = p + (2 * (w + 1) + geqSize (w + 1)) := rfl
+  unfold Out clampPairSize geqSize at *
+  set σ1 := run [AG.x (c2 + 1)] σ
+  have hσ1 : ∀ i, σ1 i = if i = c2 + 1 then !σ i else σ i := by
+    intro i; simp [σ1, run, AG.step]
+  have hc2_val : val σ1 c2 (w + 1) = 2 := by
+    have hbits : ∀ k < w + 1, σ1 (c2 + k) = natBit 2 k := by
+      intro k hk
+      rw [hσ1 (c2 + k), hz (c2 + k) (by omega) (by omega)]
+      by_cases hk1 : k = 1
+      · subst hk1; simp [natBit]
+      · simp only [show ¬ (c2 + k = c2 + 1) by omega, ↓reduceIte]
+        cases k with
+        | zero => rfl
+        | succ k' =>
+          cases k' with
+          | zero => omega
+          | succ k'' =>
+            unfold natBit
+            have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
+              Nat.div_eq_of_lt (by
+                have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
+                omega)
+            rw [hdiv]; rfl
+    rw [val_natBit (w + 1) c2 2 σ1 hbits]
+    have hpow : 2 < 2 ^ (w + 1) := by
+      have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+      omega
+    exact Nat.mod_eq_of_lt hpow
+  have hN1 : val σ1 Nb (w + 1) = M := val_congr (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega])
+  have hgeq1 := geq_spec Nb c2 (w + 1) g1 σ1
+    (by unfold Out geqSize; simp only [g1, clampOffG1]; omega)
+    (by unfold Out geqSize; simp only [c2, g1, clampOffC2, clampOffG1]; omega)
+    (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by simp only [c2, g1, clampOffC2, clampOffG1] at hi1 ⊢; omega, hz i (by simp only [g1, clampOffG1] at hi1; omega) (by simp only [g1, clampOffG1, geqSize] at hi2; omega)])
+  generalize hσ2_def : run (geqG Nb c2 (w + 1) g1) σ1 = σ2 at hgeq1
+  have hσ2_fr : ∀ i, ¬ (g1 ≤ i ∧ i < g1 + geqSize (w + 1)) → σ2 i = σ1 i := hgeq1.1
+  have hfM2 : σ2 fM = decide (2 ≤ M) := by
+    have := hgeq1.2.1; rw [hc2_val, hN1] at this; exact this
+  have hN2 : val σ2 Nb (w + 1) = M := by
+    rw [← hN1]; exact val_congr (fun i hi1 hi2 => hσ2_fr i (by unfold geqSize; omega))
+  have hsn2_z : ∀ i, sn ≤ i → i < sn + (w + 1) → σ2 i = false := by
+    intro i hi1 hi2
+    rw [hσ2_fr i (by unfold geqSize; omega), hσ1 i]
+    simp [show i ≠ c2 + 1 by omega, hz i (by omega) (by omega)]
+  have hcc1 := ccopyG_spec fM Nb sn (w + 1) (by omega) (by omega) σ2
+  generalize hσ3_def : run (ccopyG fM Nb sn (w + 1)) σ2 = σ3 at hcc1
+  have hσ4_eq : ∀ i, run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 i =
+      if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := by
+    intro i
+    have hne1 : sn + 1 ≠ fM := by omega
+    simp only [run, List.foldl_cons, List.foldl_nil, AG.step]
+    by_cases hf : i = fM
+    · subst hf; simp [hne1.symm]
+    · by_cases hs : i = sn + 1
+      · subst hs; simp [hf]
+      · simp [hf, hs]
+  generalize hσ4_def : run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 = σ4' at hσ4_eq
+  have hsn4_val : val σ4' sn (w + 1) = safeM M := by
+    have hσ4_at : ∀ i, sn ≤ i → i < sn + (w + 1) →
+        σ4' i = if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := fun i _ _ => hσ4_eq i
+    have hfM3 : σ3 fM = decide (2 ≤ M) := by
+      rw [hcc1 fM]; simp [show ¬ (sn ≤ fM ∧ fM < sn + (w + 1)) by omega, hfM2]
+    by_cases h2 : 2 ≤ M
+    · have hbits : ∀ k < w + 1, σ4' (sn + k) = σ2 (Nb + k) := by
+        intro k hk
+        have hcc_k : σ3 (sn + k) = σ2 (Nb + k) := by
+          rw [hcc1 (sn + k)]
+          simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
+            hsn2_z (sn + k) (by omega) (by omega), Bool.false_xor, hfM2, decide_eq_true h2,
+            Bool.true_and, show sn + k - sn = k by omega]
+        rw [hσ4_at (sn + k) (by omega) (by omega), hfM3, decide_eq_true h2]
+        simp only [Bool.not_true, Bool.xor_false]
+        by_cases hk1 : sn + k = sn + 1
+        · simp only [hk1, ↓reduceIte]; rw [← hk1, hcc_k]
+        · simp only [hk1, ↓reduceIte, hcc_k]
+      rw [safeM_eq_of_ge h2, ← hN2]
+      exact val_of_bits hbits
+    · have hbits : ∀ k < w + 1, σ4' (sn + k) = natBit 2 k := by
+        intro k hk
+        rw [hσ4_at (sn + k) (by omega) (by omega), hfM3]
+        have h3k : σ3 (sn + k) = false := by
+          rw [hcc1 (sn + k)]
+          simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
+            hsn2_z (sn + k) (by omega) (by omega), hfM2, decide_eq_false h2, Bool.false_and,
+            Bool.false_xor]
+        by_cases hk1 : k = 1
+        · subst hk1; simp [h2, h3k, natBit]
+        · simp only [show ¬ (sn + k = sn + 1) by omega, ↓reduceIte, h3k]
+          cases k with
+          | zero => rfl
+          | succ k' =>
+            cases k' with
+            | zero => omega
+            | succ k'' =>
+              unfold natBit
+              have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
+                Nat.div_eq_of_lt (by
+                  have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
+                  omega)
+              rw [hdiv]; rfl
+      rw [show safeM M = 2 by simp [safeM, h2]]
+      rw [val_natBit (w + 1) sn 2 σ4' hbits]
+      have hpow : 2 < 2 ^ (w + 1) := by
+        have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+        omega
+      exact Nat.mod_eq_of_lt hpow
+  have hσ4_outside : ∀ i, ¬ (p ≤ i ∧ i < g2) → σ4' i = σ i := by
+    intro i hi
+    have hne_fM : i ≠ fM := by omega
+    have hne_sn1 : i ≠ sn + 1 := by omega
+    have h4 : σ4' i = σ3 i := by rw [hσ4_eq i]; simp [hne_sn1]
+    have h3 : σ3 i = σ2 i := by rw [hcc1 i]; simp [show ¬ (sn ≤ i ∧ i < sn + (w + 1)) by omega]
+    have h2 : σ2 i = σ1 i := hσ2_fr i (by unfold geqSize; omega)
+    have h1 : σ1 i = σ i := by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega]
+    rw [h4, h3, h2, h1]
+  have hA4 : val σ4' Ab (w + 1) = a := val_congr (fun i hi1 hi2 => hσ4_outside i (by omega))
+  have hz_g2 : ∀ i, g2 ≤ i → i < g2 + geqSize (w + 1) → σ4' i = false := fun i hi1 hi2 => by
+    rw [hσ4_outside i (by simp only [g2, clampOffG2, geqSize] at hi1; omega),
+        hz i (by simp only [g2, clampOffG2, geqSize] at hi1; omega)
+             (by simp only [g2, clampOffG2, geqSize] at hi2; omega)]
+  exact ⟨hsn4_val, hσ4_outside, hA4, hz_g2⟩
+
+/-- After the `safeA` half of `clampPairFwdG`. -/
+private theorem clampPairFwd_sa (Nb Ab w p : Nat) (hw : 1 ≤ w)
+    (hN : Out Nb (w + 1) p (clampPairSize w)) (hA : Out Ab (w + 1) p (clampPairSize w))
+    (σ : Asg) (hz : ∀ i, p ≤ i → i < p + clampPairSize w → σ i = false) :
+    let M := val σ Nb (w + 1)
+    let a := val σ Ab (w + 1)
+    let sn := p + clampOffSn w
+    let sa := p + clampOffSa w
+    val (run (clampPairSaG Ab w p) (run (clampPairSnG Nb w p) σ)) sn (w + 1) = safeM M ∧
+    val (run (clampPairSaG Ab w p) (run (clampPairSnG Nb w p) σ)) sa (w + 1) = safeA M a := by
+  intro M a sn sa
+  obtain ⟨hsn4_val, hσ4_outside, hA4, hz_g2⟩ :=
+    clampPairFwd_sn Nb Ab w p hw hN hA σ hz
+  set σ4 := run (clampPairSnG Nb w p) σ
+  have hsn4_val : val σ4 sn (w + 1) = safeM M := hsn4_val
+  have hσ4_outside : ∀ i, ¬ (p ≤ i ∧ i < p + clampOffG2 w) → σ4 i = σ i := hσ4_outside
+  have hA4 : val σ4 Ab (w + 1) = a := hA4
+  have hz_g2 : ∀ i, p + clampOffG2 w ≤ i → i < p + clampOffG2 w + geqSize (w + 1) → σ4 i = false := hz_g2
+  unfold clampPairSaG
+  simp only [run_append]
+  set g2 := p + clampOffG2 w
+  set fGE := g2 + 2 * (w + 1)
+  have hsn_eq : sn = p + ((w + 1) + geqSize (w + 1)) := rfl
+  have hg2_eq : g2 = p + (2 * (w + 1) + geqSize (w + 1)) := rfl
+  have hsa_eq : sa = p + (2 * (w + 1) + 2 * geqSize (w + 1)) := rfl
+  unfold Out clampPairSize geqSize at *
+  have hAb_g2 : Out Ab (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, g2, clampOffG2, geqSize]; omega
+  have hsn_g2 : Out sn (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, sn, g2, clampOffSn, clampOffG2, geqSize]; omega
+  have hgeq2 := geq_spec Ab sn (w + 1) g2 σ4 hAb_g2 hsn_g2 hz_g2
+  generalize hσ5_def : run (geqG Ab sn (w + 1) g2) σ4 = σ5 at hgeq2
+  have hσ5_fr : ∀ i, ¬ (g2 ≤ i ∧ i < g2 + geqSize (w + 1)) → σ5 i = σ4 i := hgeq2.1
+  have hfGE5 : σ5 fGE = decide (safeM M ≤ a) := by
+    have := hgeq2.2.1; rw [hsn4_val, hA4] at this; exact this
+  have hsn5_val : val σ5 sn (w + 1) = safeM M := by
+    rw [← hsn4_val]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
+  have hA5 : val σ5 Ab (w + 1) = a := by
+    rw [← hA4]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
+  have hsa5_z : ∀ i, sa ≤ i → i < sa + (w + 1) → σ5 i = false := by
+    intro i hi1 hi2
+    rw [hσ5_fr i (by unfold geqSize; omega), hσ4_outside i (by omega), hz i (by omega) (by omega)]
+  have hσ6_eq : ∀ i, run [AG.x fGE] σ5 i = if i = fGE then !σ5 i else σ5 i := fun i => by simp [run, AG.step]
+  generalize hσ6_def : run [AG.x fGE] σ5 = σ6 at hσ6_eq
+  have hdisj1 : Ab + (w + 1) ≤ sa ∨ sa + (w + 1) ≤ Ab := by
+    have : sa = p + (2 * (w + 1) + 2 * (3 * (w + 1) + 1)) := hsa_eq
+    rcases hA with h | h
+    · left; omega
+    · right; omega
+  have hdisj2 : fGE < sa ∨ sa + (w + 1) ≤ fGE := by
+    have : fGE = g2 + 2 * (w + 1) := rfl
+    left; omega
+  have hcc2 := ccopyG_spec fGE Ab sa (w + 1) hdisj1 hdisj2 σ6
+  generalize hσ7_def : run (ccopyG fGE Ab sa (w + 1)) σ6 = σ7 at hcc2
+  set σ8' := run [AG.x fGE] σ7
+  have hsn8 : val σ8' sn (w + 1) = safeM M := by
+    rw [← hsn5_val]
+    apply val_congr; intro i hi1 hi2
+    have h8 : σ8' i = σ7 i := by simp only [σ8', run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
+    have h7 : σ7 i = σ6 i := by rw [hcc2 i]; simp only [show ¬ (sa ≤ i ∧ i < sa + (w + 1)) by omega, ite_false]
+    have h6 : σ6 i = σ5 i := by rw [hσ6_eq i]; simp [show i ≠ fGE by omega]
+    rw [h8, h7, h6]
+  have hsa8 : val σ8' sa (w + 1) = safeA M a := by
+    have hfGE6 : σ6 fGE = decide (a < safeM M) := by
+      rw [hσ6_eq fGE]; simp only [↓reduceIte, hfGE5]
+      by_cases hlt : a < safeM M
+      · simp [hlt, show ¬ (safeM M ≤ a) by omega]
+      · simp [hlt, show safeM M ≤ a by omega]
+    by_cases hlt : a < safeM M
+    · rw [show safeA M a = a by simp [safeA, hlt], ← hA5]
+      apply val_of_bits; intro k hk
+      have h8 : σ8' (sa + k) = σ7 (sa + k) := by
+        simp only [σ8', run, List.foldl_cons, List.foldl_nil, AG.step, show sa + k ≠ fGE by omega, ite_false]
+      have h6_sa : σ6 (sa + k) = false := by
+        rw [hσ6_eq (sa + k)]; simp [show sa + k ≠ fGE by omega, hsa5_z (sa + k) (by omega) (by omega)]
+      have h7 : σ7 (sa + k) = σ6 (Ab + k) := by
+        rw [hcc2 (sa + k)]
+        simp only [show sa ≤ sa + k ∧ sa + k < sa + (w + 1) by omega, and_self, ↓reduceIte,
+          h6_sa, Bool.false_xor, hfGE6, decide_eq_true hlt, Bool.true_and, show sa + k - sa = k by omega]
+      have h6 : σ6 (Ab + k) = σ5 (Ab + k) := by
+        rw [hσ6_eq (Ab + k)]; simp [show Ab + k ≠ fGE by omega]
+      rw [h8, h7, h6]
+    · rw [show safeA M a = 0 by simp [safeA, hlt]]
+      apply val_zero; intro i hi1 hi2
+      have h8 : σ8' i = σ7 i := by
+        simp only [σ8', run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
+      have h6_i : σ6 i = false := by
+        rw [hσ6_eq i]; simp [show i ≠ fGE by omega, hsa5_z i hi1 hi2]
+      have h7 : σ7 i = false := by
+        rw [hcc2 i]
+        simp only [hi1, hi2, and_self, ↓reduceIte, h6_i, hfGE6, decide_eq_false hlt, Bool.false_and, Bool.false_xor]
+      rw [h8, h7]
+  exact ⟨hsn8, hsa8⟩
+
 theorem clampPairG_spec (Nb Ab OutN OutA w p : Nat) (hw : 1 ≤ w)
     (hN : Out Nb (w + 1) p (clampPairSize w)) (hA : Out Ab (w + 1) p (clampPairSize w))
     (hON : Out OutN (w + 1) p (clampPairSize w)) (hOA : Out OutA (w + 1) p (clampPairSize w))
@@ -1703,204 +1963,11 @@ theorem clampPairG_spec (Nb Ab OutN OutA w p : Nat) (hw : 1 ≤ w)
   rw [hassoc, hben]
   have hfwd_vals : val (run fwd σ) (p + clampOffSn w) (w + 1) = safeM M ∧
                    val (run fwd σ) (p + clampOffSa w) (w + 1) = safeA M a := by
-    unfold fwd clampPairFwdG
-    simp only [run_append]
-    set c2 := p + clampOffC2 w
-    set g1 := p + clampOffG1 w
-    set fM := g1 + 2 * (w + 1)
-    set sn := p + clampOffSn w
-    set g2 := p + clampOffG2 w
-    set fGE := g2 + 2 * (w + 1)
-    set sa := p + clampOffSa w
-    have hc2_eq : c2 = p := by simp [c2, clampOffC2]
-    have hg1_eq : g1 = p + (w + 1) := rfl
-    have hsn_eq : sn = p + ((w + 1) + geqSize (w + 1)) := rfl
-    have hg2_eq : g2 = p + (2 * (w + 1) + geqSize (w + 1)) := rfl
-    have hsa_eq : sa = p + (2 * (w + 1) + 2 * geqSize (w + 1)) := rfl
-    unfold Out clampPairSize geqSize at *
-    set σ1 := run [AG.x (c2 + 1)] σ
-    have hσ1 : ∀ i, σ1 i = if i = c2 + 1 then !σ i else σ i := by
-      intro i; simp [σ1, run, AG.step]
-    have hc2_val : val σ1 c2 (w + 1) = 2 := by
-      have hbits : ∀ k < w + 1, σ1 (c2 + k) = natBit 2 k := by
-        intro k hk
-        rw [hσ1 (c2 + k), hz (c2 + k) (by omega) (by omega)]
-        by_cases hk1 : k = 1
-        · subst hk1; simp [natBit]
-        · simp only [show ¬ (c2 + k = c2 + 1) by omega, ↓reduceIte]
-          cases k with
-          | zero => rfl
-          | succ k' =>
-            cases k' with
-            | zero => omega
-            | succ k'' =>
-              unfold natBit
-              have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
-                Nat.div_eq_of_lt (by
-                  have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
-                  omega)
-              rw [hdiv]; rfl
-      rw [val_natBit (w + 1) c2 2 σ1 hbits]
-      have hpow : 2 < 2 ^ (w + 1) := by
-        have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
-        omega
-      exact Nat.mod_eq_of_lt hpow
-    have hN1 : val σ1 Nb (w + 1) = M := val_congr (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega])
-    have hgeq1 := geq_spec Nb c2 (w + 1) g1 σ1
-      (by unfold Out geqSize; simp only [g1, clampOffG1]; omega)
-      (by unfold Out geqSize; simp only [c2, g1, clampOffC2, clampOffG1]; omega)
-      (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by simp only [c2, g1, clampOffC2, clampOffG1] at hi1 ⊢; omega, hz i (by simp only [g1, clampOffG1] at hi1; omega) (by simp only [g1, clampOffG1, geqSize] at hi2; omega)])
-    generalize hσ2_def : run (geqG Nb c2 (w + 1) g1) σ1 = σ2 at hgeq1
-    have hσ2_fr : ∀ i, ¬ (g1 ≤ i ∧ i < g1 + geqSize (w + 1)) → σ2 i = σ1 i := hgeq1.1
-    have hfM2 : σ2 fM = decide (2 ≤ M) := by
-      have := hgeq1.2.1; rw [hc2_val, hN1] at this; exact this
-    have hN2 : val σ2 Nb (w + 1) = M := by
-      rw [← hN1]; exact val_congr (fun i hi1 hi2 => hσ2_fr i (by unfold geqSize; omega))
-    have hsn2_z : ∀ i, sn ≤ i → i < sn + (w + 1) → σ2 i = false := by
-      intro i hi1 hi2
-      rw [hσ2_fr i (by unfold geqSize; omega), hσ1 i]
-      simp [show i ≠ c2 + 1 by omega, hz i (by omega) (by omega)]
-    have hcc1 := ccopyG_spec fM Nb sn (w + 1) (by omega) (by omega) σ2
-    generalize hσ3_def : run (ccopyG fM Nb sn (w + 1)) σ2 = σ3 at hcc1
-    have hσ4_eq : ∀ i, run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 i =
-        if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := by
-      intro i
-      have hne1 : sn + 1 ≠ fM := by omega
-      simp only [run, List.foldl_cons, List.foldl_nil, AG.step]
-      by_cases hf : i = fM
-      · subst hf; simp [hne1.symm]
-      · by_cases hs : i = sn + 1
-        · subst hs; simp [hf]
-        · simp [hf, hs]
-    generalize hσ4_def : run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 = σ4 at hσ4_eq
-    have hsn4_val : val σ4 sn (w + 1) = safeM M := by
-      have hσ4_at : ∀ i, sn ≤ i → i < sn + (w + 1) →
-          σ4 i = if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := fun i _ _ => hσ4_eq i
-      have hfM3 : σ3 fM = decide (2 ≤ M) := by
-        rw [hcc1 fM]; simp [show ¬ (sn ≤ fM ∧ fM < sn + (w + 1)) by omega, hfM2]
-      by_cases h2 : 2 ≤ M
-      · have hbits : ∀ k < w + 1, σ4 (sn + k) = σ2 (Nb + k) := by
-          intro k hk
-          have hcc_k : σ3 (sn + k) = σ2 (Nb + k) := by
-            rw [hcc1 (sn + k)]
-            simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
-              hsn2_z (sn + k) (by omega) (by omega), Bool.false_xor, hfM2, decide_eq_true h2,
-              Bool.true_and, show sn + k - sn = k by omega]
-          rw [hσ4_at (sn + k) (by omega) (by omega), hfM3, decide_eq_true h2]
-          simp only [Bool.not_true, Bool.xor_false]
-          by_cases hk1 : sn + k = sn + 1
-          · simp only [hk1, ↓reduceIte]; rw [← hk1, hcc_k]
-          · simp only [hk1, ↓reduceIte, hcc_k]
-        rw [safeM_eq_of_ge h2, ← hN2]
-        exact val_of_bits hbits
-      · have hbits : ∀ k < w + 1, σ4 (sn + k) = natBit 2 k := by
-          intro k hk
-          rw [hσ4_at (sn + k) (by omega) (by omega), hfM3]
-          have h3k : σ3 (sn + k) = false := by
-            rw [hcc1 (sn + k)]
-            simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
-              hsn2_z (sn + k) (by omega) (by omega), hfM2, decide_eq_false h2, Bool.false_and,
-              Bool.false_xor]
-          by_cases hk1 : k = 1
-          · subst hk1; simp [h2, h3k, natBit]
-          · simp only [show ¬ (sn + k = sn + 1) by omega, ↓reduceIte, h3k]
-            cases k with
-            | zero => rfl
-            | succ k' =>
-              cases k' with
-              | zero => omega
-              | succ k'' =>
-                unfold natBit
-                have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
-                  Nat.div_eq_of_lt (by
-                    have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
-                    omega)
-                rw [hdiv]; rfl
-        rw [show safeM M = 2 by simp [safeM, h2]]
-        rw [val_natBit (w + 1) sn 2 σ4 hbits]
-        have hpow : 2 < 2 ^ (w + 1) := by
-          have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
-          omega
-        exact Nat.mod_eq_of_lt hpow
-    have hσ4_outside : ∀ i, ¬ (p ≤ i ∧ i < g2) → σ4 i = σ i := by
-      intro i hi
-      have hne_fM : i ≠ fM := by omega
-      have hne_sn1 : i ≠ sn + 1 := by omega
-      have h4 : σ4 i = σ3 i := by rw [hσ4_eq i]; simp [hne_sn1]
-      have h3 : σ3 i = σ2 i := by rw [hcc1 i]; simp [show ¬ (sn ≤ i ∧ i < sn + (w + 1)) by omega]
-      have h2 : σ2 i = σ1 i := hσ2_fr i (by unfold geqSize; omega)
-      have h1 : σ1 i = σ i := by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega]
-      rw [h4, h3, h2, h1]
-    have hA4 : val σ4 Ab (w + 1) = a := val_congr (fun i hi1 hi2 => hσ4_outside i (by omega))
-    have hAb_g2 : Out Ab (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, g2, clampOffG2, geqSize]; omega
-    have hsn_g2 : Out sn (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, sn, g2, clampOffSn, clampOffG2, geqSize]; omega
-    have hz_g2 : ∀ i, g2 ≤ i → i < g2 + geqSize (w + 1) → σ4 i = false := fun i hi1 hi2 => by
-      rw [hσ4_outside i (by simp only [g2, clampOffG2, geqSize] at hi1; omega),
-          hz i (by simp only [g2, clampOffG2, geqSize] at hi1; omega)
-               (by simp only [g2, clampOffG2, geqSize] at hi2; omega)]
-    have hgeq2 := geq_spec Ab sn (w + 1) g2 σ4 hAb_g2 hsn_g2 hz_g2
-    generalize hσ5_def : run (geqG Ab sn (w + 1) g2) σ4 = σ5 at hgeq2
-    have hσ5_fr : ∀ i, ¬ (g2 ≤ i ∧ i < g2 + geqSize (w + 1)) → σ5 i = σ4 i := hgeq2.1
-    have hfGE5 : σ5 fGE = decide (safeM M ≤ a) := by
-      have := hgeq2.2.1; rw [hsn4_val, hA4] at this; exact this
-    have hsn5_val : val σ5 sn (w + 1) = safeM M := by
-      rw [← hsn4_val]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
-    have hA5 : val σ5 Ab (w + 1) = a := by
-      rw [← hA4]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
-    have hsa5_z : ∀ i, sa ≤ i → i < sa + (w + 1) → σ5 i = false := by
-      intro i hi1 hi2
-      rw [hσ5_fr i (by unfold geqSize; omega), hσ4_outside i (by omega), hz i (by omega) (by omega)]
-    have hσ6_eq : ∀ i, run [AG.x fGE] σ5 i = if i = fGE then !σ5 i else σ5 i := fun i => by simp [run, AG.step]
-    generalize hσ6_def : run [AG.x fGE] σ5 = σ6 at hσ6_eq
-    have hdisj1 : Ab + (w + 1) ≤ sa ∨ sa + (w + 1) ≤ Ab := by
-      have : sa = p + (2 * (w + 1) + 2 * (3 * (w + 1) + 1)) := hsa_eq
-      rcases hA with h | h
-      · left; omega
-      · right; omega
-    have hdisj2 : fGE < sa ∨ sa + (w + 1) ≤ fGE := by
-      have : fGE = g2 + 2 * (w + 1) := rfl
-      left; omega
-    have hcc2 := ccopyG_spec fGE Ab sa (w + 1) hdisj1 hdisj2 σ6
-    generalize hσ7_def : run (ccopyG fGE Ab sa (w + 1)) σ6 = σ7 at hcc2
-    set σ8 := run [AG.x fGE] σ7
-    have hsn8 : val σ8 sn (w + 1) = safeM M := by
-      rw [← hsn5_val]
-      apply val_congr; intro i hi1 hi2
-      have h8 : σ8 i = σ7 i := by simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
-      have h7 : σ7 i = σ6 i := by rw [hcc2 i]; simp only [show ¬ (sa ≤ i ∧ i < sa + (w + 1)) by omega, ite_false]
-      have h6 : σ6 i = σ5 i := by rw [hσ6_eq i]; simp [show i ≠ fGE by omega]
-      rw [h8, h7, h6]
-    have hsa8 : val σ8 sa (w + 1) = safeA M a := by
-      have hfGE6 : σ6 fGE = decide (a < safeM M) := by
-        rw [hσ6_eq fGE]; simp only [↓reduceIte, hfGE5]
-        by_cases hlt : a < safeM M
-        · simp [hlt, show ¬ (safeM M ≤ a) by omega]
-        · simp [hlt, show safeM M ≤ a by omega]
-      by_cases hlt : a < safeM M
-      · rw [show safeA M a = a by simp [safeA, hlt], ← hA5]
-        apply val_of_bits; intro k hk
-        have h8 : σ8 (sa + k) = σ7 (sa + k) := by
-          simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show sa + k ≠ fGE by omega, ite_false]
-        have h6_sa : σ6 (sa + k) = false := by
-          rw [hσ6_eq (sa + k)]; simp [show sa + k ≠ fGE by omega, hsa5_z (sa + k) (by omega) (by omega)]
-        have h7 : σ7 (sa + k) = σ6 (Ab + k) := by
-          rw [hcc2 (sa + k)]
-          simp only [show sa ≤ sa + k ∧ sa + k < sa + (w + 1) by omega, and_self, ↓reduceIte,
-            h6_sa, Bool.false_xor, hfGE6, decide_eq_true hlt, Bool.true_and, show sa + k - sa = k by omega]
-        have h6 : σ6 (Ab + k) = σ5 (Ab + k) := by
-          rw [hσ6_eq (Ab + k)]; simp [show Ab + k ≠ fGE by omega]
-        rw [h8, h7, h6]
-      · rw [show safeA M a = 0 by simp [safeA, hlt]]
-        apply val_zero; intro i hi1 hi2
-        have h8 : σ8 i = σ7 i := by
-          simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
-        have h6_i : σ6 i = false := by
-          rw [hσ6_eq i]; simp [show i ≠ fGE by omega, hsa5_z i hi1 hi2]
-        have h7 : σ7 i = false := by
-          rw [hcc2 i]
-          simp only [hi1, hi2, and_self, ↓reduceIte, h6_i, hfGE6, decide_eq_false hlt, Bool.false_and, Bool.false_xor]
-        rw [h8, h7]
-    exact ⟨hsn8, hsa8⟩
+    have hsplit : run fwd σ =
+        run (clampPairSaG Ab w p) (run (clampPairSnG Nb w p) σ) := by
+      simp only [fwd, clampPairFwdG_eq_sn_sa, run_append]
+    rw [hsplit]
+    exact clampPairFwd_sa Nb Ab w p hw hN hA σ hz
   funext i
   have hmid_spec : ∀ j, run mid (run fwd σ) j =
       if OutN ≤ j ∧ j < OutN + (w + 1) then σ j ^^ natBit (safeM M) (j - OutN)
@@ -3596,8 +3663,8 @@ theorem findSplitDivisorG_touch (Mb Ab Qb Cb OutD w T p : Nat) (hw : 1 ≤ w) :
       (copyG_touch (p + fsdOffDb w) OutD (w + 1))
   exact touch_append (touch_append htf htc) (touch_reverse htf)
 
-set_option maxHeartbeats 1200000 in
-private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w) (σ : Asg)
+/-- After both `clampPairG` stages of `findSplitDivisorFwdG`. -/
+private theorem fsd_after_clamps (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w) (σ : Asg)
     (hM : Out Mb (w + 1) p (findSplitDivisorSize w T))
     (hA : Out Ab (w + 1) p (findSplitDivisorSize w T))
     (hQ : Out Qb (w + 1) p (findSplitDivisorSize w T))
@@ -3609,23 +3676,33 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     let a := val σ Ab (w + 1)
     let Q := val σ Qb (w + 1)
     let c := val σ Cb (w + 1)
-    val (run (findSplitDivisorFwdG Mb Ab Qb Cb w T p) σ) (p + 4 * (w + 1)) (w + 1) =
-      findSplitDivisor M (safeA M a) (safeM Q) (safeA Q c) w T := by
+    let sm := p
+    let sa := p + (w + 1)
+    let sq := p + 2 * (w + 1)
+    let sc := p + 3 * (w + 1)
+    let sub := p + (6 * (w + 1) + (3 + w + T))
+    let σ2 := run (clampPairG Qb Cb sq sc w sub) (run (clampPairG Mb Ab sm sa w sub) σ)
+    (∀ i, p + 4 * (w + 1) ≤ i →
+        i < sub + (clampPairSize w + gcdSize w + nrSize (w + 1) w + cfCandSize w T + tryCandSize w) →
+        σ2 i = false) ∧
+    val σ2 Mb (w + 1) = M ∧
+    val σ2 sm (w + 1) = safeM M ∧
+    val σ2 sa (w + 1) = safeA M a ∧
+    val σ2 sq (w + 1) = safeM Q ∧
+    val σ2 sc (w + 1) = safeA Q c := by
   intro M a Q c
-  set fwd := findSplitDivisorFwdG Mb Ab Qb Cb w T p
-  set db := p + 4 * (w + 1)
-  set sm := p
-  set sa := p + (w + 1)
-  set sq := p + 2 * (w + 1)
-  set sc := p + 3 * (w + 1)
-  set gb := p + 5 * (w + 1)
-  set fl := p + 6 * (w + 1)
-  set sub := p + (6 * (w + 1) + (3 + w + T))
+  have hM_le : M ≤ 2 ^ w := hMw
+  have hQ_le : Q ≤ 2 ^ w := hQw
+  let sm := p
+  let sa := p + (w + 1)
+  let sq := p + 2 * (w + 1)
+  let sc := p + 3 * (w + 1)
+  let sub := p + (6 * (w + 1) + (3 + w + T))
+  let σ2 := run (clampPairG Qb Cb sq sc w sub) (run (clampPairG Mb Ab sm sa w sub) σ)
   unfold Out findSplitDivisorSize fsdOffSub fsdSubSize fsdFlagsSize at hM hA hQ hC
   have hz' : ∀ i, p ≤ i → i < sub + (clampPairSize w + gcdSize w + nrSize (w + 1) w + cfCandSize w T + tryCandSize w) → σ i = false := by
     intro i hi1 hi2
     exact hz i hi1 (by unfold findSplitDivisorSize fsdOffSub fsdSubSize fsdFlagsSize; omega)
-  -- Step 1: clampPairG Mb Ab sm sa w sub
   have hcl1 := clampPairG_spec Mb Ab sm sa w sub hw
     (hM.imp (fun h => (by omega)) (fun h => (by omega)))
     (hA.imp (fun h => (by omega)) (fun h => (by omega)))
@@ -3646,7 +3723,6 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     · by_cases h2 : sa ≤ i ∧ i < sa + (w + 1)
       · simp [h1, h2, hz' i (by omega) (by omega), M, a]
       · simp [h1, h2]
-  -- Step 2: clampPairG Qb Cb sq sc w sub
   have hQ1 : val σ1 Qb (w + 1) = Q := val_congr (fun i hi1 hi2 => by
     rw [hσ1 i]; simp [show ¬ (sm ≤ i ∧ i < sm + (w + 1)) by rcases hQ with h | h <;> omega,
                       show ¬ (sa ≤ i ∧ i < sa + (w + 1)) by rcases hQ with h | h <;> omega])
@@ -3663,12 +3739,12 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     (hC.elim (fun h => Or.inr (by omega)) (fun h => Or.inl (by omega)))
     (by omega) σ1
     (fun i hi1 hi2 => by rw [hσ1 i]; simp [show ¬ (sm ≤ i ∧ i < sm + (w + 1)) by omega, show ¬ (sa ≤ i ∧ i < sa + (w + 1)) by omega, hz' i (by omega) (by omega)])
-  set σ2 := run (clampPairG Qb Cb sq sc w sub) σ1
+  have hσ2_eq : σ2 = run (clampPairG Qb Cb sq sc w sub) σ1 := rfl
   have hσ2 : ∀ i, σ2 i =
       if sq ≤ i ∧ i < sq + (w + 1) then natBit (safeM Q) (i - sq)
       else if sc ≤ i ∧ i < sc + (w + 1) then natBit (safeA Q c) (i - sc)
       else σ1 i := by
-    intro i; rw [show σ2 i = _ from congrFun hcl2 i, hQ1, hC1]
+    intro i; rw [hσ2_eq, show run (clampPairG Qb Cb sq sc w sub) σ1 i = _ from congrFun hcl2 i, hQ1, hC1]
     by_cases h1 : sq ≤ i ∧ i < sq + (w + 1)
     · simp [h1, hσ1 i, show ¬ (sm ≤ i ∧ i < sm + (w + 1)) by omega, show ¬ (sa ≤ i ∧ i < sa + (w + 1)) by omega, hz' i (by omega) (by omega)]
     · by_cases h2 : sc ≤ i ∧ i < sc + (w + 1)
@@ -3689,27 +3765,53 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     simp [h1, h2, hσ1 i, h3, h4])
   have hSm2 : val σ2 sm (w + 1) = safeM M := by
     have hpos : 0 < 2 ^ w := Nat.two_pow_pos w
-    have hlt : safeM M < 2 ^ (w + 1) := by have := safeM_le M w hw hMw; rw [Nat.pow_succ]; omega
+    have hlt : safeM M < 2 ^ (w + 1) := by have := safeM_le M w hw hM_le; rw [Nat.pow_succ]; omega
     rw [val_natBit (w + 1) sm (safeM M) σ2 (fun k hk => by
       rw [hσ2 (sm + k)]; simp [show ¬ (sq ≤ sm + k ∧ sm + k < sq + (w + 1)) by omega, show ¬ (sc ≤ sm + k ∧ sm + k < sc + (w + 1)) by omega, hσ1 (sm + k), show sm ≤ sm + k ∧ sm + k < sm + (w + 1) by omega]), Nat.mod_eq_of_lt hlt]
   have hSa2 : val σ2 sa (w + 1) = safeA M a := by
     have hpos : 0 < 2 ^ w := Nat.two_pow_pos w
     have hlt : safeA M a < 2 ^ (w + 1) := by
-      have h1 := safeA_lt M a; have h2 := safeM_le M w hw hMw; rw [Nat.pow_succ]; omega
+      have h1 := safeA_lt M a; have h2 := safeM_le M w hw hM_le; rw [Nat.pow_succ]; omega
     rw [val_natBit (w + 1) sa (safeA M a) σ2 (fun k hk => by
       rw [hσ2 (sa + k)]; simp [show ¬ (sq ≤ sa + k ∧ sa + k < sq + (w + 1)) by omega, show ¬ (sc ≤ sa + k ∧ sa + k < sc + (w + 1)) by omega, hσ1 (sa + k), show ¬ (sm ≤ sa + k ∧ sa + k < sm + (w + 1)) by omega, show sa ≤ sa + k ∧ sa + k < sa + (w + 1) by omega]), Nat.mod_eq_of_lt hlt]
   have hSq2 : val σ2 sq (w + 1) = safeM Q := by
     have hpos : 0 < 2 ^ w := Nat.two_pow_pos w
-    have hlt : safeM Q < 2 ^ (w + 1) := by have := safeM_le Q w hw hQw; rw [Nat.pow_succ]; omega
+    have hlt : safeM Q < 2 ^ (w + 1) := by have := safeM_le Q w hw hQ_le; rw [Nat.pow_succ]; omega
     rw [val_natBit (w + 1) sq (safeM Q) σ2 (fun k hk => by
       rw [hσ2 (sq + k)]; simp [show sq ≤ sq + k ∧ sq + k < sq + (w + 1) by omega]), Nat.mod_eq_of_lt hlt]
   have hSc2 : val σ2 sc (w + 1) = safeA Q c := by
     have hpos : 0 < 2 ^ w := Nat.two_pow_pos w
     have hlt : safeA Q c < 2 ^ (w + 1) := by
-      have h1 := safeA_lt Q c; have h2 := safeM_le Q w hw hQw; rw [Nat.pow_succ]; omega
+      have h1 := safeA_lt Q c; have h2 := safeM_le Q w hw hQ_le; rw [Nat.pow_succ]; omega
     rw [val_natBit (w + 1) sc (safeA Q c) σ2 (fun k hk => by
       rw [hσ2 (sc + k)]; simp [show ¬ (sq ≤ sc + k ∧ sc + k < sq + (w + 1)) by omega, show sc ≤ sc + k ∧ sc + k < sc + (w + 1) by omega]), Nat.mod_eq_of_lt hlt]
-  -- Step 3: candidate 2
+  exact ⟨hσ2_rest, hM2, hSm2, hSa2, hSq2, hSc2⟩
+
+/-- After trying candidate `2`. -/
+private theorem fsd_after_try2 (Mb w T p : Nat) (hw : 1 ≤ w)
+    (hM : Out Mb (w + 1) p (findSplitDivisorSize w T))
+    (σ2 : Asg)
+    (hσ2_rest : ∀ i, p + 4 * (w + 1) ≤ i →
+        i < (p + (6 * (w + 1) + (3 + w + T))) +
+          (clampPairSize w + gcdSize w + nrSize (w + 1) w + cfCandSize w T + tryCandSize w) →
+        σ2 i = false) :
+    let M := val σ2 Mb (w + 1)
+    let db := p + 4 * (w + 1)
+    let gb := p + 5 * (w + 1)
+    let fl := p + 6 * (w + 1)
+    let sub := p + (6 * (w + 1) + (3 + w + T))
+    let σ3 := run [AG.x (gb + 1)] (run (tryCandStepG Mb db gb fl w sub)
+      (run [AG.x (gb + 1)] σ2))
+    (∀ i, ¬ (db ≤ i ∧ i < db + (w + 1)) → i ≠ fl → σ3 i = σ2 i) ∧
+    val σ3 db (w + 1) = pickFirstDiv M 0 2 := by
+  intro M
+  let db := p + 4 * (w + 1)
+  let gb := p + 5 * (w + 1)
+  let fl := p + 6 * (w + 1)
+  let sub := p + (6 * (w + 1) + (3 + w + T))
+  let σ3 := run [AG.x (gb + 1)] (run (tryCandStepG Mb db gb fl w sub)
+    (run [AG.x (gb + 1)] σ2))
+  unfold Out findSplitDivisorSize fsdOffSub fsdSubSize fsdFlagsSize at hM
   set σ2x := run [AG.x (gb + 1)] σ2
   have hσ2x : ∀ i, σ2x i = if i = gb + 1 then !σ2 i else σ2 i := fun i => by simp [σ2x, run, AG.step]
   have hGb2x : val σ2x gb (w + 1) = 2 := by
@@ -3744,23 +3846,60 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     (fun i hi1 hi2 => by rw [hσ2x i]; simp [show i ≠ gb + 1 by omega, hσ2_rest i (by omega) (by omega)])
     (by rw [hσ2x fl]; simp [show fl ≠ gb + 1 by omega, hσ2_rest fl (by omega) (by omega)])
     h2_le
-  set σ3 := run [AG.x (gb + 1)] (run (tryCandStepG Mb db gb fl w sub) σ2x)
   have hσ3_eq : ∀ i, ¬ (db ≤ i ∧ i < db + (w + 1)) → i ≠ fl → σ3 i = σ2 i := by
     intro i hnotD hnotF
     have h1 : σ3 i = if i = gb + 1 then !(run (tryCandStepG Mb db gb fl w sub) σ2x i)
         else run (tryCandStepG Mb db gb fl w sub) σ2x i := by
-      simp [σ3, run, AG.step]
+      simp [σ3, σ2x, run, AG.step]
     rw [h1, htry0.1 i hnotD hnotF, hσ2x i]
     by_cases heq : i = gb + 1 <;> simp [heq]
   have hD3 : val σ3 db (w + 1) = pickFirstDiv M 0 2 := by
     have hD3' : val σ3 db (w + 1) = val (run (tryCandStepG Mb db gb fl w sub) σ2x) db (w + 1) :=
-      val_congr (fun i hi1 hi2 => by simp [σ3, run, AG.step, show i ≠ gb + 1 by omega])
-    have hM2x : val σ2x Mb (w + 1) = M := by
-      rw [← hM2]; exact val_congr (fun i hi1 hi2 => by rw [hσ2x i]; simp [show i ≠ gb + 1 by rcases hM with h | h <;> omega])
+      val_congr (fun i hi1 hi2 => by simp [σ3, σ2x, run, AG.step, show i ≠ gb + 1 by omega])
+    have hM2x : val σ2x Mb (w + 1) = M :=
+      val_congr (fun i hi1 hi2 => by rw [hσ2x i]; simp [show i ≠ gb + 1 by rcases hM with h | h <;> omega])
     have hD2x : val σ2x db (w + 1) = 0 :=
       val_zero (fun i hi1 hi2 => by rw [hσ2x i]; simp [show i ≠ gb + 1 by omega, hσ2_rest i (by omega) (by omega)])
     rw [hD3', htry0.2.2, hM2x, hD2x, hGb2x]
-  -- Step 4: candidate gcd(safeM M, safeA M a)
+  exact ⟨hσ3_eq, hD3⟩
+
+/-- After the direct GCD candidate stage. -/
+private theorem fsd_after_gcd (Mb w T p : Nat) (hw : 1 ≤ w) (M a : Nat)
+    (hM : Out Mb (w + 1) p (findSplitDivisorSize w T))
+    (hMw : M ≤ 2 ^ w)
+    (σ2 σ3 : Asg)
+    (hσ2_rest : ∀ i, p + 4 * (w + 1) ≤ i →
+        i < (p + (6 * (w + 1) + (3 + w + T))) +
+          (clampPairSize w + gcdSize w + nrSize (w + 1) w + cfCandSize w T + tryCandSize w) →
+        σ2 i = false)
+    (hM2 : val σ2 Mb (w + 1) = M)
+    (hSm2 : val σ2 p (w + 1) = safeM M)
+    (hSa2 : val σ2 (p + (w + 1)) (w + 1) = safeA M a)
+    (hσ3_eq : ∀ i, ¬ (p + 4 * (w + 1) ≤ i ∧ i < p + 4 * (w + 1) + (w + 1)) →
+        i ≠ p + 6 * (w + 1) → σ3 i = σ2 i)
+    (hD3 : val σ3 (p + 4 * (w + 1)) (w + 1) = pickFirstDiv M 0 2) :
+    let db := p + 4 * (w + 1)
+    let gb := p + 5 * (w + 1)
+    let fl := p + 6 * (w + 1)
+    let sm := p
+    let sa := p + (w + 1)
+    let sub := p + (6 * (w + 1) + (3 + w + T))
+    let σ4 := run (gcdCleanG sa sm gb w sub)
+      (run (tryCandStepG Mb db gb (fl + 1) w sub)
+        (run (gcdCleanG sa sm gb w sub) σ3))
+    (∀ i, ¬ (db ≤ i ∧ i < db + (w + 1)) → i ≠ fl → i ≠ fl + 1 → σ4 i = σ2 i) ∧
+    val σ4 db (w + 1) = pickFirstDiv M (pickFirstDiv M 0 2) (Nat.gcd M (safeA M a)) ∧
+    val σ4 Mb (w + 1) = M := by
+  let db := p + 4 * (w + 1)
+  let gb := p + 5 * (w + 1)
+  let fl := p + 6 * (w + 1)
+  let sm := p
+  let sa := p + (w + 1)
+  let sub := p + (6 * (w + 1) + (3 + w + T))
+  let σ4 := run (gcdCleanG sa sm gb w sub)
+    (run (tryCandStepG Mb db gb (fl + 1) w sub)
+      (run (gcdCleanG sa sm gb w sub) σ3))
+  unfold Out findSplitDivisorSize fsdOffSub fsdSubSize fsdFlagsSize at hM
   have hSm3 : val σ3 sm (w + 1) = safeM M := by rw [← hSm2]; exact val_congr (fun i hi1 hi2 => hσ3_eq i (by omega) (by omega))
   have hSa3 : val σ3 sa (w + 1) = safeA M a := by rw [← hSa2]; exact val_congr (fun i hi1 hi2 => hσ3_eq i (by omega) (by omega))
   have hgcd1 := gcdCleanG_spec sa sm gb w sub σ3
@@ -3780,7 +3919,8 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     Nat.le_trans (Nat.le_of_dvd (by have := safeM_ge_two M; omega) (Nat.gcd_dvd_left _ _)) (safeM_le M w hw hMw)
   have hGb3g : val σ3g gb (w + 1) = Nat.gcd (safeM M) (safeA M a) := by
     have hpos : 0 < 2 ^ w := Nat.two_pow_pos w
-    have hlt : Nat.gcd (safeM M) (safeA M a) < 2 ^ (w + 1) := by rw [Nat.pow_succ]; omega
+    have hlt : Nat.gcd (safeM M) (safeA M a) < 2 ^ (w + 1) := by
+      have := hgcd_le; rw [Nat.pow_succ]; omega
     rw [val_natBit (w + 1) gb (Nat.gcd (safeM M) (safeA M a)) σ3g (fun k hk => by
       rw [hσ3g (gb + k)]; simp [show gb ≤ gb + k ∧ gb + k < gb + (w + 1) by omega]), Nat.mod_eq_of_lt hlt]
   have htry1 := tryCandStepG_spec Mb db gb (fl + 1) w sub hw σ3g
@@ -3802,10 +3942,10 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     (fun i hi1 hi2 => by rw [htry1.1 i (by omega) (by omega), hσ3g i]; simp [show ¬ (gb ≤ i ∧ i < gb + (w + 1)) by omega, hσ3_eq i (by omega) (by omega), hσ2_rest i (by omega) (by omega)])
     (by rw [hSm3t]; exact safeM_ge_two M) (by rw [hSm3t]; exact safeM_le M w hw hMw)
     (by rw [hSa3t, hSm3t]; exact safeA_lt M a)
-  set σ4 := run (gcdCleanG sa sm gb w sub) σ3t
   have hσ4_eq : ∀ i, ¬ (db ≤ i ∧ i < db + (w + 1)) → i ≠ fl → i ≠ fl + 1 → σ4 i = σ2 i := by
     intro i hnotD hnotF0 hnotF1
-    rw [show σ4 i = _ from congrFun hgcd2 i, hSm3t, hSa3t]
+    have hσ4i : σ4 i = run (gcdCleanG sa sm gb w sub) σ3t i := rfl
+    rw [hσ4i, show run (gcdCleanG sa sm gb w sub) σ3t i = _ from congrFun hgcd2 i, hSm3t, hSa3t]
     by_cases hi : gb ≤ i ∧ i < gb + (w + 1)
     · simp only [hi, and_self, ↓reduceIte, htry1.1 i hnotD hnotF1, hσ3g i, Bool.xor_self]
       exact (hσ2_rest i (by omega) (by omega)).symm
@@ -3815,7 +3955,10 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
       exact hσ3_eq i hnotD hnotF0
   have hD4 : val σ4 db (w + 1) = pickFirstDiv M (pickFirstDiv M 0 2) (Nat.gcd M (safeA M a)) := by
     have hD4' : val σ4 db (w + 1) = val σ3t db (w + 1) :=
-      val_congr (fun i hi1 hi2 => by rw [show σ4 i = _ from congrFun hgcd2 i]; simp [show ¬ (gb ≤ i ∧ i < gb + (w + 1)) by omega])
+      val_congr (fun i hi1 hi2 => by
+        have hσ4i : σ4 i = run (gcdCleanG sa sm gb w sub) σ3t i := rfl
+        rw [hσ4i, show run (gcdCleanG sa sm gb w sub) σ3t i = _ from congrFun hgcd2 i]
+        simp [show ¬ (gb ≤ i ∧ i < gb + (w + 1)) by omega])
     have hM3g : val σ3g Mb (w + 1) = M := by
       rw [← hM2]; exact val_congr (fun i hi1 hi2 => by rw [hσ3g i]; simp [show ¬ (gb ≤ i ∧ i < gb + (w + 1)) by rcases hM with h | h <;> omega, hσ3_eq i (by rcases hM with h | h <;> omega) (by rcases hM with h | h <;> omega)])
     have hD3g : val σ3g db (w + 1) = pickFirstDiv M 0 2 := by
@@ -3825,9 +3968,48 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     · rw [safeM_eq_of_ge hM2c]
     · have hMlt : M < 2 := by omega
       simp [pickFirstDiv_lt_two hMlt]
-  -- Step 5: scanNthRootsG
   have hM4 : val σ4 Mb (w + 1) = M := by
     rw [← hM2]; exact val_congr (fun i hi1 hi2 => hσ4_eq i (by rcases hM with h | h <;> omega) (by rcases hM with h | h <;> omega) (by rcases hM with h | h <;> omega))
+  exact ⟨hσ4_eq, hD4, hM4⟩
+
+/-- After scanning nth-roots and CF candidates. -/
+private theorem fsd_after_scans (Mb w T p : Nat) (hw : 1 ≤ w) (M a Q c : Nat)
+    (hM : Out Mb (w + 1) p (findSplitDivisorSize w T))
+    (hMw : M ≤ 2 ^ w) (hQw : Q ≤ 2 ^ w)
+    (σ2 σ4 : Asg)
+    (hσ2_rest : ∀ i, p + 4 * (w + 1) ≤ i →
+        i < (p + (6 * (w + 1) + (3 + w + T))) +
+          (clampPairSize w + gcdSize w + nrSize (w + 1) w + cfCandSize w T + tryCandSize w) →
+        σ2 i = false)
+    (hSm2 : val σ2 p (w + 1) = safeM M)
+    (hSa2 : val σ2 (p + (w + 1)) (w + 1) = safeA M a)
+    (hSq2 : val σ2 (p + 2 * (w + 1)) (w + 1) = safeM Q)
+    (hSc2 : val σ2 (p + 3 * (w + 1)) (w + 1) = safeA Q c)
+    (hσ4_eq : ∀ i, ¬ (p + 4 * (w + 1) ≤ i ∧ i < p + 4 * (w + 1) + (w + 1)) →
+        i ≠ p + 6 * (w + 1) → i ≠ p + 6 * (w + 1) + 1 → σ4 i = σ2 i)
+    (hD4 : val σ4 (p + 4 * (w + 1)) (w + 1) =
+        pickFirstDiv M (pickFirstDiv M 0 2) (Nat.gcd M (safeA M a)))
+    (hM4 : val σ4 Mb (w + 1) = M) :
+    let db := p + 4 * (w + 1)
+    let gb := p + 5 * (w + 1)
+    let fl := p + 6 * (w + 1)
+    let sm := p
+    let sa := p + (w + 1)
+    let sq := p + 2 * (w + 1)
+    let sc := p + 3 * (w + 1)
+    let sub := p + (6 * (w + 1) + (3 + w + T))
+    val (run (scanCFCandsG Mb sm sa sq sc db gb fl sub w T)
+        (run (scanNthRootsG Mb db gb fl sub w w) σ4)) db (w + 1) =
+      findSplitDivisor M (safeA M a) (safeM Q) (safeA Q c) w T := by
+  let db := p + 4 * (w + 1)
+  let gb := p + 5 * (w + 1)
+  let fl := p + 6 * (w + 1)
+  let sm := p
+  let sa := p + (w + 1)
+  let sq := p + 2 * (w + 1)
+  let sc := p + 3 * (w + 1)
+  let sub := p + (6 * (w + 1) + (3 + w + T))
+  unfold Out findSplitDivisorSize fsdOffSub fsdSubSize fsdFlagsSize at hM
   have hnr := scanNthRootsG_spec Mb db gb fl sub w hw
     (hM.imp (fun h => (by omega)) (fun h => (by omega)))
     (by unfold Out; omega) (by unfold Out; omega) (by omega)
@@ -3842,7 +4024,6 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     (fun i hi1 hi2 => by rw [hσ4_eq i (by omega) (by omega) (by omega)]; exact hσ2_rest i (by omega) (by omega))
     (by rw [hM4]; exact hMw)
   set σ5 := run (scanNthRootsG Mb db gb fl sub w w) σ4
-  -- Step 6: scanCFCandsG
   have hM5 : val σ5 Mb (w + 1) = M := by rw [← hM4]; exact val_congr (fun i hi1 hi2 => hnr.1 i (by rcases hM with h | h <;> omega) (by rcases hM with h | h <;> omega))
   have hSm5 : val σ5 sm (w + 1) = safeM M := by rw [← hSm2]; exact val_congr (fun i hi1 hi2 => by rw [hnr.1 i (by omega) (by omega), hσ4_eq i (by omega) (by omega) (by omega)])
   have hSa5 : val σ5 sa (w + 1) = safeA M a := by rw [← hSa2]; exact val_congr (fun i hi1 hi2 => by rw [hnr.1 i (by omega) (by omega), hσ4_eq i (by omega) (by omega) (by omega)])
@@ -3866,12 +4047,57 @@ private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w
     (by rw [hSa5, hSm5]; exact safeA_lt M a)
     (by rw [hSq5]; exact safeM_ge_two Q) (by rw [hSq5]; exact safeM_le Q w hw hQw)
     (by rw [hSc5, hSq5]; exact safeA_lt Q c)
-  have hfwd_eq : run fwd σ = run (scanCFCandsG Mb sm sa sq sc db gb fl sub w T) σ5 := by
+  rw [hcf.2, hM5, hSa5, hSq5, hSc5, hnr.2, hM4, hD4]
+  rfl
+
+private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w) (σ : Asg)
+    (hM : Out Mb (w + 1) p (findSplitDivisorSize w T))
+    (hA : Out Ab (w + 1) p (findSplitDivisorSize w T))
+    (hQ : Out Qb (w + 1) p (findSplitDivisorSize w T))
+    (hC : Out Cb (w + 1) p (findSplitDivisorSize w T))
+    (hz : ∀ i, p ≤ i → i < p + findSplitDivisorSize w T → σ i = false)
+    (hMw : val σ Mb (w + 1) ≤ 2 ^ w)
+    (hQw : val σ Qb (w + 1) ≤ 2 ^ w) :
+    let M := val σ Mb (w + 1)
+    let a := val σ Ab (w + 1)
+    let Q := val σ Qb (w + 1)
+    let c := val σ Cb (w + 1)
+    val (run (findSplitDivisorFwdG Mb Ab Qb Cb w T p) σ) (p + 4 * (w + 1)) (w + 1) =
+      findSplitDivisor M (safeA M a) (safeM Q) (safeA Q c) w T := by
+  intro M a Q c
+  set fwd := findSplitDivisorFwdG Mb Ab Qb Cb w T p
+  set db := p + 4 * (w + 1)
+  set sm := p
+  set sa := p + (w + 1)
+  set sq := p + 2 * (w + 1)
+  set sc := p + 3 * (w + 1)
+  set gb := p + 5 * (w + 1)
+  set fl := p + 6 * (w + 1)
+  set sub := p + (6 * (w + 1) + (3 + w + T))
+  obtain ⟨hσ2_rest, hM2, hSm2, hSa2, hSq2, hSc2⟩ :=
+    fsd_after_clamps Mb Ab Qb Cb w T p hw σ hM hA hQ hC hz hMw hQw
+  set σ2 := run (clampPairG Qb Cb sq sc w sub) (run (clampPairG Mb Ab sm sa w sub) σ)
+  obtain ⟨hσ3_eq, hD3⟩ := fsd_after_try2 Mb w T p hw hM σ2 hσ2_rest
+  have hM2' : val σ2 Mb (w + 1) = M := hM2
+  have hD3' : val (run [AG.x (gb + 1)] (run (tryCandStepG Mb db gb fl w sub)
+      (run [AG.x (gb + 1)] σ2))) db (w + 1) = pickFirstDiv M 0 2 := by
+    rw [hM2'] at hD3; exact hD3
+  set σ3 := run [AG.x (gb + 1)] (run (tryCandStepG Mb db gb fl w sub) (run [AG.x (gb + 1)] σ2))
+  obtain ⟨hσ4_eq, hD4, hM4⟩ :=
+    fsd_after_gcd Mb w T p hw M a hM hMw σ2 σ3 hσ2_rest hM2 hSm2 hSa2 hσ3_eq hD3'
+  set σ4 := run (gcdCleanG sa sm gb w sub)
+    (run (tryCandStepG Mb db gb (fl + 1) w sub) (run (gcdCleanG sa sm gb w sub) σ3))
+  have hscan := fsd_after_scans Mb w T p hw M a Q c hM hMw hQw σ2 σ4
+    hσ2_rest hSm2 hSa2 hSq2 hSc2 hσ4_eq hD4 hM4
+  have hfwd_eq : run fwd σ =
+      run (scanCFCandsG Mb sm sa sq sc db gb fl sub w T)
+        (run (scanNthRootsG Mb db gb fl sub w w) σ4) := by
     simp only [fwd, findSplitDivisorFwdG, fsdOffSm, fsdOffSa, fsdOffSq, fsdOffSc, fsdOffDb,
       fsdOffGb, fsdOffFlags, fsdOffSub, fsdFlagsSize, Nat.add_zero, run_append,
-      σ5, σ4, σ3t, σ3g, σ3, σ2x, σ2, σ1, sm, sa, sq, sc, db, gb, fl, sub]
-  rw [hfwd_eq, hcf.2, hM5, hSa5, hSq5, hSc5, hnr.2, hM4, hD4]
-  rfl
+      σ4, σ3, σ2, sm, sa, sq, sc, db, gb, fl, sub]
+  rw [hfwd_eq]
+  exact hscan
+
 
 theorem findSplitDivisorG_spec (Mb Ab Qb Cb OutD w T p : Nat) (hw : 1 ≤ w) (σ : Asg)
     (hM : Out Mb (w + 1) p (findSplitDivisorSize w T))
@@ -4978,8 +5204,8 @@ private def RsLoopInv (_Wb w T p : Nat) (st : RecSplitState) (steps : Nat) (σ :
   (∀ step', steps ≤ step' → step' < 2 * w - 2 → σ (rsDoSplit p w step') = false) ∧
   (∀ i, p + rsAccOff w ≤ i → i < p + recSplitSize w T → σ i = false)
 
-set_option maxHeartbeats 1200000 in
-private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep : step < 2 * w - 2)
+/-- Compute `d`, `q`, and the split flag, restoring `zBit`. -/
+private theorem rs_step_flag (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep : step < 2 * w - 2)
     (hW : Out Wb (recSplitWitSize w) p (recSplitSize w T))
     (st : RecSplitState) (σ : Asg)
     (hst_sp : st.splits ≤ w - 1)
@@ -4987,10 +5213,31 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
     (hst_le : ∀ j, st.nodes j ≤ 2 ^ w)
     (hQle : val σ (rsWitQ Wb w step) (w + 1) ≤ 2 ^ w)
     (hinv : RsLoopInv Wb w T p st step σ) :
-    let σ' := run (recSplitStepG Wb w T p step) σ
-    (∀ i, ¬ (p ≤ i ∧ i < p + recSplitSize w T) → σ' i = σ i) ∧
-    RsLoopInv Wb w T p (recSplitStepClamped w T step (rawWitsOf σ Wb w step) st) (step + 1) σ' := by
-  intro σ'
+    let nodeM := rsNodeReg p w step
+    let dReg := p + rsDRegOff w
+    let qReg := p + rsQRegOff w
+    let zBit := p + rsZBitOff w
+    let doSplit := rsDoSplit p w step
+    let ohCur := p + rsOhOff w + step * w
+    let sub := p + rsSubOff w
+    let witA := rsWitA Wb w step
+    let witQ := rsWitQ Wb w step
+    let witC := rsWitC Wb w step
+    let M := st.nodes step
+    let w' := clampWit M (rawWitsOf σ Wb w step)
+    let d := findSplitDivisor M w'.a w'.Q w'.c w T
+    let q := if d = 0 then 0 else M / d
+    let σ1 := run (findSplitDivisorG nodeM witA witQ witC dReg w T sub) σ
+    let σ2 := run (divQuotCleanG nodeM dReg qReg w sub) σ1
+    let doSplitGates := [AG.x zBit, AG.x (ohCur + (w - 1)), AG.ccx zBit (ohCur + (w - 1)) doSplit,
+      AG.x (ohCur + (w - 1)), AG.x zBit]
+    let σ5 := run (isZeroG dReg zBit (w + 1) sub)
+      (run doSplitGates (run (isZeroG dReg zBit (w + 1) sub) σ2))
+    (∀ i, σ1 i = if dReg ≤ i ∧ i < dReg + (w + 1) then natBit d (i - dReg) else σ i) ∧
+    (∀ i, σ2 i = if qReg ≤ i ∧ i < qReg + (w + 1) then natBit q (i - qReg) else σ1 i) ∧
+    (∀ i, σ5 i = if i = doSplit then decide (d ≠ 0 ∧ st.splits < w - 1) else σ2 i) ∧
+    d ≤ 2 ^ w ∧
+    val σ1 dReg (w + 1) = d := by
   have hnb := rsNode_bound (w := w) (i := step) (by omega)
   have hohb := rsOhRow_bound hstep
   have hwb := rsWit_bound hstep
@@ -5144,6 +5391,129 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
       by_cases hds : i = doSplit
       · simp [hds]
       · simp [hds, hσ3 i, hz]
+  exact ⟨hσ1, hσ2, hσ5, hd_le, hD1⟩
+
+/-- Write children and update the one-hot row. -/
+private theorem rs_step_write (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep : step < 2 * w - 2)
+    (hW : Out Wb (recSplitWitSize w) p (recSplitSize w T))
+    (st : RecSplitState) (σ : Asg)
+    (hst_sp : st.splits ≤ w - 1)
+    (hst_zero : ∀ j, 2 * st.splits + 1 ≤ j → st.nodes j = 0)
+    (hst_le : ∀ j, st.nodes j ≤ 2 ^ w)
+    (hQle : val σ (rsWitQ Wb w step) (w + 1) ≤ 2 ^ w)
+    (hinv : RsLoopInv Wb w T p st step σ)
+    (σ1 σ2 σ5 : Asg)
+    (hσ1 : ∀ i, σ1 i =
+      if (p + rsDRegOff w) ≤ i ∧ i < (p + rsDRegOff w) + (w + 1) then
+        natBit (findSplitDivisor (st.nodes step)
+          (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).a
+          (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).Q
+          (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).c w T)
+          (i - (p + rsDRegOff w))
+      else σ i)
+    (hσ2 : ∀ i, σ2 i =
+      if (p + rsQRegOff w) ≤ i ∧ i < (p + rsQRegOff w) + (w + 1) then
+        natBit (if findSplitDivisor (st.nodes step)
+            (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).a
+            (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).Q
+            (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).c w T = 0 then 0
+          else st.nodes step / findSplitDivisor (st.nodes step)
+            (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).a
+            (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).Q
+            (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).c w T)
+          (i - (p + rsQRegOff w))
+      else σ1 i)
+    (hσ5 : ∀ i, σ5 i =
+      if i = rsDoSplit p w step then
+        decide (findSplitDivisor (st.nodes step)
+          (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).a
+          (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).Q
+          (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).c w T ≠ 0 ∧
+          st.splits < w - 1)
+      else σ2 i)
+    (hD1 : val σ1 (p + rsDRegOff w) (w + 1) =
+      findSplitDivisor (st.nodes step)
+        (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).a
+        (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).Q
+        (clampWit (st.nodes step) (rawWitsOf σ Wb w step)).c w T) :
+    let dReg := p + rsDRegOff w
+    let qReg := p + rsQRegOff w
+    let fireBit := p + rsFireOff w
+    let doSplit := rsDoSplit p w step
+    let ohCur := p + rsOhOff w + step * w
+    let ohNext := p + rsOhOff w + (step + 1) * w
+    let nodeM := rsNodeReg p w step
+    let M := st.nodes step
+    let d := findSplitDivisor M (clampWit M (rawWitsOf σ Wb w step)).a
+      (clampWit M (rawWitsOf σ Wb w step)).Q
+      (clampWit M (rawWitsOf σ Wb w step)).c w T
+    let σ6 := run (rsWriteChildrenG p dReg qReg doSplit ohCur fireBit w (w - 1)) σ5
+    let σ7 := run (rsOhUpdateG doSplit ohCur ohNext w) σ6
+    (∀ i, p + rsOhOff w ≤ i → σ6 i = σ5 i) ∧
+    (∀ i, nodeM ≤ i → i < nodeM + (w + 1) → σ7 i = σ i) ∧
+    val σ7 nodeM (w + 1) = M ∧
+    val σ7 dReg (w + 1) = d ∧
+    run (rsWriteChildrenG p dReg qReg doSplit ohCur fireBit w (w - 1)) σ5 =
+      (fun i =>
+        if σ5 doSplit ∧ st.splits < w - 1 ∧
+           p + (2 * st.splits + 1) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 2) * (w + 1) then
+          σ5 i ^^ σ5 (dReg + (i - (p + (2 * st.splits + 1) * (w + 1))))
+        else if σ5 doSplit ∧ st.splits < w - 1 ∧
+           p + (2 * st.splits + 2) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 3) * (w + 1) then
+          σ5 i ^^ σ5 (qReg + (i - (p + (2 * st.splits + 2) * (w + 1))))
+        else σ5 i) ∧
+    run (rsOhUpdateG doSplit ohCur ohNext w) σ6 =
+      (fun i =>
+        if ohNext ≤ i ∧ i < ohNext + w then
+          decide (i - ohNext = if σ6 doSplit then st.splits + 1 else st.splits)
+        else σ6 i) := by
+  have hnb := rsNode_bound (w := w) (i := step) (by omega)
+  have hohb := rsOhRow_bound hstep
+  have hwb := rsWit_bound hstep
+  have hcb := rsChildren_bound (by omega : 1 ≤ w)
+  have hoh_step : step * w + w = (step + 1) * w := by rw [Nat.add_mul, Nat.one_mul]
+  have hwa_lt : rsWitA Wb w step + (w + 1) ≤ rsWitQ Wb w step := by
+    unfold rsWitA rsWitQ; simp only [Nat.add_mul, Nat.one_mul]; omega
+  have hwq_lt : rsWitQ Wb w step + (w + 1) ≤ rsWitC Wb w step := by
+    unfold rsWitQ rsWitC; simp only [Nat.add_mul, Nat.one_mul]; omega
+  have hwc_le : rsWitC Wb w step + (w + 1) ≤ Wb + recSplitWitSize w := by
+    unfold rsWitC; omega
+  have hOffs : rsOhOff w + (2 * w - 1) * w = rsHistOff w ∧ rsHistOff w + (2 * w - 2) = rsAccOff w ∧
+      rsAccOff w + (2 * w - 1) = rsDRegOff w ∧ rsDRegOff w + (w + 1) = rsQRegOff w ∧
+      rsQRegOff w + (w + 1) = rsZBitOff w ∧ rsZBitOff w + 1 = rsFireOff w ∧
+      rsFireOff w + 1 = rsFinalZeroOff w ∧ rsFinalZeroOff w + 1 = rsSubOff w ∧
+      rsSubOff w + rsSubSize w T = recSplitSize w T :=
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have hsub : findSplitDivisorSize w T ≤ rsSubSize w T ∧ divQuotSize w ≤ rsSubSize w T ∧
+      w + 1 ≤ rsSubSize w T := by
+    unfold rsSubSize; omega
+  set nodeM := rsNodeReg p w step
+  set dReg := p + rsDRegOff w
+  set qReg := p + rsQRegOff w
+  set zBit := p + rsZBitOff w
+  set fireBit := p + rsFireOff w
+  set doSplit := rsDoSplit p w step
+  set ohCur := p + rsOhOff w + step * w
+  set ohNext := p + rsOhOff w + (step + 1) * w
+  set sub := p + rsSubOff w
+  set witA := rsWitA Wb w step
+  set witQ := rsWitQ Wb w step
+  set witC := rsWitC Wb w step
+  have hW_disj : ∀ R, Wb ≤ R → R + (w + 1) ≤ Wb + recSplitWitSize w →
+      (R + (w + 1) ≤ p ∨ p + recSplitSize w T ≤ R) := by
+    intro R h1 h2; rcases hW with h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr (by omega)
+  have hA_disj := hW_disj witA (by unfold witA rsWitA; omega) (by omega)
+  have hQ_disj := hW_disj witQ (by unfold witQ rsWitQ; omega) (by omega)
+  have hC_disj := hW_disj witC (by unfold witC rsWitC; omega) (by omega)
+  have hM_val : val σ nodeM (w + 1) = st.nodes step := hinv.1 step (by omega)
+  set M := st.nodes step
+  set w' := clampWit M (rawWitsOf σ Wb w step)
+  set d := findSplitDivisor M w'.a w'.Q w'.c w T
+  set q := if d = 0 then 0 else M / d
+  -- Rebind the abstract states so the original step-6/7 proof applies.
+  -- σ1/σ2/σ5 are parameters; the original names are reused below.
   -- Step 6: rsWriteChildrenG
   have hwc := rsWriteChildrenG_spec p dReg qReg doSplit ohCur fireBit w (curS := st.splits) (w - 1) σ5
     (by omega) (by omega) (by unfold doSplit rsDoSplit; omega) (by omega) (by omega)
@@ -5228,12 +5598,116 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
       rw [show σ7 i = _ from congrFun hoh i]
       simp only [show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega, ↓reduceIte, hσ6_above i (by omega), hσ5 i, show i ≠ doSplit by unfold doSplit rsDoSplit; omega,
         hσ2 i, show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by omega])
+  exact ⟨hσ6_above, hnodeM_eq, hM7, hD7, hwc, hoh⟩
+
+private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep : step < 2 * w - 2)
+    (hW : Out Wb (recSplitWitSize w) p (recSplitSize w T))
+    (st : RecSplitState) (σ : Asg)
+    (hst_sp : st.splits ≤ w - 1)
+    (hst_zero : ∀ j, 2 * st.splits + 1 ≤ j → st.nodes j = 0)
+    (hst_le : ∀ j, st.nodes j ≤ 2 ^ w)
+    (hQle : val σ (rsWitQ Wb w step) (w + 1) ≤ 2 ^ w)
+    (hinv : RsLoopInv Wb w T p st step σ) :
+    let σ' := run (recSplitStepG Wb w T p step) σ
+    (∀ i, ¬ (p ≤ i ∧ i < p + recSplitSize w T) → σ' i = σ i) ∧
+    RsLoopInv Wb w T p (recSplitStepClamped w T step (rawWitsOf σ Wb w step) st) (step + 1) σ' := by
+  intro σ'
+  have hnb := rsNode_bound (w := w) (i := step) (by omega)
+  have hohb := rsOhRow_bound hstep
+  have hwb := rsWit_bound hstep
+  have hcb := rsChildren_bound (by omega : 1 ≤ w)
+  have hoh_step : step * w + w = (step + 1) * w := by rw [Nat.add_mul, Nat.one_mul]
+  have hwa_lt : rsWitA Wb w step + (w + 1) ≤ rsWitQ Wb w step := by
+    unfold rsWitA rsWitQ; simp only [Nat.add_mul, Nat.one_mul]; omega
+  have hwq_lt : rsWitQ Wb w step + (w + 1) ≤ rsWitC Wb w step := by
+    unfold rsWitQ rsWitC; simp only [Nat.add_mul, Nat.one_mul]; omega
+  have hwc_le : rsWitC Wb w step + (w + 1) ≤ Wb + recSplitWitSize w := by
+    unfold rsWitC; omega
+  have hOffs : rsOhOff w + (2 * w - 1) * w = rsHistOff w ∧ rsHistOff w + (2 * w - 2) = rsAccOff w ∧
+      rsAccOff w + (2 * w - 1) = rsDRegOff w ∧ rsDRegOff w + (w + 1) = rsQRegOff w ∧
+      rsQRegOff w + (w + 1) = rsZBitOff w ∧ rsZBitOff w + 1 = rsFireOff w ∧
+      rsFireOff w + 1 = rsFinalZeroOff w ∧ rsFinalZeroOff w + 1 = rsSubOff w ∧
+      rsSubOff w + rsSubSize w T = recSplitSize w T :=
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have hsub : findSplitDivisorSize w T ≤ rsSubSize w T ∧ divQuotSize w ≤ rsSubSize w T ∧
+      w + 1 ≤ rsSubSize w T := by
+    unfold rsSubSize; omega
+  set nodeM := rsNodeReg p w step
+  set dReg := p + rsDRegOff w
+  set qReg := p + rsQRegOff w
+  set zBit := p + rsZBitOff w
+  set fireBit := p + rsFireOff w
+  set doSplit := rsDoSplit p w step
+  set ohCur := p + rsOhOff w + step * w
+  set ohNext := p + rsOhOff w + (step + 1) * w
+  set sub := p + rsSubOff w
+  set witA := rsWitA Wb w step
+  set witQ := rsWitQ Wb w step
+  set witC := rsWitC Wb w step
+  have hW_disj : ∀ R, Wb ≤ R → R + (w + 1) ≤ Wb + recSplitWitSize w →
+      (R + (w + 1) ≤ p ∨ p + recSplitSize w T ≤ R) := by
+    intro R h1 h2; rcases hW with h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr (by omega)
+  have hA_disj := hW_disj witA (by unfold witA rsWitA; omega) (by omega)
+  have hQ_disj := hW_disj witQ (by unfold witQ rsWitQ; omega) (by omega)
+  have hC_disj := hW_disj witC (by unfold witC rsWitC; omega) (by omega)
+  have hM_val : val σ nodeM (w + 1) = st.nodes step := hinv.1 step (by omega)
+  set M := st.nodes step
+  set w' := clampWit M (rawWitsOf σ Wb w step)
+  set d := findSplitDivisor M w'.a w'.Q w'.c w T
+  set q := if d = 0 then 0 else M / d
+  obtain ⟨hσ1, hσ2, hσ5, hd_le, hD1⟩ :=
+    rs_step_flag Wb w T p step hw hstep hW st σ hst_sp hst_zero hst_le hQle hinv
+  set σ1 := run (findSplitDivisorG nodeM witA witQ witC dReg w T sub) σ
+  set σ2 := run (divQuotCleanG nodeM dReg qReg w sub) σ1
+  set doSplitGates := [AG.x zBit, AG.x (ohCur + (w - 1)), AG.ccx zBit (ohCur + (w - 1)) doSplit,
+      AG.x (ohCur + (w - 1)), AG.x zBit]
+  set σ5 := run (isZeroG dReg zBit (w + 1) sub)
+    (run doSplitGates (run (isZeroG dReg zBit (w + 1) sub) σ2))
+  have hσ1 : ∀ i, σ1 i = if dReg ≤ i ∧ i < dReg + (w + 1) then natBit d (i - dReg) else σ i := hσ1
+  have hσ2 : ∀ i, σ2 i = if qReg ≤ i ∧ i < qReg + (w + 1) then natBit q (i - qReg) else σ1 i := hσ2
+  have hσ5 : ∀ i, σ5 i = if i = doSplit then decide (d ≠ 0 ∧ st.splits < w - 1) else σ2 i := hσ5
+  have hD1 : val σ1 dReg (w + 1) = d := hD1
+  have hd_le : d ≤ 2 ^ w := hd_le
+  obtain ⟨hσ6_above, hnodeM_eq, hM7, hD7, hwc, hoh⟩ :=
+    rs_step_write Wb w T p step hw hstep hW st σ hst_sp hst_zero hst_le hQle hinv
+      σ1 σ2 σ5 hσ1 hσ2 hσ5 hD1
+  set σ6 := run (rsWriteChildrenG p dReg qReg doSplit ohCur fireBit w (w - 1)) σ5
+  set σ7 := run (rsOhUpdateG doSplit ohCur ohNext w) σ6
+  have hσ6_above : ∀ i, p + rsOhOff w ≤ i → σ6 i = σ5 i := hσ6_above
+  have hM7 : val σ7 nodeM (w + 1) = M := hM7
+  have hD7 : val σ7 dReg (w + 1) = d := hD7
+  have hwc : σ6 = fun i =>
+      if σ5 doSplit ∧ st.splits < w - 1 ∧
+         p + (2 * st.splits + 1) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 2) * (w + 1) then
+        σ5 i ^^ σ5 (dReg + (i - (p + (2 * st.splits + 1) * (w + 1))))
+      else if σ5 doSplit ∧ st.splits < w - 1 ∧
+         p + (2 * st.splits + 2) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 3) * (w + 1) then
+        σ5 i ^^ σ5 (qReg + (i - (p + (2 * st.splits + 2) * (w + 1))))
+      else σ5 i := hwc
+  have hoh : σ7 = fun i =>
+      if ohNext ≤ i ∧ i < ohNext + w then
+        decide (i - ohNext = if σ6 doSplit then st.splits + 1 else st.splits)
+      else σ6 i := hoh
+  have hwc6 : σ6 = fun i =>
+      if σ5 doSplit ∧ st.splits < w - 1 ∧
+         p + (2 * st.splits + 1) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 2) * (w + 1) then
+        σ5 i ^^ σ5 (dReg + (i - (p + (2 * st.splits + 1) * (w + 1))))
+      else if σ5 doSplit ∧ st.splits < w - 1 ∧
+         p + (2 * st.splits + 2) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 3) * (w + 1) then
+        σ5 i ^^ σ5 (qReg + (i - (p + (2 * st.splits + 2) * (w + 1))))
+      else σ5 i := hwc
+  have hoh7 : σ7 = fun i =>
+      if ohNext ≤ i ∧ i < ohNext + w then
+        decide (i - ohNext = if σ6 doSplit then st.splits + 1 else st.splits)
+      else σ6 i := hoh
   -- Step 8: uncompute qReg
   have hq2 := divQuotCleanG_spec nodeM dReg qReg w sub σ7
     (Or.inl (by unfold nodeM rsNodeReg; omega)) (Or.inl (by omega)) (Or.inl (by omega))
     (Or.inr (by unfold nodeM rsNodeReg; omega)) (Or.inr (by omega))
     (fun i hi1 hi2 => by
-      rw [show σ7 i = _ from congrFun hoh i]
+      rw [show σ7 i = _ from congrFun hoh7 i]
       simp only [show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega, ↓reduceIte, hσ6_above i (by omega), hσ5 i, show i ≠ doSplit by unfold doSplit rsDoSplit; omega,
         hσ2 i, show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by omega,
         hσ1 i, show ¬ (dReg ≤ i ∧ i < dReg + (w + 1)) by omega, hinv.2.2.2.2 i (by omega) (by omega)])
@@ -5243,8 +5717,8 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
   have hσ8_outW : ∀ i, ¬ (p ≤ i ∧ i < p + recSplitSize w T) → σ8 i = σ i := by
     intro i hi
     rw [show σ8 i = _ from congrFun hq2 i]
-    simp only [show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by omega, ↓reduceIte, show σ7 i = _ from congrFun hoh i, show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega]
-    rw [show σ6 i = _ from congrFun hwc i]
+    simp only [show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by omega, ↓reduceIte, show σ7 i = _ from congrFun hoh7 i, show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega]
+    rw [show σ6 i = _ from congrFun hwc6 i]
     have hn1 : ¬ (σ5 doSplit = true ∧ st.splits < w - 1 ∧ p + (2 * st.splits + 1) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 2) * (w + 1)) := by
       rintro ⟨_, hlt, hlo, hhi⟩
       have : (2 * st.splits + 2) * (w + 1) ≤ rsOhOff w := by unfold rsOhOff; exact Nat.mul_le_mul_right (w + 1) (by omega)
@@ -5277,12 +5751,12 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
     (hC_disj.elim (fun h => Or.inr (by omega)) (fun h => Or.inl (by omega)))
     (fun i hi1 hi2 => by
       rw [show σ8 i = _ from congrFun hq2 i]
-      simp only [show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by omega, ↓reduceIte, show σ7 i = _ from congrFun hoh i, show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega,
+      simp only [show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by omega, ↓reduceIte, show σ7 i = _ from congrFun hoh7 i, show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega,
         hσ6_above i (by omega), hσ5 i, show i ≠ doSplit by unfold doSplit rsDoSplit; omega,
         hσ2 i, hσ1 i, show ¬ (dReg ≤ i ∧ i < dReg + (w + 1)) by omega, hinv.2.2.2.2 i (by omega) (by omega)])
     (by rw [hM8]; exact hst_le step) (by rw [hQ8]; exact hQle)
   have hσ'_eq : σ' = run (findSplitDivisorG nodeM witA witQ witC dReg w T sub) σ8 := by
-    simp only [σ', recSplitStepG, run_append, σ8, σ7, σ6, σ5, σ4, σ3, σ2, σ1,
+    simp only [σ', recSplitStepG, run_append, σ8, σ7, σ6, σ5, σ2, σ1,
       nodeM, dReg, qReg, zBit, fireBit, doSplit, ohCur, ohNext, sub, witA, witQ, witC, doSplitGates]
   -- Assemble all 6 postconditions!
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -5299,7 +5773,7 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
       simp only [show run _ σ8 i = _ from congrFun hf2 i,
           show ¬ (dReg ≤ i ∧ i < dReg + (w + 1)) by unfold rsNodeReg at hi2; omega, ↓reduceIte, show σ8 i = _ from congrFun hq2 i,
         show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by unfold rsNodeReg at hi2; omega,
-        show σ7 i = _ from congrFun hoh i,
+        show σ7 i = _ from congrFun hoh7 i,
         show ¬ (ohNext ≤ i ∧ i < ohNext + w) by unfold rsNodeReg at hi2; omega]
     rw [val_congr hσ'_node]
     have hds5 : σ5 doSplit = decide (d ≠ 0 ∧ st.splits < w - 1) := by rw [hσ5 doSplit]; simp
@@ -5315,9 +5789,11 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
       by_cases hj1 : j = 2 * st.splits + 1
       · subst hj1
         have hpos : 0 < 2 ^ w := Nat.two_pow_pos w
-        have hlt : d < 2 ^ (w + 1) := by rw [Nat.pow_succ]; omega
+        have hlt : d < 2 ^ (w + 1) := by
+          have := hd_le
+          rw [Nat.pow_succ]; omega
         rw [val_natBit (w + 1) (rsNodeReg p w (2 * st.splits + 1)) d σ6 (fun k hk => by
-          rw [show σ6 _ = _ from congrFun hwc _]
+          rw [show σ6 _ = _ from congrFun hwc6 _]
           have hlo : p + (2 * st.splits + 1) * (w + 1) ≤ rsNodeReg p w (2 * st.splits + 1) + k := by unfold rsNodeReg; omega
           have hhi : rsNodeReg p w (2 * st.splits + 1) + k < p + (2 * st.splits + 2) * (w + 1) := by
             unfold rsNodeReg; simp only [Nat.add_mul, Nat.one_mul]; omega
@@ -5346,7 +5822,7 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
           have hq_le : M / d ≤ 2 ^ w := Nat.le_trans (Nat.div_le_self M d) (hst_le step)
           have hlt : M / d < 2 ^ (w + 1) := by rw [Nat.pow_succ]; omega
           rw [val_natBit (w + 1) (rsNodeReg p w (2 * st.splits + 2)) (M / d) σ6 (fun k hk => by
-            rw [show σ6 _ = _ from congrFun hwc _]
+            rw [show σ6 _ = _ from congrFun hwc6 _]
             have hnot1 : ¬ (p + (2 * st.splits + 1) * (w + 1) ≤ rsNodeReg p w (2 * st.splits + 2) + k ∧
                 rsNodeReg p w (2 * st.splits + 2) + k < p + (2 * st.splits + 2) * (w + 1)) := by
               unfold rsNodeReg; omega
@@ -5372,7 +5848,7 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
           rw [← hinv.1 j hj]
           apply val_congr; intro i hi1 hi2
           have hnbj := rsNode_bound (w := w) (i := j) hj
-          rw [show σ6 i = _ from congrFun hwc i]
+          rw [show σ6 i = _ from congrFun hwc6 i]
           have hn1 : ¬ (p + (2 * st.splits + 1) * (w + 1) ≤ i ∧ i < p + (2 * st.splits + 2) * (w + 1)) := by
             unfold rsNodeReg at hi1 hi2
             by_cases hlt : j < 2 * st.splits + 1
@@ -5398,7 +5874,7 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
       rw [← hinv.1 j hj]
       apply val_congr; intro i hi1 hi2
       have hnbj := rsNode_bound (w := w) (i := j) hj
-      rw [show σ6 i = _ from congrFun hwc i]
+      rw [show σ6 i = _ from congrFun hwc6 i]
       simp only [hds_f, Bool.false_eq_true, false_and, ↓reduceIte, hσ5 i,
         show i ≠ doSplit by unfold rsNodeReg at hi2; unfold doSplit rsDoSplit; omega,
         hσ2 i, show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by unfold rsNodeReg at hi2; omega,
@@ -5409,7 +5885,7 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
     simp only [show run _ σ8 _ = _ from congrFun hf2 _,
         show ¬ (dReg ≤ rsOhReg p w (step + 1) s ∧ rsOhReg p w (step + 1) s < dReg + (w + 1)) by unfold rsOhReg; omega, ↓reduceIte, show σ8 _ = _ from congrFun hq2 _,
       show ¬ (qReg ≤ rsOhReg p w (step + 1) s ∧ rsOhReg p w (step + 1) s < qReg + (w + 1)) by unfold rsOhReg; omega,
-      show σ7 _ = _ from congrFun hoh _]
+      show σ7 _ = _ from congrFun hoh7 _]
     have hmem : ohNext ≤ rsOhReg p w (step + 1) s ∧ rsOhReg p w (step + 1) s < ohNext + w := by
       unfold ohNext rsOhReg; omega
     have hsub0 : rsOhReg p w (step + 1) s - ohNext = s := by unfold ohNext rsOhReg; omega
@@ -5439,7 +5915,7 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
     simp only [show ¬ (dReg ≤ idx ∧ idx < dReg + (w + 1)) by unfold idx rsOhReg; omega, ↓reduceIte,
       show σ8 idx = _ from congrFun hq2 idx,
       show ¬ (qReg ≤ idx ∧ idx < qReg + (w + 1)) by unfold idx rsOhReg; omega,
-      show σ7 idx = _ from congrFun hoh idx,
+      show σ7 idx = _ from congrFun hoh7 idx,
       show ¬ (ohNext ≤ idx ∧ idx < ohNext + w) by unfold idx ohNext rsOhReg; omega,
       hσ6_above idx (by unfold idx rsOhReg; omega), hσ5 idx,
       show idx ≠ doSplit by unfold idx rsOhReg doSplit rsDoSplit; omega,
@@ -5452,7 +5928,7 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
     simp only [show ¬ (dReg ≤ idx ∧ idx < dReg + (w + 1)) by unfold idx rsDoSplit; omega, ↓reduceIte,
       show σ8 idx = _ from congrFun hq2 idx,
       show ¬ (qReg ≤ idx ∧ idx < qReg + (w + 1)) by unfold idx rsDoSplit; omega,
-      show σ7 idx = _ from congrFun hoh idx,
+      show σ7 idx = _ from congrFun hoh7 idx,
       show ¬ (ohNext ≤ idx ∧ idx < ohNext + w) by unfold idx ohNext rsDoSplit; omega,
       hσ6_above idx (by unfold idx rsDoSplit; omega), hσ5 idx,
       show idx ≠ doSplit by unfold idx doSplit rsDoSplit; omega,
@@ -5464,18 +5940,18 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
     by_cases hiD : dReg ≤ i ∧ i < dReg + (w + 1)
     · simp only [hiD, and_self, ↓reduceIte, show σ8 i = _ from congrFun hq2 i,
         show ¬ (qReg ≤ i ∧ i < qReg + (w + 1)) by omega,
-        show σ7 i = _ from congrFun hoh i, show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega,
+        show σ7 i = _ from congrFun hoh7 i, show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega,
         hσ6_above i (by omega), hσ5 i, show i ≠ doSplit by unfold doSplit rsDoSplit; omega,
         hσ2 i, hσ1 i, hM8, hA8, hQ8, hC8]
       exact Bool.xor_self _
     · simp only [hiD, ↓reduceIte, show σ8 i = _ from congrFun hq2 i]
       by_cases hiQ : qReg ≤ i ∧ i < qReg + (w + 1)
-      · simp only [hiQ, and_self, ↓reduceIte, show σ7 i = _ from congrFun hoh i,
+      · simp only [hiQ, and_self, ↓reduceIte, show σ7 i = _ from congrFun hoh7 i,
           show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega,
           hσ6_above i (by omega), hσ5 i, show i ≠ doSplit by unfold doSplit rsDoSplit; omega,
           hσ2 i, hM7, hD7]
         exact Bool.xor_self _
-      · simp only [hiQ, ↓reduceIte, show σ7 i = _ from congrFun hoh i,
+      · simp only [hiQ, ↓reduceIte, show σ7 i = _ from congrFun hoh7 i,
           show ¬ (ohNext ≤ i ∧ i < ohNext + w) by omega,
           hσ6_above i (by omega), hσ5 i, show i ≠ doSplit by unfold doSplit rsDoSplit; omega,
           hσ2 i, hσ1 i, hiD]

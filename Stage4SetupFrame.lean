@@ -555,7 +555,6 @@ theorem mulLIC_valid (N a j w : Nat) (hj : j ≤ jBudget w) :
     (fun g hg => setupIC_valid N a j w hj g (List.mem_reverse.mp hg))
 
 
-set_option maxHeartbeats 4000000 in
 theorem mulLIC_spec (N a j w : Nat) (c : Bool) (v : Nat)
     (hN : 2 ≤ N) (hNw : N ≤ 2 ^ w) (hcop : Nat.Coprime a N)
     (hj : j ≤ jBudget w) (hv : v < N) :

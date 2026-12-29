@@ -96,7 +96,6 @@ theorem euStep_bounds (N w : Nat) (s : ES) (hN : 0 < N)
     refine ⟨hr1, Nat.le_trans (Nat.le_of_lt (Nat.mod_lt _ (by omega))) hr1, hu1,
       Nat.mod_lt _ hN⟩
 
-set_option maxHeartbeats 4000000 in
 /-- **Extended-Euclid loop (proved).**  Starting from a state block at `Ib` whose five
     registers hold `s`, after `m` steps the block at `euBase` holds `euIter N m s`. -/
 theorem euLoop_spec (Nr w : Nat) : ∀ (Ib m p : Nat) (σ : Asg),

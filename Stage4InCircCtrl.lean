@@ -85,7 +85,6 @@ theorem gcd_N_a_mod (N a : Nat) (hg : Nat.gcd N a = 1) :
 
 /-! ## Part 1b: `invClean_spec` -/
 
-set_option maxHeartbeats 4000000 in
 theorem invClean_spec (Ab Nr Tb w p : Nat) (σ : Asg)
     (hA : Out Ab (w + 1) p (invSize w)) (hN : Out Nr (w + 1) p (invSize w))
     (hT : Out Tb (w + 1) p (invSize w))

@@ -274,7 +274,614 @@ theorem selG_frame (z u t r n : Nat) (hu : u + n ≤ r ∨ r + n ≤ u) (ht : t 
     (hi : ¬ (r ≤ i ∧ i < r + n)) : run (selG z u t r n) σ i = σ i := by
   rw [selG_spec z u t r n hu ht hz hzt, ite_f hi]
 
-set_option maxHeartbeats 4000000 in
+/-- After the constant-one gate and the nonzero comparison. -/
+private theorem euStep_geq_stage (R0b R1b w p : Nat)
+    (hR0 : Out R0b (w + 1) p (euSize w)) (hR1 : Out R1b (w + 1) p (euSize w))
+    (σ : Asg) (hz : ∀ i, p ≤ i → i < p + euSize w → σ i = false) :
+    (∀ i, ¬ (p ≤ i ∧ i < p + 4 * (w + 1) + 1) →
+      run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ) i = σ i) ∧
+    run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ) (p + 3 * (w + 1)) =
+      decide (1 ≤ val σ R1b (w + 1)) ∧
+    val (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ)) R0b (w + 1) =
+      val σ R0b (w + 1) ∧
+    val (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ)) R1b (w + 1) =
+      val σ R1b (w + 1) := by
+  unfold Out at *
+  unfold euSize at *
+  have s1 : ∀ i, run [AG.x p] σ i = if i = p then !σ i else σ i := fun i => rfl
+  have v1 := val_one_at σ p w (fun i a b => hz i a (by omega))
+  generalize hσ1 : run [AG.x p] σ = σ1 at s1 v1
+  have fr1 : ∀ i, i ≠ p → σ1 i = σ i := fun i h => by rw [s1, ite_f h]
+  obtain ⟨fr2, nz2, _⟩ := geq_spec R1b p (w + 1) (p + (w + 1)) σ1 (by unfold Out geqSize; omega)
+    (by unfold Out geqSize; omega)
+    (fun i a b => by unfold geqSize at b; rw [fr1 i (by omega)]; exact hz i (by omega) (by omega))
+  rw [v1, val_congr (fun i a b => fr1 i (by omega))] at nz2
+  rw [show p + (w + 1) + 2 * (w + 1) = p + 3 * (w + 1) by omega] at nz2
+  refine ⟨fun i h => ?_, nz2, ?_, ?_⟩
+  · rw [fr2 i (by unfold geqSize; omega), fr1 i (by omega)]
+  · exact val_congr (fun i a b => by rw [fr2 i (by unfold geqSize; omega), fr1 i (by omega)])
+  · exact val_congr (fun i a b => by rw [fr2 i (by unfold geqSize; omega), fr1 i (by omega)])
+
+/-- After restoring division of `r₀` by `r₁`. -/
+private theorem euStep_div_stage (R0b R1b w p : Nat)
+    (hR0 : Out R0b (w + 1) p (euSize w)) (hR1 : Out R1b (w + 1) p (euSize w))
+    (σ : Asg) (hz : ∀ i, p ≤ i → i < p + euSize w → σ i = false)
+    (hr1 : val σ R1b (w + 1) ≤ 2 ^ w) :
+    (∀ i, ¬ (p ≤ i ∧ i < p + 4 * (w + 1) + 1 + divSize w (w + 1)) →
+      run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+        (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ)) i = σ i) ∧
+    (0 < val σ R1b (w + 1) →
+      val (run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+        (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ)))
+        (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1) =
+          val σ R0b (w + 1) % val σ R1b (w + 1) ∧
+      val (run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+        (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ)))
+        (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1) =
+          val σ R0b (w + 1) / val σ R1b (w + 1)) := by
+  obtain ⟨fr12, _, vr0, vr1⟩ := euStep_geq_stage R0b R1b w p hR0 hR1 σ hz
+  unfold Out at *
+  unfold euSize at *
+  generalize hσ2 : run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ) = σ2 at fr12 vr0 vr1
+  have hzD : ∀ i, p + 4 * (w + 1) + 1 ≤ i → i < p + 4 * (w + 1) + 1 + divSize w (w + 1) →
+      σ2 i = false := fun i a b => by
+    rw [fr12 i (by omega)]; exact hz i (by omega) (by omega)
+  have fr3 : ∀ i, ¬ (p + 4 * (w + 1) + 1 ≤ i ∧ i < p + 4 * (w + 1) + 1 + divSize w (w + 1)) →
+      run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1)) σ2 i = σ2 i :=
+    fun i h => run_frame (divG_writes _ _ _ _ _) σ2 h
+  refine ⟨fun i h => ?_, fun h0 => ?_⟩
+  · rw [fr3 i (by omega), fr12 i (by omega)]
+  · obtain ⟨_, rem, quot⟩ := div_spec R0b R1b w (w + 1) (p + 4 * (w + 1) + 1) σ2
+      (by unfold Out; omega) (by unfold Out; omega) hzD
+      (by rw [vr1]; exact h0) (by rw [vr1]; exact hr1)
+    rw [vr0, vr1] at rem quot
+    unfold divQ at quot
+    exact ⟨rem, quot⟩
+
+
+/-- After `(u₀ + u₁ · q) mod N`. -/
+private theorem euStep_mul_stage (R0b R1b U0b U1b Nr w p : Nat)
+    (hR0 : Out R0b (w + 1) p (euSize w)) (hR1 : Out R1b (w + 1) p (euSize w))
+    (hU0 : Out U0b (w + 1) p (euSize w)) (hU1 : Out U1b (w + 1) p (euSize w))
+    (hN : Out Nr (w + 1) p (euSize w))
+    (σ : Asg) (hz : ∀ i, p ≤ i → i < p + euSize w → σ i = false)
+    (hNw : val σ Nr (w + 1) ≤ 2 ^ w) (hr1 : val σ R1b (w + 1) ≤ 2 ^ w)
+    (hu0 : val σ U0b (w + 1) < val σ Nr (w + 1)) (hu1 : val σ U1b (w + 1) < val σ Nr (w + 1)) :
+    (∀ i, ¬ (p ≤ i ∧
+        i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1)) →
+      run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
+        (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+        (run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+          (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ))) i = σ i) ∧
+    val (run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
+        (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+        (run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+          (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ))))
+      (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1) =
+      (val σ U0b (w + 1) + val σ U1b (w + 1) *
+        val (run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+          (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ)))
+          (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)) % val σ Nr (w + 1) ∧
+    (∀ i, p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1) ≤ i →
+      i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1) +
+        4 * (w + 1) + 1 →
+      run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
+        (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+        (run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+          (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ))) i = false) := by
+  obtain ⟨fr13, _⟩ := euStep_div_stage R0b R1b w p hR0 hR1 σ hz hr1
+  generalize hσ3 : run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1))
+      (run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ)) = σ3
+  have fr13' : ∀ i, ¬ (p ≤ i ∧ i < p + 4 * (w + 1) + 1 + divSize w (w + 1)) → σ3 i = σ i :=
+    fun i h => by rw [← hσ3]; exact fr13 i h
+  have h2N : 2 * val σ Nr (w + 1) ≤ 2 ^ (w + 1) := by rw [Nat.pow_succ]; omega
+  unfold Out at *
+  unfold euSize at *
+  have vN3 : val σ3 Nr (w + 1) = val σ Nr (w + 1) := val_congr (fun i a b => fr13' i (by omega))
+  have vU03 : val σ3 U0b (w + 1) = val σ U0b (w + 1) := val_congr (fun i a b => fr13' i (by omega))
+  have vU13 : val σ3 U1b (w + 1) = val σ U1b (w + 1) := val_congr (fun i a b => fr13' i (by omega))
+  have hzM : ∀ i, p + 4 * (w + 1) + 1 + divSize w (w + 1) ≤ i →
+      i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1) → σ3 i = false :=
+    fun i a b => by rw [fr13' i (by omega)]; exact hz i (by omega) (by omega)
+  have mv := mulLoop_spec Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
+    (p + 4 * (w + 1) + 1 + divSize w (w + 1)) σ3 (by unfold Out; omega) (by unfold Out; omega)
+    (by unfold Out; unfold divSize at *; omega) (by unfold Out; omega) hzM
+    (by rw [vU13, vN3]; exact hu1) (by rw [vU03, vN3]; exact hu0) (by rw [vN3]; exact h2N)
+  rw [vN3, vU03, vU13] at mv
+  have fr4 : ∀ i, ¬ (p + 4 * (w + 1) + 1 + divSize w (w + 1) ≤ i ∧
+      i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1)) →
+      run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
+        (p + 4 * (w + 1) + 1 + divSize w (w + 1))) σ3 i = σ3 i :=
+    fun i h => run_frame (mulLoopG_writes _ _ _ _ _ _ _) σ3 h
+  have fr14 : ∀ i, ¬ (p ≤ i ∧
+      i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1)) →
+      run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
+        (p + 4 * (w + 1) + 1 + divSize w (w + 1))) σ3 i = σ i := fun i h => by
+    rw [fr4 i (by omega), fr13' i (by omega)]
+  refine ⟨fr14, mv, ?_⟩
+  intro i a b
+  rw [fr14 i (by omega)]
+  exact hz i (by omega) (by omega)
+
+
+
+/-- The output base of one Euclid step. -/
+private theorem euE_def (w p : Nat) :
+    eS w p = p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1) := by
+  unfold eS eM eD; rfl
+
+/-- An input register of width `w+1` is disjoint from the five output registers. -/
+private theorem eu_out_disj (b w p E : Nat) (h : Out b (w + 1) p (euSize w)) (hE : E = eS w p) :
+    b + (w + 1) ≤ E ∨ E + 4 * (w + 1) + 1 ≤ b := by
+  unfold Out at h
+  have hsz : p + euSize w = E + 4 * (w + 1) + 1 := by
+    rw [hE]; unfold eS eM eD euSize; omega
+  have hpE : p ≤ E := by rw [hE]; unfold eS eM eD; omega
+  omega
+
+/-- The nonzero flag sits strictly before the output registers. -/
+private theorem eu_nz_lt_E (w p E : Nat) (hE : E = eS w p) : p + 3 * (w + 1) < E := by
+  rw [hE]; unfold eS eM eD; omega
+
+/-- First two selects of one Euclid step: write `r₀` and `r₁`. -/
+private theorem euStep_sel01 (R0b R1b w p E : Nat)
+    (l0 : Out R0b (w + 1) p (euSize w)) (l1 : Out R1b (w + 1) p (euSize w))
+    (σ4 : Asg) (hE0 : ∀ i, E ≤ i → i < E + 4 * (w + 1) + 1 → σ4 i = false)
+    (hE : E = eS w p) :
+    let σ5 := run (selG (p + 3 * (w + 1)) R1b R0b E (w + 1)) σ4
+    let σ6 := run (selG (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b
+      (E + (w + 1)) (w + 1)) σ5
+    (∀ i, ¬ (E ≤ i ∧ i < E + (w + 1)) → σ5 i = σ4 i) ∧
+    (∀ i, ¬ (E + (w + 1) ≤ i ∧ i < E + 2 * (w + 1)) → σ6 i = σ5 i) ∧
+    σ5 (p + 3 * (w + 1)) = σ4 (p + 3 * (w + 1)) ∧
+    σ6 (p + 3 * (w + 1)) = σ4 (p + 3 * (w + 1)) ∧
+    val σ5 E (w + 1) =
+      (if σ4 (p + 3 * (w + 1)) then val σ4 R1b (w + 1) else val σ4 R0b (w + 1)) ∧
+    val σ6 (E + (w + 1)) (w + 1) =
+      (if σ5 (p + 3 * (w + 1)) then
+        val σ5 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1)
+      else val σ5 R1b (w + 1)) := by
+  intro σ5 σ6
+  have hd := divR_loc w (w + 1) (eD w p)
+  have hR0 := eu_out_disj R0b w p E l0 hE
+  have hR1 := eu_out_disj R1b w p E l1 hE
+  have hzE := eu_nz_lt_E w p E hE
+  have heD : eD w p = p + 4 * (w + 1) + 1 := rfl
+  have hdiv : divR w (w + 1) (p + 4 * (w + 1) + 1) + (w + 1) ≤ E := by
+    have := hd.2; rw [heD] at this; rw [hE]; unfold eS eM eD at *; omega
+  have hdivL : p + 4 * (w + 1) + 1 ≤ divR w (w + 1) (p + 4 * (w + 1) + 1) := by
+    have := hd.1; rwa [heD] at this
+  have hR0z : R0b + (w + 1) ≤ p + 3 * (w + 1) ∨ p + 3 * (w + 1) < R0b := by
+    unfold Out at l0
+    have : p + 3 * (w + 1) < p + euSize w := by unfold euSize; omega
+    omega
+  have hR1z : R1b + (w + 1) ≤ p + 3 * (w + 1) ∨ p + 3 * (w + 1) < R1b := by
+    unfold Out at l1
+    have : p + 3 * (w + 1) < p + euSize w := by unfold euSize; omega
+    omega
+  have sp5 := selG_spec (p + 3 * (w + 1)) R1b R0b E (w + 1)
+    (by omega) (by omega) (by omega) (by omega)
+  have vv5 := selG_val (p + 3 * (w + 1)) R1b R0b E (w + 1)
+    (by omega) (by omega) (by omega) (by omega) σ4
+    (fun i a b => hE0 i a (by omega))
+  have f54 : ∀ i, ¬ (E ≤ i ∧ i < E + (w + 1)) → σ5 i = σ4 i := fun i h => by
+    dsimp [σ5]; rw [sp5, ite_f h]
+  have sp6 := selG_spec (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b
+    (E + (w + 1)) (w + 1) (by omega) (by omega) (by omega) (by omega)
+  have vv6 := selG_val (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b
+    (E + (w + 1)) (w + 1) (by omega) (by omega) (by omega) (by omega) σ5
+    (fun i a b => by
+      have hf : ¬ (E ≤ i ∧ i < E + (w + 1)) := by omega
+      rw [f54 i hf]; exact hE0 i (by omega) (by omega))
+  have f65 : ∀ i, ¬ (E + (w + 1) ≤ i ∧ i < E + 2 * (w + 1)) → σ6 i = σ5 i := fun i h => by
+    dsimp [σ6]; rw [sp6]
+    have h' : ¬ (E + (w + 1) ≤ i ∧ i < E + (w + 1) + (w + 1)) := by
+      intro ⟨ha, hb⟩; exact h ⟨ha, by omega⟩
+    rw [ite_f h']
+  refine ⟨f54, f65, f54 _ (by omega), ?_, vv5, vv6⟩
+  rw [f65 _ (by omega), f54 _ (by omega)]
+
+/-- Last two selects of one Euclid step: write `u₀` and `u₁`. -/
+private theorem euStep_sel23 (U0b U1b w p E : Nat)
+    (l2 : Out U0b (w + 1) p (euSize w)) (l3 : Out U1b (w + 1) p (euSize w))
+    (σ4 σ6 : Asg)
+    (hE0 : ∀ i, E ≤ i → i < E + 4 * (w + 1) + 1 → σ4 i = false)
+    (hE : E = eS w p)
+    (f64 : ∀ i, ¬ (E ≤ i ∧ i < E + 2 * (w + 1)) → σ6 i = σ4 i) :
+    let σ7 := run (selG (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1)) σ6
+    let σ8 := run (selG (p + 3 * (w + 1))
+        (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+        U1b (E + 3 * (w + 1)) (w + 1)) σ7
+    (∀ i, ¬ (E + 2 * (w + 1) ≤ i ∧ i < E + 3 * (w + 1)) → σ7 i = σ6 i) ∧
+    (∀ i, ¬ (E + 3 * (w + 1) ≤ i ∧ i < E + 4 * (w + 1)) → σ8 i = σ7 i) ∧
+    σ7 (p + 3 * (w + 1)) = σ6 (p + 3 * (w + 1)) ∧
+    σ8 (p + 3 * (w + 1)) = σ6 (p + 3 * (w + 1)) ∧
+    val σ7 (E + 2 * (w + 1)) (w + 1) =
+      (if σ6 (p + 3 * (w + 1)) then val σ6 U1b (w + 1) else val σ6 U0b (w + 1)) ∧
+    val σ8 (E + 3 * (w + 1)) (w + 1) =
+      (if σ7 (p + 3 * (w + 1)) then
+        val σ7 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1)
+      else val σ7 U1b (w + 1)) := by
+  intro σ7 σ8
+  have hm := mulRes_loc (w + 1) U0b (w + 1) (eM w p)
+  have hU0 := eu_out_disj U0b w p E l2 hE
+  have hU1 := eu_out_disj U1b w p E l3 hE
+  have hzE := eu_nz_lt_E w p E hE
+  have hU0z : U0b + (w + 1) ≤ p + 3 * (w + 1) ∨ p + 3 * (w + 1) < U0b := by
+    unfold Out at l2
+    have : p + 3 * (w + 1) < p + euSize w := by unfold euSize; omega
+    omega
+  have hU1z : U1b + (w + 1) ≤ p + 3 * (w + 1) ∨ p + 3 * (w + 1) < U1b := by
+    unfold Out at l3
+    have : p + 3 * (w + 1) < p + euSize w := by unfold euSize; omega
+    omega
+  have hmE :
+      mulRes (w + 1) U0b (w + 1) (eM w p) = U0b ∨
+        mulRes (w + 1) U0b (w + 1) (eM w p) + (w + 1) ≤ E := by
+    rcases hm with h | h
+    · exact Or.inl h
+    · right; have := h.2; rw [hE]; unfold eS eM at *; omega
+  have hm' :
+      mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)) + (w + 1) ≤
+        E + 3 * (w + 1) ∨
+      E + 3 * (w + 1) + (w + 1) ≤
+        mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)) := by
+    have heq : eM w p = p + 4 * (w + 1) + 1 + divSize w (w + 1) := by unfold eM eD; rfl
+    rcases hmE with h | h
+    · rw [← heq, h]
+      rcases hU0 with hU | hU
+      · left; omega
+      · right; omega
+    · left; rw [← heq]; omega
+  have hzM :
+      p + 3 * (w + 1) <
+        mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)) ∨
+      mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)) + (w + 1) ≤
+        p + 3 * (w + 1) := by
+    have heq : eM w p = p + 4 * (w + 1) + 1 + divSize w (w + 1) := by unfold eM eD; rfl
+    rcases hm with h | h
+    · rw [← heq, h]
+      rcases hU0z with hU | hU
+      · right; exact hU
+      · left; exact hU
+    · left
+      have hle := h.1
+      have heM : p + 3 * (w + 1) < eM w p := by unfold eM eD; omega
+      rw [← heq]; omega
+  have sp7 := selG_spec (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1)
+    (by omega) (by omega) (by omega) (by omega)
+  have vv7 := selG_val (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1)
+    (by omega) (by omega) (by omega) (by omega) σ6
+    (fun i a b => by
+      have hf : ¬ (E ≤ i ∧ i < E + 2 * (w + 1)) := by omega
+      rw [f64 i hf]; exact hE0 i (by omega) (by omega))
+  have f76 : ∀ i, ¬ (E + 2 * (w + 1) ≤ i ∧ i < E + 3 * (w + 1)) → σ7 i = σ6 i := fun i h => by
+    dsimp [σ7]; rw [sp7]
+    have h' : ¬ (E + 2 * (w + 1) ≤ i ∧ i < E + 2 * (w + 1) + (w + 1)) := by
+      intro ⟨ha, hb⟩; exact h ⟨ha, by omega⟩
+    rw [ite_f h']
+  have sp8 := selG_spec (p + 3 * (w + 1))
+    (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+    U1b (E + 3 * (w + 1)) (w + 1) hm' (by omega) (by omega) (by omega)
+  have vv8 := selG_val (p + 3 * (w + 1))
+    (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+    U1b (E + 3 * (w + 1)) (w + 1) hm' (by omega) (by omega) (by omega) σ7
+    (fun i a b => by
+      have hf76 : ¬ (E + 2 * (w + 1) ≤ i ∧ i < E + 3 * (w + 1)) := by omega
+      have hf64 : ¬ (E ≤ i ∧ i < E + 2 * (w + 1)) := by omega
+      rw [f76 i hf76, f64 i hf64]; exact hE0 i (by omega) (by omega))
+  have f87 : ∀ i, ¬ (E + 3 * (w + 1) ≤ i ∧ i < E + 4 * (w + 1)) → σ8 i = σ7 i := fun i h => by
+    dsimp [σ8]; rw [sp8]
+    have h' : ¬ (E + 3 * (w + 1) ≤ i ∧ i < E + 3 * (w + 1) + (w + 1)) := by
+      intro ⟨ha, hb⟩; exact h ⟨ha, by omega⟩
+    rw [ite_f h']
+  refine ⟨f76, f87, f76 _ (by omega), ?_, vv7, vv8⟩
+  rw [f87 _ (by omega), f76 _ (by omega)]
+
+/-- Parity update after the four selects. -/
+private theorem euStep_par (Pw w p E : Nat)
+    (hP : Pw < E ∨ E + 4 * (w + 1) + 1 ≤ Pw)
+    (hzE : p + 3 * (w + 1) < E) (σ8 : Asg) :
+    ∀ i, run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i =
+      if i = E + 4 * (w + 1) then ((σ8 i ^^ σ8 Pw) ^^ σ8 (p + 3 * (w + 1))) else σ8 i := by
+  intro i
+  show (AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))).step
+      ((AG.cx Pw (E + 4 * (w + 1))).step σ8) i = _
+  simp only [AG.step]
+  by_cases h : i = E + 4 * (w + 1)
+  · have hnz : p + 3 * (w + 1) ≠ E + 4 * (w + 1) := by omega
+    have hPne : Pw ≠ E + 4 * (w + 1) := by
+      intro heq; rcases hP with hP | hP <;> omega
+    rw [ite_t h, ite_t h, ite_t h, ite_f hnz]
+  · rw [ite_f h, ite_f h, ite_f h]
+
+/-- Select/readout half of one Euclid step, starting from the post-multiply state. -/
+private theorem euStep_from_σ4
+    (R0b R1b U0b U1b Pw Nr w p : Nat)
+    (l0 : Out R0b (w + 1) p (euSize w)) (l1 : Out R1b (w + 1) p (euSize w))
+    (l2 : Out U0b (w + 1) p (euSize w)) (l3 : Out U1b (w + 1) p (euSize w))
+    (l4 : Pw < p ∨ p + euSize w ≤ Pw)
+    (σ σ2 σ3 σ4 : Asg) (E : Nat)
+    (hd : eD w p ≤ divR w (w + 1) (eD w p) ∧
+      divR w (w + 1) (eD w p) + (w + 1) ≤ eD w p + divSize w (w + 1))
+    (hm : mulRes (w + 1) U0b (w + 1) (eM w p) = U0b ∨
+      eM w p ≤ mulRes (w + 1) U0b (w + 1) (eM w p) ∧
+        mulRes (w + 1) U0b (w + 1) (eM w p) + (w + 1) ≤ eM w p + (w + 1) * stepSize (w + 1))
+    (_fr12 : ∀ i, ¬ (p ≤ i ∧ i < p + 4 * (w + 1) + 1) → σ2 i = σ i)
+    (nz2 : σ2 (p + 3 * (w + 1)) = decide (1 ≤ val σ R1b (w + 1)))
+    (fr3 : ∀ i, ¬ (p + 4 * (w + 1) + 1 ≤ i ∧ i < p + 4 * (w + 1) + 1 + divSize w (w + 1)) →
+      σ3 i = σ2 i)
+    (fr4 : ∀ i, ¬ (p + 4 * (w + 1) + 1 + divSize w (w + 1) ≤ i ∧
+      i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1)) →
+      σ4 i = σ3 i)
+    (fr14 : ∀ i, ¬ (p ≤ i ∧ i < E) → σ4 i = σ i)
+    (dv : 0 < val σ R1b (w + 1) →
+      val σ3 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1) =
+        val σ R0b (w + 1) % val σ R1b (w + 1) ∧
+      val σ3 (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1) =
+        val σ R0b (w + 1) / val σ R1b (w + 1))
+    (mv : val σ4 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1) =
+      (val σ U0b (w + 1) + val σ U1b (w + 1) *
+        val σ3 (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)) % val σ Nr (w + 1))
+    (hE0 : ∀ i, E ≤ i → i < E + 4 * (w + 1) + 1 → σ4 i = false)
+    (hE : E = eS w p)
+    (hσrun : run (euStepG R0b R1b U0b U1b Pw Nr w p) σ =
+      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))]
+        (run (selG (p + 3 * (w + 1))
+            (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+            U1b (E + 3 * (w + 1)) (w + 1))
+          (run (selG (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1))
+            (run (selG (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b
+                (E + (w + 1)) (w + 1))
+              (run (selG (p + 3 * (w + 1)) R1b R0b E (w + 1)) σ4))))) :
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).r0 ∧
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p + (w + 1)) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).r1 ∧
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p + 2 * (w + 1)) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).u0 ∧
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p + 3 * (w + 1)) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).u1 ∧
+    run (euStepG R0b R1b U0b U1b Pw Nr w p) σ (eS w p + 4 * (w + 1)) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).par := by
+  rw [hσrun, ← hE]
+  set σ5 := run (selG (p + 3 * (w + 1)) R1b R0b E (w + 1)) σ4
+  set σ6 := run (selG (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b
+    (E + (w + 1)) (w + 1)) σ5
+  set σ7 := run (selG (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1)) σ6
+  set σ8 := run (selG (p + 3 * (w + 1))
+      (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+      U1b (E + 3 * (w + 1)) (w + 1)) σ7
+  obtain ⟨f54, f65, nz5, nz6, vv5, vv6⟩ := euStep_sel01 R0b R1b w p E l0 l1 σ4 hE0 hE
+  have f54 : ∀ i, ¬ (E ≤ i ∧ i < E + (w + 1)) → σ5 i = σ4 i := f54
+  have f65 : ∀ i, ¬ (E + (w + 1) ≤ i ∧ i < E + 2 * (w + 1)) → σ6 i = σ5 i := f65
+  have nz5 : σ5 (p + 3 * (w + 1)) = σ4 (p + 3 * (w + 1)) := nz5
+  have nz6 : σ6 (p + 3 * (w + 1)) = σ4 (p + 3 * (w + 1)) := nz6
+  have vv5 : val σ5 E (w + 1) =
+      (if σ4 (p + 3 * (w + 1)) then val σ4 R1b (w + 1) else val σ4 R0b (w + 1)) := vv5
+  have vv6 : val σ6 (E + (w + 1)) (w + 1) =
+      (if σ5 (p + 3 * (w + 1)) then
+        val σ5 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1)
+      else val σ5 R1b (w + 1)) := vv6
+  have f64 : ∀ i, ¬ (E ≤ i ∧ i < E + 2 * (w + 1)) → σ6 i = σ4 i := fun i h => by
+    rw [f65 i (by omega), f54 i (by omega)]
+  obtain ⟨f76, f87, nz7, nz8, vv7, vv8⟩ :=
+    euStep_sel23 U0b U1b w p E l2 l3 σ4 σ6 hE0 hE f64
+  have f76 : ∀ i, ¬ (E + 2 * (w + 1) ≤ i ∧ i < E + 3 * (w + 1)) → σ7 i = σ6 i := f76
+  have f87 : ∀ i, ¬ (E + 3 * (w + 1) ≤ i ∧ i < E + 4 * (w + 1)) → σ8 i = σ7 i := f87
+  have nz7 : σ7 (p + 3 * (w + 1)) = σ6 (p + 3 * (w + 1)) := nz7
+  have nz8 : σ8 (p + 3 * (w + 1)) = σ6 (p + 3 * (w + 1)) := nz8
+  have vv7 : val σ7 (E + 2 * (w + 1)) (w + 1) =
+      (if σ6 (p + 3 * (w + 1)) then val σ6 U1b (w + 1) else val σ6 U0b (w + 1)) := vv7
+  have vv8 : val σ8 (E + 3 * (w + 1)) (w + 1) =
+      (if σ7 (p + 3 * (w + 1)) then
+        val σ7 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1)
+      else val σ7 U1b (w + 1)) := vv8
+  have hPdisj : Pw < E ∨ E + 4 * (w + 1) + 1 ≤ Pw := by
+    have hpE : p ≤ E := by rw [hE]; unfold eS eM eD; omega
+    have hsz : p + euSize w = E + 4 * (w + 1) + 1 := by
+      rw [hE]; unfold eS eM eD euSize; omega
+    omega
+  have s9 := euStep_par Pw w p E hPdisj (eu_nz_lt_E w p E hE) σ8
+  have f85 : ∀ i, ¬ (E + (w + 1) ≤ i ∧ i < E + 4 * (w + 1)) → σ8 i = σ5 i := fun i h => by
+    rw [f87 i (by omega), f76 i (by omega), f65 i (by omega)]
+  have nz4 : σ4 (p + 3 * (w + 1)) = σ2 (p + 3 * (w + 1)) := by
+    have hzE := eu_nz_lt_E w p E hE
+    rw [fr4 _ (by omega), fr3 _ (by omega)]
+  have vin4 : ∀ b, b + (w + 1) ≤ p ∨ p + euSize w ≤ b →
+      val σ4 b (w + 1) = val σ b (w + 1) := fun b hb =>
+    val_congr (fun i a c => fr14 i (by
+      have hpE : p ≤ E := by rw [hE]; unfold eS eM eD; omega
+      have hsz : p + euSize w = E + 4 * (w + 1) + 1 := by
+        rw [hE]; unfold eS eM eD euSize; omega
+      omega))
+  have vin5 : ∀ b, b + (w + 1) ≤ p ∨ p + euSize w ≤ b →
+      val σ5 b (w + 1) = val σ b (w + 1) := fun b hb => by
+    rw [← vin4 b hb]; exact val_congr (fun i a c => f54 i (by
+      have := eu_out_disj b w p E (by unfold Out; exact hb) hE; omega))
+  have vin6 : ∀ b, b + (w + 1) ≤ p ∨ p + euSize w ≤ b →
+      val σ6 b (w + 1) = val σ b (w + 1) := fun b hb => by
+    rw [← vin5 b hb]; exact val_congr (fun i a c => f65 i (by
+      have := eu_out_disj b w p E (by unfold Out; exact hb) hE; omega))
+  have vin7 : ∀ b, b + (w + 1) ≤ p ∨ p + euSize w ≤ b →
+      val σ7 b (w + 1) = val σ b (w + 1) := fun b hb => by
+    rw [← vin6 b hb]; exact val_congr (fun i a c => f76 i (by
+      have := eu_out_disj b w p E (by unfold Out; exact hb) hE; omega))
+  have hR0o : R0b + (w + 1) ≤ p ∨ p + euSize w ≤ R0b := l0
+  have hR1o : R1b + (w + 1) ≤ p ∨ p + euSize w ≤ R1b := l1
+  have hU0o : U0b + (w + 1) ≤ p ∨ p + euSize w ≤ U0b := l2
+  have hU1o : U1b + (w + 1) ≤ p ∨ p + euSize w ≤ U1b := l3
+  rw [nz4] at vv5
+  rw [nz5, nz4] at vv6
+  rw [nz6, nz4] at vv7
+  rw [nz7, nz6, nz4] at vv8
+  rw [vin4 R1b hR1o, vin4 R0b hR0o] at vv5
+  rw [vin5 R1b hR1o] at vv6
+  rw [vin6 U1b hU1o, vin6 U0b hU0o] at vv7
+  rw [vin7 U1b hU1o] at vv8
+  have vrem : val σ5 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1) =
+      val σ3 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1) :=
+    val_congr (fun i a c => by
+      have heD : eD w p = p + 4 * (w + 1) + 1 := rfl
+      have hdivE : divR w (w + 1) (p + 4 * (w + 1) + 1) + (w + 1) ≤ E := by
+        have := hd.2; rw [heD] at this; rw [hE]; unfold eS eM eD at *; omega
+      have hdivL : p + 4 * (w + 1) + 1 ≤ divR w (w + 1) (p + 4 * (w + 1) + 1) := by
+        have := hd.1; rwa [heD] at this
+      have hdivR : divR w (w + 1) (p + 4 * (w + 1) + 1) + (w + 1) ≤
+          p + 4 * (w + 1) + 1 + divSize w (w + 1) := by
+        have := hd.2; rwa [heD] at this
+      have hmulL : p + 4 * (w + 1) + 1 + divSize w (w + 1) ≤ E := by
+        rw [hE]; unfold eS eM eD; omega
+      have hf54 : ¬ (E ≤ i ∧ i < E + (w + 1)) := by omega
+      have hfr4 : ¬ (p + 4 * (w + 1) + 1 + divSize w (w + 1) ≤ i ∧
+          i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1)) := by
+        omega
+      rw [f54 i hf54, fr4 i hfr4])
+  have vmul : val σ7 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+      (w + 1) =
+      val σ4 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1) :=
+    val_congr (fun i a c => by
+      have hm' := hm
+      have : eM w p = p + 4 * (w + 1) + 1 + divSize w (w + 1) := by unfold eM eD; rfl
+      rw [this] at hm'
+      have hzE := eu_nz_lt_E w p E hE
+      have hME : mulRes (w + 1) U0b (w + 1)
+          (p + 4 * (w + 1) + 1 + divSize w (w + 1)) + (w + 1) ≤ E ∨
+          E + 4 * (w + 1) ≤ mulRes (w + 1) U0b (w + 1)
+            (p + 4 * (w + 1) + 1 + divSize w (w + 1)) := by
+        rcases hm' with h | h
+        · rw [h]
+          have := eu_out_disj U0b w p E l2 hE
+          omega
+        · left; rw [hE]; unfold eS; omega
+      have houtE : i < E ∨ E + 4 * (w + 1) ≤ i := by omega
+      have hf76 : ¬ (E + 2 * (w + 1) ≤ i ∧ i < E + 3 * (w + 1)) := by omega
+      have hf65 : ¬ (E + (w + 1) ≤ i ∧ i < E + 2 * (w + 1)) := by omega
+      have hf54 : ¬ (E ≤ i ∧ i < E + (w + 1)) := by omega
+      rw [f76 i hf76, f65 i hf65, f54 i hf54])
+  rw [vrem] at vv6
+  rw [vmul, mv] at vv8
+  have o5 : ∀ i, E ≤ i → i < E + (w + 1) →
+      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ5 i :=
+    fun i a b => by rw [s9, ite_f (by omega), f85 i (by omega)]
+  have o6 : ∀ i, E + (w + 1) ≤ i → i < E + 2 * (w + 1) →
+      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ6 i :=
+    fun i a b => by rw [s9, ite_f (by omega), f87 i (by omega), f76 i (by omega)]
+  have o7 : ∀ i, E + 2 * (w + 1) ≤ i → i < E + 3 * (w + 1) →
+      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ7 i :=
+    fun i a b => by rw [s9, ite_f (by omega), f87 i (by omega)]
+  have o8 : ∀ i, E + 3 * (w + 1) ≤ i → i < E + 4 * (w + 1) →
+      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ8 i :=
+    fun i a b => by rw [s9, ite_f (by omega)]
+  have hP8 : σ8 Pw = σ Pw := by
+    have hPf : ¬ (E + (w + 1) ≤ Pw ∧ Pw < E + 4 * (w + 1)) := by omega
+    have hPf4 : ¬ (E ≤ Pw ∧ Pw < E + (w + 1)) := by omega
+    have hPf14 : ¬ (p ≤ Pw ∧ Pw < E) := by
+      have hpE : p ≤ E := by rw [hE]; unfold eS eM eD; omega
+      have hsz : p + euSize w = E + 4 * (w + 1) + 1 := by
+        rw [hE]; unfold eS eM eD euSize; omega
+      omega
+    rw [f85 _ hPf, f54 _ hPf4, fr14 _ hPf14]
+  have hT8 : σ8 (E + 4 * (w + 1)) = false := by
+    rw [f85 _ (by omega), f54 _ (by omega)]; exact hE0 _ (by omega) (by omega)
+  have nz8' : σ8 (p + 3 * (w + 1)) = σ2 (p + 3 * (w + 1)) := by
+    rw [nz8, nz6, nz4]
+  rw [val_congr (fun i a b => o5 i a b), val_congr (fun i a b => o6 i a (by omega)),
+    val_congr (fun i a b => o7 i a (by omega)), val_congr (fun i a b => o8 i a (by omega)),
+    s9, ite_t rfl, hP8, hT8, nz8', vv5, vv6, vv7, vv8, nz2]
+  unfold euStep
+  by_cases h0 : val σ R1b (w + 1) = 0
+  · rw [h0, decide_eq_false (by omega)]
+    simp
+  · rw [decide_eq_true (by omega)]
+    obtain ⟨dr, dq⟩ := dv (by omega)
+    simp only [ite_true, h0, ite_false, dq, dr]
+    refine ⟨trivial, trivial, trivial, trivial, ?_⟩
+    try simp
+
+/-- Output registers of one Euclid step, after the four selects and the parity update. -/
+private theorem euStep_outputs (R0b R1b U0b U1b Pw Nr w p : Nat) (hL : EIn R0b R1b U0b U1b Pw Nr w p)
+    (σ : Asg) (hz : ∀ i, p ≤ i → i < p + euSize w → σ i = false)
+    (hNw : val σ Nr (w + 1) ≤ 2 ^ w) (hr1 : val σ R1b (w + 1) ≤ 2 ^ w)
+    (hu0 : val σ U0b (w + 1) < val σ Nr (w + 1)) (hu1 : val σ U1b (w + 1) < val σ Nr (w + 1)) :
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).r0 ∧
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p + (w + 1)) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).r1 ∧
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p + 2 * (w + 1)) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).u0 ∧
+    val (run (euStepG R0b R1b U0b U1b Pw Nr w p) σ) (eS w p + 3 * (w + 1)) (w + 1) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).u1 ∧
+    run (euStepG R0b R1b U0b U1b Pw Nr w p) σ (eS w p + 4 * (w + 1)) =
+      (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
+        val σ U1b (w + 1), σ Pw⟩).par := by
+  obtain ⟨l0, l1, l2, l3, l4, l5⟩ := hL
+  have hd := divR_loc w (w + 1) (eD w p)
+  have hm := mulRes_loc (w + 1) U0b (w + 1) (eM w p)
+  obtain ⟨fr12₀, nz2₀, _, _⟩ := euStep_geq_stage R0b R1b w p l0 l1 σ hz
+  obtain ⟨fr13₀, dv₀⟩ := euStep_div_stage R0b R1b w p l0 l1 σ hz hr1
+  obtain ⟨fr14₀, mv₀, hE0₀⟩ :=
+    euStep_mul_stage R0b R1b U0b U1b Nr w p l0 l1 l2 l3 l5 σ hz hNw hr1 hu0 hu1
+  generalize hσ2 : run (geqG R1b p (w + 1) (p + (w + 1))) (run [AG.x p] σ) = σ2
+  generalize hσ3 : run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1)) σ2 = σ3
+  generalize hσ4 : run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
+    (p + 4 * (w + 1) + 1 + divSize w (w + 1))) σ3 = σ4
+  have fr12 : ∀ i, ¬ (p ≤ i ∧ i < p + 4 * (w + 1) + 1) → σ2 i = σ i := by
+    intro i hi; rw [← hσ2]; exact fr12₀ i hi
+  have nz2 : σ2 (p + 3 * (w + 1)) = decide (1 ≤ val σ R1b (w + 1)) := by
+    rw [← hσ2]; exact nz2₀
+  have dv : 0 < val σ R1b (w + 1) →
+      val σ3 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1) =
+        val σ R0b (w + 1) % val σ R1b (w + 1) ∧
+      val σ3 (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1) =
+        val σ R0b (w + 1) / val σ R1b (w + 1) := by
+    intro h0; rw [← hσ3, ← hσ2]; exact dv₀ h0
+  have fr3 : ∀ i, ¬ (p + 4 * (w + 1) + 1 ≤ i ∧ i < p + 4 * (w + 1) + 1 + divSize w (w + 1)) →
+      σ3 i = σ2 i := fun i hi => by
+    rw [← hσ3]; exact run_frame (divG_writes _ _ _ _ _) σ2 hi
+  have fr4 : ∀ i, ¬ (p + 4 * (w + 1) + 1 + divSize w (w + 1) ≤ i ∧
+      i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1)) →
+      σ4 i = σ3 i := fun i hi => by
+    rw [← hσ4]; exact run_frame (mulLoopG_writes _ _ _ _ _ _ _) σ3 hi
+  have hE : eS w p = eS w p := rfl
+  have fr14 : ∀ i, ¬ (p ≤ i ∧ i < eS w p) → σ4 i = σ i := by
+    intro i hi; rw [← hσ4, ← hσ3, ← hσ2]
+    have : eS w p = p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1) :=
+      euE_def w p
+    exact fr14₀ i (by rw [this] at hi; exact hi)
+  have mv : val σ4 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1) =
+      (val σ U0b (w + 1) + val σ U1b (w + 1) *
+        val σ3 (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)) % val σ Nr (w + 1) := by
+    rw [← hσ4, ← hσ3, ← hσ2]; exact mv₀
+  have hE0 : ∀ i, eS w p ≤ i → i < eS w p + 4 * (w + 1) + 1 → σ4 i = false := by
+    intro i ha hb; rw [← hσ4, ← hσ3, ← hσ2]
+    have hEe := euE_def w p
+    exact hE0₀ i (by rw [← hEe]; exact ha) (by rw [← hEe]; exact hb)
+  have hrun : run (euStepG R0b R1b U0b U1b Pw Nr w p) σ =
+      run [AG.cx Pw (eS w p + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (eS w p + 4 * (w + 1))]
+        (run (selG (p + 3 * (w + 1))
+            (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
+            U1b (eS w p + 3 * (w + 1)) (w + 1))
+          (run (selG (p + 3 * (w + 1)) U1b U0b (eS w p + 2 * (w + 1)) (w + 1))
+            (run (selG (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b
+                (eS w p + (w + 1)) (w + 1))
+              (run (selG (p + 3 * (w + 1)) R1b R0b (eS w p) (w + 1)) σ4)))) := by
+    unfold euStepG
+    simp only [divQ, run_append, ← hσ2, ← hσ3, ← hσ4]
+    unfold eD eM
+    rfl
+  exact euStep_from_σ4 R0b R1b U0b U1b Pw Nr w p l0 l1 l2 l3 l4 σ σ2 σ3 σ4 (eS w p)
+    hd hm fr12 nz2 fr3 fr4 fr14 dv mv hE0 hE hrun
+
 /-- **One extended-Euclid step (proved).**  The five output registers hold `euStep N s` for the
     input state `s = (r₀, r₁, u₀, u₁, P)` read from registers, provided `r₁ ≤ 2^w`,
     `u₀, u₁ < N ≤ 2^w`. -/
@@ -297,182 +904,9 @@ theorem euStep_spec (R0b R1b U0b U1b Pw Nr w p : Nat) (hL : EIn R0b R1b U0b U1b 
         val σ U1b (w + 1), σ Pw⟩).u1 ∧
     run (euStepG R0b R1b U0b U1b Pw Nr w p) σ (eS w p + 4 * (w + 1)) =
       (euStep (val σ Nr (w + 1)) ⟨val σ R0b (w + 1), val σ R1b (w + 1), val σ U0b (w + 1),
-        val σ U1b (w + 1), σ Pw⟩).par := by
-  refine ⟨fun i hi => run_frame (euStepG_writes _ _ _ _ _ _ _ _) σ hi, ?_⟩
-  obtain ⟨l0, l1, l2, l3, l4, l5⟩ := hL
-  have hd := divR_loc w (w + 1) (eD w p)
-  have hm := mulRes_loc (w + 1) U0b (w + 1) (eM w p)
-  have h2N : 2 * val σ Nr (w + 1) ≤ 2 ^ (w + 1) := by rw [Nat.pow_succ]; omega
-  unfold Out at *
-  unfold eS eM eD euSize at *
-  unfold euStepG
-  simp only [divQ, run_append, eS, eM, eD]
-  -- the constant one
-  have s1 : ∀ i, run [AG.x p] σ i = if i = p then !σ i else σ i := fun i => rfl
-  have v1 := val_one_at σ p w (fun i a b => hz i a (by omega))
-  generalize hσ1 : run [AG.x p] σ = σ1 at s1 v1
-  have fr1 : ∀ i, i ≠ p → σ1 i = σ i := fun i h => by rw [s1, ite_f h]
-  -- nz = [1 ≤ r₁]
-  obtain ⟨fr2, nz2, _⟩ := geq_spec R1b p (w + 1) (p + (w + 1)) σ1 (by unfold Out geqSize; omega)
-    (by unfold Out geqSize; omega)
-    (fun i a b => by unfold geqSize at b; rw [fr1 i (by omega)]; exact hz i (by omega) (by omega))
-  rw [v1, val_congr (fun i a b => fr1 i (by omega)) ] at nz2
-  rw [show p + (w + 1) + 2 * (w + 1) = p + 3 * (w + 1) by omega] at nz2
-  generalize hσ2 : run (geqG R1b p (w + 1) (p + (w + 1))) σ1 = σ2 at fr2 nz2
-  have fr12 : ∀ i, ¬ (p ≤ i ∧ i < p + 4 * (w + 1) + 1) → σ2 i = σ i := fun i h => by
-    rw [fr2 i (by unfold geqSize; omega), fr1 i (by omega)]
-  -- division
-  have dv := fun (h0 : 0 < val σ2 R1b (w + 1)) => (div_spec R0b R1b w (w + 1) (p + 4 * (w + 1) + 1) σ2
-    (by unfold Out; omega) (by unfold Out; omega)
-    (fun i a b => by rw [fr12 i (by omega)]; exact hz i (by omega) (by omega)) h0
-    (by rw [val_congr (fun i a b => fr12 i (by omega))]; exact hr1)).2
-  have fr3 : ∀ i, ¬ (p + 4 * (w + 1) + 1 ≤ i ∧ i < p + 4 * (w + 1) + 1 + divSize w (w + 1)) →
-      run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1)) σ2 i = σ2 i :=
-    fun i h => run_frame (divG_writes _ _ _ _ _) σ2 h
-  unfold divQ at dv
-  generalize hσ3 : run (divG R0b R1b w (w + 1) (p + 4 * (w + 1) + 1)) σ2 = σ3 at dv fr3
-  have fr13 : ∀ i, ¬ (p ≤ i ∧ i < p + 4 * (w + 1) + 1 + divSize w (w + 1)) → σ3 i = σ i :=
-    fun i h => by rw [fr3 i (by omega), fr12 i (by omega)]
-  have vN3 : val σ3 Nr (w + 1) = val σ Nr (w + 1) := val_congr (fun i a b => fr13 i (by omega))
-  have vU03 : val σ3 U0b (w + 1) = val σ U0b (w + 1) := val_congr (fun i a b => fr13 i (by omega))
-  have vU13 : val σ3 U1b (w + 1) = val σ U1b (w + 1) := val_congr (fun i a b => fr13 i (by omega))
-  -- (u₀ + u₁ q) mod N
-  have mv := mulLoop_spec Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
-    (p + 4 * (w + 1) + 1 + divSize w (w + 1)) σ3 (by unfold Out; omega) (by unfold Out; omega)
-    (by unfold Out; unfold divSize at *; omega) (by unfold Out; omega)
-    (fun i a b => by rw [fr13 i (by omega)]; exact hz i (by omega) (by omega))
-    (by rw [vU13, vN3]; exact hu1) (by rw [vU03, vN3]; exact hu0) (by rw [vN3]; exact h2N)
-  rw [vN3, vU03, vU13] at mv
-  have fr4 : ∀ i, ¬ (p + 4 * (w + 1) + 1 + divSize w (w + 1) ≤ i ∧
-      i < p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1)) →
-      run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
-        (p + 4 * (w + 1) + 1 + divSize w (w + 1))) σ3 i = σ3 i :=
-    fun i h => run_frame (mulLoopG_writes _ _ _ _ _ _ _) σ3 h
-  generalize hσ4 : run (mulLoopG Nr (w + 1) U1b U0b (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1)
-    (p + 4 * (w + 1) + 1 + divSize w (w + 1))) σ3 = σ4 at mv fr4
-  -- shorthand for the output base
-  generalize hE : p + 4 * (w + 1) + 1 + divSize w (w + 1) + (w + 1) * stepSize (w + 1) = E at *
-  have fr14 : ∀ i, ¬ (p ≤ i ∧ i < E) → σ4 i = σ i := fun i h => by
-    rw [fr4 i (by omega), fr13 i (by omega)]
-  have hE0 : ∀ i, E ≤ i → i < E + 4 * (w + 1) + 1 → σ4 i = false := fun i a b => by
-    rw [fr14 i (by omega)]; exact hz i (by omega) (by omega)
-  -- the four selects
-  have sp5 := selG_spec (p + 3 * (w + 1)) R1b R0b E (w + 1) (by omega) (by omega) (by omega) (by omega)
-  have vv5 := selG_val (p + 3 * (w + 1)) R1b R0b E (w + 1) (by omega) (by omega) (by omega) (by omega) σ4
-    (fun i a b => hE0 i a (by omega))
-  generalize hσ5 : run (selG (p + 3 * (w + 1)) R1b R0b E (w + 1)) σ4 = σ5 at vv5
-  have sp6 := selG_spec (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b (E + (w + 1)) (w + 1)
-    (by omega) (by omega) (by omega) (by omega)
-  have vv6 := selG_val (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b (E + (w + 1)) (w + 1)
-    (by omega) (by omega) (by omega) (by omega) σ5
-    (fun i a b => by rw [← hσ5, sp5, ite_f (by omega)]; exact hE0 i (by omega) (by omega))
-  generalize hσ6 : run (selG (p + 3 * (w + 1)) (divR w (w + 1) (p + 4 * (w + 1) + 1)) R1b (E + (w + 1))
-    (w + 1)) σ5 = σ6 at vv6
-  have sp7 := selG_spec (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1) (by omega) (by omega)
-    (by omega) (by omega)
-  have vv7 := selG_val (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1) (by omega) (by omega)
-    (by omega) (by omega) σ6
-    (fun i a b => by rw [← hσ6, sp6, ite_f (by omega), ← hσ5, sp5, ite_f (by omega)];
-                     exact hE0 i (by omega) (by omega))
-  generalize hσ7 : run (selG (p + 3 * (w + 1)) U1b U0b (E + 2 * (w + 1)) (w + 1)) σ6 = σ7 at vv7
-  have hm' : (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)) + (w + 1) ≤
-      E + 3 * (w + 1) ∨ E + 3 * (w + 1) + (w + 1) ≤ mulRes (w + 1) U0b (w + 1)
-        (p + 4 * (w + 1) + 1 + divSize w (w + 1))) := by omega
-  have sp8 := selG_spec (p + 3 * (w + 1)) (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
-    U1b (E + 3 * (w + 1)) (w + 1) hm' (by omega) (by omega) (by omega)
-  have vv8 := selG_val (p + 3 * (w + 1)) (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1)))
-    U1b (E + 3 * (w + 1)) (w + 1) hm' (by omega) (by omega) (by omega) σ7
-    (fun i a b => by rw [← hσ7, sp7, ite_f (by omega), ← hσ6, sp6, ite_f (by omega), ← hσ5, sp5,
-                          ite_f (by omega)]; exact hE0 i (by omega) (by omega))
-  generalize hσ8 : run (selG (p + 3 * (w + 1)) (mulRes (w + 1) U0b (w + 1)
-    (p + 4 * (w + 1) + 1 + divSize w (w + 1))) U1b (E + 3 * (w + 1)) (w + 1)) σ7 = σ8 at vv8
-  have s9 : ∀ i, run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i =
-      if i = E + 4 * (w + 1) then ((σ8 i ^^ σ8 Pw) ^^ σ8 (p + 3 * (w + 1))) else σ8 i := by
-    intro i
-    show (AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))).step ((AG.cx Pw (E + 4 * (w + 1))).step σ8) i = _
-    simp only [AG.step]
-    by_cases h : i = E + 4 * (w + 1)
-    · rw [ite_t h, ite_t h, ite_t h, ite_f (by omega)]
-    · rw [ite_f h, ite_f h, ite_f h]
-  -- frames of the later stages
-  have f85 : ∀ i, ¬ (E + (w + 1) ≤ i ∧ i < E + 4 * (w + 1)) → σ8 i = σ5 i := fun i h => by
-    rw [← hσ8, sp8, ite_f (by omega), ← hσ7, sp7, ite_f (by omega), ← hσ6, sp6, ite_f (by omega)]
-  have f54 : ∀ i, ¬ (E ≤ i ∧ i < E + (w + 1)) → σ5 i = σ4 i := fun i h => by
-    rw [← hσ5, sp5, ite_f h]
-  have nz8 : σ8 (p + 3 * (w + 1)) = σ2 (p + 3 * (w + 1)) := by
-    rw [f85 _ (by omega), f54 _ (by omega), fr4 _ (by omega), fr3 _ (by omega)]
-  have nz4 : σ4 (p + 3 * (w + 1)) = σ2 (p + 3 * (w + 1)) := by
-    rw [fr4 _ (by omega), fr3 _ (by omega)]
-  have nz5 : σ5 (p + 3 * (w + 1)) = σ2 (p + 3 * (w + 1)) := by rw [f54 _ (by omega), nz4]
-  have nz6 : σ6 (p + 3 * (w + 1)) = σ2 (p + 3 * (w + 1)) := by
-    rw [← hσ6, sp6, ite_f (by omega), nz5]
-  have nz7 : σ7 (p + 3 * (w + 1)) = σ2 (p + 3 * (w + 1)) := by
-    rw [← hσ7, sp7, ite_f (by omega), nz6]
-  rw [nz4] at vv5
-  rw [nz5] at vv6
-  rw [nz6] at vv7
-  rw [nz7] at vv8
-  -- input values seen at each stage
-  have vin4 : ∀ b, b + (w + 1) ≤ p ∨ p + (E - p + 4 * (w + 1) + 1) ≤ b →
-      val σ4 b (w + 1) = val σ b (w + 1) := fun b hb => val_congr (fun i a c => fr14 i (by omega))
-  have vin5 : ∀ b, b + (w + 1) ≤ p ∨ p + (E - p + 4 * (w + 1) + 1) ≤ b →
-      val σ5 b (w + 1) = val σ b (w + 1) := fun b hb => by
-    rw [← vin4 b hb]; exact val_congr (fun i a c => f54 i (by omega))
-  have vin6 : ∀ b, b + (w + 1) ≤ p ∨ p + (E - p + 4 * (w + 1) + 1) ≤ b →
-      val σ6 b (w + 1) = val σ b (w + 1) := fun b hb => by
-    rw [← vin5 b hb]; exact val_congr (fun i a c => by rw [← hσ6, sp6, ite_f (by omega)])
-  have vin7 : ∀ b, b + (w + 1) ≤ p ∨ p + (E - p + 4 * (w + 1) + 1) ≤ b →
-      val σ7 b (w + 1) = val σ b (w + 1) := fun b hb => by
-    rw [← vin6 b hb]; exact val_congr (fun i a c => by rw [← hσ7, sp7, ite_f (by omega)])
-  rw [vin4 R1b (by omega), vin4 R0b (by omega)] at vv5
-  rw [vin5 R1b (by omega)] at vv6
-  rw [vin6 U1b (by omega), vin6 U0b (by omega)] at vv7
-  rw [vin7 U1b (by omega)] at vv8
-  -- remainder and product values carried to σ5, σ7
-  have vrem : val σ5 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1) =
-      val σ3 (divR w (w + 1) (p + 4 * (w + 1) + 1)) (w + 1) :=
-    val_congr (fun i a c => by rw [f54 i (by omega), fr4 i (by omega)])
-  have vq : val σ3 (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1) =
-      val σ3 (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1) := rfl
-  have vmul : val σ7 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1) =
-      val σ4 (mulRes (w + 1) U0b (w + 1) (p + 4 * (w + 1) + 1 + divSize w (w + 1))) (w + 1) :=
-    val_congr (fun i a c => by
-      rw [← hσ7, sp7, ite_f (by omega), ← hσ6, sp6, ite_f (by omega), f54 i (by omega)])
-  rw [vrem] at vv6
-  rw [vmul, mv] at vv8
-  have vr12 : val σ2 R1b (w + 1) = val σ R1b (w + 1) := val_congr (fun i a c => fr12 i (by omega))
-  have vr02 : val σ2 R0b (w + 1) = val σ R0b (w + 1) := val_congr (fun i a c => fr12 i (by omega))
-  rw [vr12, vr02] at dv
-  -- outputs at σ9
-  have o5 : ∀ i, E ≤ i → i < E + (w + 1) →
-      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ5 i :=
-    fun i a b => by rw [s9, ite_f (by omega), f85 i (by omega)]
-  have o6 : ∀ i, E + (w + 1) ≤ i → i < E + 2 * (w + 1) →
-      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ6 i :=
-    fun i a b => by rw [s9, ite_f (by omega), ← hσ8, sp8, ite_f (by omega), ← hσ7, sp7, ite_f (by omega)]
-  have o7 : ∀ i, E + 2 * (w + 1) ≤ i → i < E + 3 * (w + 1) →
-      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ7 i :=
-    fun i a b => by rw [s9, ite_f (by omega), ← hσ8, sp8, ite_f (by omega)]
-  have o8 : ∀ i, E + 3 * (w + 1) ≤ i → i < E + 4 * (w + 1) →
-      run [AG.cx Pw (E + 4 * (w + 1)), AG.cx (p + 3 * (w + 1)) (E + 4 * (w + 1))] σ8 i = σ8 i :=
-    fun i a b => by rw [s9, ite_f (by omega)]
-  have hP8 : σ8 Pw = σ Pw := by
-    rw [f85 _ (by omega), f54 _ (by omega), fr14 _ (by omega)]
-  have hT8 : σ8 (E + 4 * (w + 1)) = false := by
-    rw [f85 _ (by omega), f54 _ (by omega)]; exact hE0 _ (by omega) (by omega)
-  rw [val_congr (fun i a b => o5 i a b), val_congr (fun i a b => o6 i a (by omega)),
-    val_congr (fun i a b => o7 i a (by omega)), val_congr (fun i a b => o8 i a (by omega)),
-    s9, ite_t rfl, hP8, hT8, nz8, vv5, vv6, vv7, vv8, nz2]
-  unfold euStep
-  by_cases h0 : val σ R1b (w + 1) = 0
-  · rw [h0, decide_eq_false (by omega)]
-    simp
-  · rw [decide_eq_true (by omega)]
-    obtain ⟨dr, dq⟩ := dv (by omega)
-    have hq3 : val σ3 (p + 4 * (w + 1) + 1 + (w + 1)) (w + 1) = val σ R0b (w + 1) / val σ R1b (w + 1) := dq
-    simp only [ite_true, h0, ite_false, hq3, dr]
-    refine ⟨trivial, trivial, trivial, trivial, ?_⟩
-    try simp
+        val σ U1b (w + 1), σ Pw⟩).par :=
+  ⟨fun i hi => run_frame (euStepG_writes _ _ _ _ _ _ _ _) σ hi,
+    euStep_outputs R0b R1b U0b U1b Pw Nr w p hL σ hz hNw hr1 hu0 hu1⟩
 
 end Arith
 end Stage4

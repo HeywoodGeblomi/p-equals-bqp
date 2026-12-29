@@ -436,7 +436,6 @@ theorem setupICReg_frame (N a j w : Nat) (c : Bool) (v : Nat)
   rw [σeq]
   exact ⟨vN3, vC3, hIlt, hprod, hc3, hv3, zO3⟩
 
-set_option maxHeartbeats 4000000 in
 /-- **Register-level correctness of `mulLICReg` (proved).** -/
 theorem mulLICReg_spec (N a j w : Nat) (c : Bool) (v : Nat)
     (hN : 2 ≤ N) (hNw : N ≤ 2 ^ w) (hcop : Nat.Coprime a N)
