@@ -327,55 +327,70 @@ theorem mod_inv_cancel (N C I X : Nat) (hCI : C * I % N = 1) (hx : X < N) :
   rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← Nat.mul_assoc, Nat.mul_comm I C, Nat.mul_mod,
     hCI, Nat.one_mul, Nat.mod_mod, Nat.mod_eq_of_lt hx]
 
-set_option maxHeartbeats 4000000 in
-/-- **In-place controlled modular multiplication (proved).**  With all of `N`, `C`, `C⁻¹`
-    read from registers: if `N ≤ 2^w`, `C, C⁻¹ < N`, `C·C⁻¹ ≡ 1 (mod N)` and `x < N`, then the
-    circuit `coreG` changes only the data register, and leaves `C·x mod N` there when the
-    control is set, `x` otherwise.  The work area returns to zero. -/
-theorem core_spec (q Nr Cr Ir xb o w : Nat) (hL : CoreLayout q Nr Cr Ir xb o w (w + 1)) (σ : Asg)
-    (hz : ∀ i, o ≤ i → i < o + coreWork w (w + 1) → σ i = false)
+/-- `C · C⁻¹ ≡ 1 (mod N)` forces `N ≥ 2`, and `N ≤ 2^w` then gives `2N ≤ 2^{w+1}`. -/
+private theorem core_N_bounds (Nr Cr Ir w : Nat) (σ : Asg)
     (hNw : val σ Nr (w + 1) ≤ 2 ^ w)
-    (hC : val σ Cr (w + 1) < val σ Nr (w + 1)) (hI : val σ Ir (w + 1) < val σ Nr (w + 1))
-    (hCI : val σ Cr (w + 1) * val σ Ir (w + 1) % val σ Nr (w + 1) = 1)
-    (hx : val σ xb w < val σ Nr (w + 1)) :
-    (∀ i, ¬ (xb ≤ i ∧ i < xb + w) → run (coreG q Nr Cr Ir xb o w (w + 1)) σ i = σ i) ∧
-    val (run (coreG q Nr Cr Ir xb o w (w + 1)) σ) xb w =
-      if σ q then val σ Cr (w + 1) * val σ xb w % val σ Nr (w + 1) else val σ xb w := by
-  obtain ⟨lX, lN, lC, lI, lq, lNX, lCX, lIX, lqX⟩ := hL
-  unfold Out coreWork at *
+    (hC : val σ Cr (w + 1) < val σ Nr (w + 1))
+    (hCI : val σ Cr (w + 1) * val σ Ir (w + 1) % val σ Nr (w + 1) = 1) :
+    2 ≤ val σ Nr (w + 1) ∧ 2 * val σ Nr (w + 1) ≤ 2 ^ (w + 1) := by
   have hN2 : 2 ≤ val σ Nr (w + 1) := by
     rcases Nat.lt_or_ge (val σ Nr (w + 1)) 2 with h | h
     · have e : val σ Nr (w + 1) = 1 := by omega
       rw [e, Nat.mod_one] at hCI; exact absurd hCI (by decide)
     · exact h
-  have h2N : 2 * val σ Nr (w + 1) ≤ 2 ^ (w + 1) := by rw [Nat.pow_succ]; omega
-  -- the outer Bennett frame
-  have tS : Touch (fun i => i = q ∨ (Cr ≤ i ∧ i < Cr + (w + 1)) ∨ (Ir ≤ i ∧ i < Ir + (w + 1)) ∨
+  exact ⟨hN2, by rw [Nat.pow_succ]; omega⟩
+
+/-- Touch set of the outer `setMsG` frame. -/
+private theorem core_setMs_touch (q Cr Ir o w : Nat) :
+    Touch (fun i => i = q ∨ (Cr ≤ i ∧ i < Cr + (w + 1)) ∨ (Ir ≤ i ∧ i < Ir + (w + 1)) ∨
       (o ≤ i ∧ i < o + 2 * (w + 1))) (setMsG q Cr Ir o (w + 1)) :=
-    touch_append (touch_mono (fun i h => by omega) (setMG_touch q Cr o (w + 1) (by omega)))
-      (touch_mono (fun i h => by omega) (setMG_touch q Ir (o + (w + 1)) (w + 1) (by omega)))
-  have vS : Valid (setMsG q Cr Ir o (w + 1)) :=
-    valid_append (setMG_valid q Cr o (w + 1) (by omega) (by omega) (by omega))
-      (setMG_valid q Ir (o + (w + 1)) (w + 1) (by omega) (by omega) (by omega))
-  have sc_loc := mulOutRes_loc (w + 1) w (o + 2 * (w + 1) + w)
-  have wM : WritesIn (fun i => (o + 2 * (w + 1) ≤ i ∧ i < o + (2 * (w + 1) + w + mulOutSize (w + 1) w))
+  touch_append (touch_mono (fun i h => by omega) (setMG_touch q Cr o (w + 1) (by omega)))
+    (touch_mono (fun i h => by omega) (setMG_touch q Ir (o + (w + 1)) (w + 1) (by omega)))
+
+/-- Validity of the outer `setMsG` frame. -/
+private theorem core_setMs_valid (q Nr Cr Ir xb o w : Nat)
+    (hL : CoreLayout q Nr Cr Ir xb o w (w + 1)) :
+    Valid (setMsG q Cr Ir o (w + 1)) := by
+  obtain ⟨lX, lN, lC, lI, lq, lNX, lCX, lIX, lqX⟩ := hL
+  unfold Out coreWork at *
+  exact valid_append (setMG_valid q Cr o (w + 1) (by omega) (by omega) (by omega))
+    (setMG_valid q Ir (o + (w + 1)) (w + 1) (by omega) (by omega) (by omega))
+
+/-- The middle circuit writes only the `Y` scratch register and the data register. -/
+private theorem core_midG_writes (q Nr Cr Ir xb o w : Nat)
+    (hL : CoreLayout q Nr Cr Ir xb o w (w + 1)) :
+    WritesIn (fun i => (o + 2 * (w + 1) ≤ i ∧ i < o + (2 * (w + 1) + w + mulOutSize (w + 1) w))
       ∨ (xb ≤ i ∧ i < xb + w)) (midG xb Nr o w (w + 1)) := by
-    unfold midG
-    have wa := mulOutG_writes o xb w Nr (w + 1) (o + 2 * (w + 1) + w)
-    have wb := mulOutG_writes (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w)
-    refine writes_append (writes_append (writes_append (writes_append ?_ ?_) ?_)
-      (writes_append (writes_append ?_ ?_) ?_)) (writes_append ?_ ?_)
-    · exact writes_mono (fun i h => by omega) wa
-    · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
-    · exact writes_mono (fun i h => by omega) (writes_reverse wa)
-    · exact writes_mono (fun i h => by omega) wb
-    · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
-    · exact writes_mono (fun i h => by omega) (writes_reverse wb)
-    · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
-    · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
-  obtain ⟨hb1, hb2⟩ := bennett tS vS wM (fun i h1 h2 => by omega) σ
-  unfold coreG
-  -- stage 1: the multiplier registers
+  obtain ⟨lX, lN, lC, lI, lq, lNX, lCX, lIX, lqX⟩ := hL
+  unfold Out coreWork at *
+  have sc_loc := mulOutRes_loc (w + 1) w (o + 2 * (w + 1) + w)
+  unfold midG
+  have wa := mulOutG_writes o xb w Nr (w + 1) (o + 2 * (w + 1) + w)
+  have wb := mulOutG_writes (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w)
+  refine writes_append (writes_append (writes_append (writes_append ?_ ?_) ?_)
+    (writes_append (writes_append ?_ ?_) ?_)) (writes_append ?_ ?_)
+  · exact writes_mono (fun i h => by omega) wa
+  · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
+  · exact writes_mono (fun i h => by omega) (writes_reverse wa)
+  · exact writes_mono (fun i h => by omega) wb
+  · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
+  · exact writes_mono (fun i h => by omega) (writes_reverse wb)
+  · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
+  · exact writes_mono (fun i h => by omega) (copyG_writes _ _ _)
+
+/-- After `setMsG`, the multiplier registers hold `C`/`C⁻¹` or `1`, and wires outside
+    `[o, o + 2(w+1))` are unchanged. -/
+private theorem core_stage1 (q Nr Cr Ir xb o w : Nat)
+    (hL : CoreLayout q Nr Cr Ir xb o w (w + 1)) (σ : Asg)
+    (hz : ∀ i, o ≤ i → i < o + coreWork w (w + 1) → σ i = false) :
+    val (run (setMsG q Cr Ir o (w + 1)) σ) o (w + 1) =
+      (if σ q then val σ Cr (w + 1) else 1) ∧
+    val (run (setMsG q Cr Ir o (w + 1)) σ) (o + (w + 1)) (w + 1) =
+      (if σ q then val σ Ir (w + 1) else 1) ∧
+    (∀ i, ¬ (o ≤ i ∧ i < o + 2 * (w + 1)) →
+      run (setMsG q Cr Ir o (w + 1)) σ i = σ i) := by
+  obtain ⟨lX, lN, lC, lI, lq, lNX, lCX, lIX, lqX⟩ := hL
+  unfold Out coreWork at *
   have hMs1 := setMG_spec q Cr o (w + 1) (by omega) (by omega) (by omega)
   have hMs2 := setMG_spec q Ir (o + (w + 1)) (w + 1) (by omega) (by omega) (by omega)
   have s1fr : ∀ i, ¬ (o ≤ i ∧ i < o + (w + 1)) → run (setMG q Cr o (w + 1)) σ i = σ i :=
@@ -394,12 +409,32 @@ theorem core_spec (q Nr Cr Ir xb o w : Nat) (hL : CoreLayout q Nr Cr Ir xb o w (
     rw [e]
   have ρfr : ∀ i, ¬ (o ≤ i ∧ i < o + 2 * (w + 1)) → run (setMsG q Cr Ir o (w + 1)) σ i = σ i := by
     intro i h; unfold setMsG; rw [run_append, hMs2, ite_f (by omega), s1fr i (by omega)]
-  generalize hρ : run (setMsG q Cr Ir o (w + 1)) σ = ρ at hb2 ρM ρMi ρfr
-  have ρN : val ρ Nr (w + 1) = val σ Nr (w + 1) := val_congr (fun i a b => ρfr i (by omega))
-  have ρX : val ρ xb w = val σ xb w := val_congr (fun i a b => ρfr i (by omega))
-  have ρz : ∀ i, o + 2 * (w + 1) ≤ i → i < o + (2 * (w + 1) + w + mulOutSize (w + 1) w) → ρ i = false :=
-    fun i a b => by rw [ρfr i (by omega)]; exact hz i (by omega) b
-  -- block 1 : Y = M · x mod N
+  exact ⟨ρM, ρMi, ρfr⟩
+
+/-- Bennett block 1: copy `Y = M · x mod N` into the scratch register at `o + 2(w+1)`. -/
+private theorem core_block1 (q Nr Cr Ir xb o w : Nat)
+    (hL : CoreLayout q Nr Cr Ir xb o w (w + 1)) (σ ρ : Asg)
+    (hNw : val σ Nr (w + 1) ≤ 2 ^ w)
+    (hC : val σ Cr (w + 1) < val σ Nr (w + 1))
+    (hN2 : 2 ≤ val σ Nr (w + 1))
+    (h2N : 2 * val σ Nr (w + 1) ≤ 2 ^ (w + 1))
+    (ρM : val ρ o (w + 1) = if σ q then val σ Cr (w + 1) else 1)
+    (ρN : val ρ Nr (w + 1) = val σ Nr (w + 1))
+    (ρX : val ρ xb w = val σ xb w)
+    (ρz : ∀ i, o + 2 * (w + 1) ≤ i →
+      i < o + (2 * (w + 1) + w + mulOutSize (w + 1) w) → ρ i = false) :
+    (∀ i, ¬ (o + 2 * (w + 1) ≤ i ∧ i < o + 2 * (w + 1) + w) →
+      run (mulOutG o xb w Nr (w + 1) (o + 2 * (w + 1) + w) ++
+        copyG (mulOutRes (w + 1) w (o + 2 * (w + 1) + w)) (o + 2 * (w + 1)) w ++
+        (mulOutG o xb w Nr (w + 1) (o + 2 * (w + 1) + w)).reverse) ρ i = ρ i) ∧
+    val (run (mulOutG o xb w Nr (w + 1) (o + 2 * (w + 1) + w) ++
+        copyG (mulOutRes (w + 1) w (o + 2 * (w + 1) + w)) (o + 2 * (w + 1)) w ++
+        (mulOutG o xb w Nr (w + 1) (o + 2 * (w + 1) + w)).reverse) ρ)
+      (o + 2 * (w + 1)) w =
+      (if σ q then val σ Cr (w + 1) else 1) * val σ xb w % val σ Nr (w + 1) := by
+  obtain ⟨lX, lN, lC, lI, lq, lNX, lCX, lIX, lqX⟩ := hL
+  unfold Out coreWork at *
+  have sc_loc := mulOutRes_loc (w + 1) w (o + 2 * (w + 1) + w)
   have t1 := mulOutG_touch o xb w Nr (w + 1) (o + 2 * (w + 1) + w)
   have v1 := mulOutG_valid o xb w Nr (w + 1) (o + 2 * (w + 1) + w)
     (by unfold Out; omega) (by unfold Out; omega) (by unfold Out; omega)
@@ -424,8 +459,38 @@ theorem core_spec (q Nr Cr Ir xb o w : Nat) (hL : CoreLayout q Nr Cr Ir xb o w (
     apply val_of_bits; intro i hi
     rw [b1, ite_t (by omega), ρz _ (by omega) (by omega), Nat.add_sub_cancel_left]
     simp
-  clear m1 r1lt
-  -- block 2 : X ← X ⊕ (M⁻¹ · Y mod N) = 0
+  exact ⟨ρ3fr, ρ3Y⟩
+
+/-- Bennett block 2: `X ← X ⊕ (M⁻¹ · Y mod N)`, which zeros the data register. -/
+private theorem core_block2 (q Nr Cr Ir xb o w : Nat)
+    (hL : CoreLayout q Nr Cr Ir xb o w (w + 1)) (σ ρ ρ3 : Asg)
+    (hNw : val σ Nr (w + 1) ≤ 2 ^ w)
+    (hI : val σ Ir (w + 1) < val σ Nr (w + 1))
+    (hCI : val σ Cr (w + 1) * val σ Ir (w + 1) % val σ Nr (w + 1) = 1)
+    (hx : val σ xb w < val σ Nr (w + 1))
+    (hN2 : 2 ≤ val σ Nr (w + 1))
+    (h2N : 2 * val σ Nr (w + 1) ≤ 2 ^ (w + 1))
+    (ρMi : val ρ (o + (w + 1)) (w + 1) = if σ q then val σ Ir (w + 1) else 1)
+    (ρN : val ρ Nr (w + 1) = val σ Nr (w + 1))
+    (ρX : val ρ xb w = val σ xb w)
+    (ρz : ∀ i, o + 2 * (w + 1) ≤ i →
+      i < o + (2 * (w + 1) + w + mulOutSize (w + 1) w) → ρ i = false)
+    (ρ3fr : ∀ i, ¬ (o + 2 * (w + 1) ≤ i ∧ i < o + 2 * (w + 1) + w) → ρ3 i = ρ i)
+    (ρ3Y : val ρ3 (o + 2 * (w + 1)) w =
+      (if σ q then val σ Cr (w + 1) else 1) * val σ xb w % val σ Nr (w + 1)) :
+    (∀ i, ¬ (xb ≤ i ∧ i < xb + w) →
+      run (mulOutG (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w) ++
+        copyG (mulOutRes (w + 1) w (o + 2 * (w + 1) + w)) xb w ++
+        (mulOutG (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w)).reverse) ρ3 i =
+        ρ3 i) ∧
+    (∀ i, i < w →
+      run (mulOutG (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w) ++
+        copyG (mulOutRes (w + 1) w (o + 2 * (w + 1) + w)) xb w ++
+        (mulOutG (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w)).reverse) ρ3
+        (xb + i) = false) := by
+  obtain ⟨lX, lN, lC, lI, lq, lNX, lCX, lIX, lqX⟩ := hL
+  unfold Out coreWork at *
+  have sc_loc := mulOutRes_loc (w + 1) w (o + 2 * (w + 1) + w)
   have t2 := mulOutG_touch (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w)
   have v2 := mulOutG_valid (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w)
     (by unfold Out; omega) (by unfold Out; omega) (by unfold Out; omega)
@@ -468,6 +533,52 @@ theorem core_spec (q Nr Cr Ir xb o w : Nat) (hL : CoreLayout q Nr Cr Ir xb o w (
     intro i hi
     rw [b2, ite_t (by omega), Nat.add_sub_cancel_left, bits i hi]
     simp
+  exact ⟨ρ4fr, ρ4X⟩
+
+/-- **In-place controlled modular multiplication (proved).**  With all of `N`, `C`, `C⁻¹`
+    read from registers: if `N ≤ 2^w`, `C, C⁻¹ < N`, `C·C⁻¹ ≡ 1 (mod N)` and `x < N`, then the
+    circuit `coreG` changes only the data register, and leaves `C·x mod N` there when the
+    control is set, `x` otherwise.  The work area returns to zero. -/
+theorem core_spec (q Nr Cr Ir xb o w : Nat) (hL : CoreLayout q Nr Cr Ir xb o w (w + 1)) (σ : Asg)
+    (hz : ∀ i, o ≤ i → i < o + coreWork w (w + 1) → σ i = false)
+    (hNw : val σ Nr (w + 1) ≤ 2 ^ w)
+    (hC : val σ Cr (w + 1) < val σ Nr (w + 1)) (hI : val σ Ir (w + 1) < val σ Nr (w + 1))
+    (hCI : val σ Cr (w + 1) * val σ Ir (w + 1) % val σ Nr (w + 1) = 1)
+    (hx : val σ xb w < val σ Nr (w + 1)) :
+    (∀ i, ¬ (xb ≤ i ∧ i < xb + w) → run (coreG q Nr Cr Ir xb o w (w + 1)) σ i = σ i) ∧
+    val (run (coreG q Nr Cr Ir xb o w (w + 1)) σ) xb w =
+      if σ q then val σ Cr (w + 1) * val σ xb w % val σ Nr (w + 1) else val σ xb w := by
+  have hL0 := hL
+  obtain ⟨lX, lN, lC, lI, lq, lNX, lCX, lIX, lqX⟩ := hL
+  unfold Out coreWork at *
+  obtain ⟨hN2, h2N⟩ := core_N_bounds Nr Cr Ir w σ hNw hC hCI
+  -- the outer Bennett frame
+  have tS := core_setMs_touch q Cr Ir o w
+  have vS := core_setMs_valid q Nr Cr Ir xb o w hL0
+  have wM := core_midG_writes q Nr Cr Ir xb o w hL0
+  obtain ⟨hb1, hb2⟩ := bennett tS vS wM (fun i h1 h2 => by omega) σ
+  unfold coreG
+  -- stage 1: the multiplier registers
+  obtain ⟨ρM, ρMi, ρfr⟩ := core_stage1 q Nr Cr Ir xb o w hL0 σ hz
+  generalize hρ : run (setMsG q Cr Ir o (w + 1)) σ = ρ at hb2 ρM ρMi ρfr
+  have ρN : val ρ Nr (w + 1) = val σ Nr (w + 1) := val_congr (fun i a b => ρfr i (by omega))
+  have ρX : val ρ xb w = val σ xb w := val_congr (fun i a b => ρfr i (by omega))
+  have ρz : ∀ i, o + 2 * (w + 1) ≤ i → i < o + (2 * (w + 1) + w + mulOutSize (w + 1) w) → ρ i = false :=
+    fun i a b => by rw [ρfr i (by omega)]; exact hz i (by omega) b
+  -- block 1 : Y = M · x mod N
+  obtain ⟨ρ3fr, ρ3Y⟩ := core_block1 q Nr Cr Ir xb o w
+    hL0 σ ρ hNw hC hN2 h2N ρM ρN ρX ρz
+  generalize hρ3 : run (mulOutG o xb w Nr (w + 1) (o + 2 * (w + 1) + w) ++
+      copyG (mulOutRes (w + 1) w (o + 2 * (w + 1) + w)) (o + 2 * (w + 1)) w ++
+      (mulOutG o xb w Nr (w + 1) (o + 2 * (w + 1) + w)).reverse) ρ = ρ3 at ρ3fr ρ3Y
+  -- block 2 : X ← X ⊕ (M⁻¹ · Y mod N) = 0
+  obtain ⟨ρ4fr, ρ4X⟩ := core_block2 q Nr Cr Ir xb o w
+    hL0 σ ρ ρ3 hNw hI hCI hx hN2 h2N
+    ρMi ρN ρX ρz ρ3fr ρ3Y
+  generalize hρ4 : run (mulOutG (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w) ++
+      copyG (mulOutRes (w + 1) w (o + 2 * (w + 1) + w)) xb w ++
+      (mulOutG (o + (w + 1)) (o + 2 * (w + 1)) w Nr (w + 1) (o + 2 * (w + 1) + w)).reverse) ρ3 = ρ4
+    at ρ4fr ρ4X
   -- the swap
   have hd1 : o + 2 * (w + 1) + w ≤ xb ∨ xb + w ≤ o + 2 * (w + 1) := by omega
   have hd2' : xb + w ≤ o + 2 * (w + 1) ∨ o + 2 * (w + 1) + w ≤ xb := by omega
