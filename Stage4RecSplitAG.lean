@@ -1669,7 +1669,260 @@ theorem clampPairG_touch (Nb Ab OutN OutA w p : Nat) (hw : 1 ≤ w) :
       (copyG_touch (p + clampOffSa w) OutA (w + 1))
   exact touch_append (touch_append htf (touch_append ht1 ht2)) (touch_reverse htf)
 
-set_option maxHeartbeats 800000 in
+/-- Restrict an `Out` fact to a subregion of the original work area. -/
+private theorem out_subregion {b n p s q t : Nat}
+    (h : Out b n p s) (hq : p ≤ q) (ht : q + t ≤ p + s) : Out b n q t := by
+  unfold Out at *; omega
+
+/-- Restrict a zero-region fact to a subregion. -/
+private theorem hz_subregion {σ : Asg} {p s q t : Nat}
+    (hz : ∀ i, p ≤ i → i < p + s → σ i = false)
+    (hq : p ≤ q) (ht : q + t ≤ p + s) :
+    ∀ i, q ≤ i → i < q + t → σ i = false :=
+  fun i a b => hz i (Nat.le_trans hq a) (Nat.lt_of_lt_of_le b ht)
+
+private theorem clamp_c2_eq (w p : Nat) : p + clampOffC2 w = p := by simp [clampOffC2]
+private theorem clamp_g1_eq (w p : Nat) : p + clampOffG1 w = p + (w + 1) := rfl
+private theorem clamp_sn_eq (w p : Nat) :
+    p + clampOffSn w = p + ((w + 1) + geqSize (w + 1)) := rfl
+private theorem clamp_g2_eq (w p : Nat) :
+    p + clampOffG2 w = p + (2 * (w + 1) + geqSize (w + 1)) := rfl
+private theorem clamp_sa_eq (w p : Nat) :
+    p + clampOffSa w = p + (2 * (w + 1) + 2 * geqSize (w + 1)) := rfl
+private theorem clamp_end_eq (w p : Nat) :
+    p + clampPairSize w = p + clampOffSa w + (w + 1) := by
+  simp only [clampPairSize, clampOffSa]; omega
+
+private theorem clamp_g1_inside (w p : Nat) :
+    p ≤ p + clampOffG1 w ∧
+      p + clampOffG1 w + geqSize (w + 1) ≤ p + clampPairSize w := by
+  simp only [clampOffG1, clampPairSize, geqSize]; omega
+
+private theorem clamp_sn_inside (w p : Nat) :
+    p ≤ p + clampOffSn w ∧ p + clampOffSn w + (w + 1) ≤ p + clampPairSize w := by
+  simp only [clampOffSn, clampPairSize, geqSize]; omega
+
+private theorem clamp_g2_inside (w p : Nat) :
+    p ≤ p + clampOffG2 w ∧
+      p + clampOffG2 w + geqSize (w + 1) ≤ p + clampPairSize w := by
+  simp only [clampOffG2, clampPairSize, geqSize]; omega
+
+private theorem clamp_sa_inside (w p : Nat) :
+    p ≤ p + clampOffSa w ∧ p + clampOffSa w + (w + 1) ≤ p + clampPairSize w := by
+  simp only [clampOffSa, clampPairSize, geqSize]; omega
+
+private theorem clamp_c2_inside (w p : Nat) (hw : 1 ≤ w) :
+    p ≤ p + clampOffC2 w ∧ p + clampOffC2 w + (w + 1) ≤ p + clampPairSize w := by
+  simp only [clampOffC2, clampPairSize, geqSize]; omega
+
+private theorem clampPairFwdG_vals (Nb Ab w p : Nat) (hw : 1 ≤ w)
+    (hN : Out Nb (w + 1) p (clampPairSize w)) (hA : Out Ab (w + 1) p (clampPairSize w))
+    (σ : Asg) (hz : ∀ i, p ≤ i → i < p + clampPairSize w → σ i = false) :
+    let M := val σ Nb (w + 1)
+    let a := val σ Ab (w + 1)
+    val (run (clampPairFwdG Nb Ab w p) σ) (p + clampOffSn w) (w + 1) = safeM M ∧
+      val (run (clampPairFwdG Nb Ab w p) σ) (p + clampOffSa w) (w + 1) = safeA M a := by
+  intro M a
+  set fwd := clampPairFwdG Nb Ab w p
+  unfold fwd clampPairFwdG
+  simp only [run_append]
+  set c2 := p + clampOffC2 w
+  set g1 := p + clampOffG1 w
+  set fM := g1 + 2 * (w + 1)
+  set sn := p + clampOffSn w
+  set g2 := p + clampOffG2 w
+  set fGE := g2 + 2 * (w + 1)
+  set sa := p + clampOffSa w
+  have hc2_eq : c2 = p := by simp [c2, clampOffC2]
+  have hg1_eq : g1 = p + (w + 1) := rfl
+  have hsn_eq : sn = p + ((w + 1) + geqSize (w + 1)) := rfl
+  have hg2_eq : g2 = p + (2 * (w + 1) + geqSize (w + 1)) := rfl
+  have hsa_eq : sa = p + (2 * (w + 1) + 2 * geqSize (w + 1)) := rfl
+  unfold Out clampPairSize geqSize at *
+  set σ1 := run [AG.x (c2 + 1)] σ
+  have hσ1 : ∀ i, σ1 i = if i = c2 + 1 then !σ i else σ i := by
+    intro i; simp [σ1, run, AG.step]
+  have hc2_val : val σ1 c2 (w + 1) = 2 := by
+    have hbits : ∀ k < w + 1, σ1 (c2 + k) = natBit 2 k := by
+      intro k hk
+      rw [hσ1 (c2 + k), hz (c2 + k) (by omega) (by omega)]
+      by_cases hk1 : k = 1
+      · subst hk1; simp [natBit]
+      · simp only [show ¬ (c2 + k = c2 + 1) by omega, ↓reduceIte]
+        cases k with
+        | zero => rfl
+        | succ k' =>
+          cases k' with
+          | zero => omega
+          | succ k'' =>
+            unfold natBit
+            have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
+              Nat.div_eq_of_lt (by
+                have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
+                omega)
+            rw [hdiv]; rfl
+    rw [val_natBit (w + 1) c2 2 σ1 hbits]
+    have hpow : 2 < 2 ^ (w + 1) := by
+      have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+      omega
+    exact Nat.mod_eq_of_lt hpow
+  have hN1 : val σ1 Nb (w + 1) = M := val_congr (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega])
+  have hgeq1 := geq_spec Nb c2 (w + 1) g1 σ1
+    (by unfold Out geqSize; simp only [g1, clampOffG1]; omega)
+    (by unfold Out geqSize; simp only [c2, g1, clampOffC2, clampOffG1]; omega)
+    (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by simp only [c2, g1, clampOffC2, clampOffG1] at hi1 ⊢; omega, hz i (by simp only [g1, clampOffG1] at hi1; omega) (by simp only [g1, clampOffG1, geqSize] at hi2; omega)])
+  generalize hσ2_def : run (geqG Nb c2 (w + 1) g1) σ1 = σ2 at hgeq1
+  have hσ2_fr : ∀ i, ¬ (g1 ≤ i ∧ i < g1 + geqSize (w + 1)) → σ2 i = σ1 i := hgeq1.1
+  have hfM2 : σ2 fM = decide (2 ≤ M) := by
+    have := hgeq1.2.1; rw [hc2_val, hN1] at this; exact this
+  have hN2 : val σ2 Nb (w + 1) = M := by
+    rw [← hN1]; exact val_congr (fun i hi1 hi2 => hσ2_fr i (by unfold geqSize; omega))
+  have hsn2_z : ∀ i, sn ≤ i → i < sn + (w + 1) → σ2 i = false := by
+    intro i hi1 hi2
+    rw [hσ2_fr i (by unfold geqSize; omega), hσ1 i]
+    simp [show i ≠ c2 + 1 by omega, hz i (by omega) (by omega)]
+  have hcc1 := ccopyG_spec fM Nb sn (w + 1) (by omega) (by omega) σ2
+  generalize hσ3_def : run (ccopyG fM Nb sn (w + 1)) σ2 = σ3 at hcc1
+  have hσ4_eq : ∀ i, run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 i =
+      if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := by
+    intro i
+    have hne1 : sn + 1 ≠ fM := by omega
+    simp only [run, List.foldl_cons, List.foldl_nil, AG.step]
+    by_cases hf : i = fM
+    · subst hf; simp [hne1.symm]
+    · by_cases hs : i = sn + 1
+      · subst hs; simp [hf]
+      · simp [hf, hs]
+  generalize hσ4_def : run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 = σ4 at hσ4_eq
+  have hsn4_val : val σ4 sn (w + 1) = safeM M := by
+    have hσ4_at : ∀ i, sn ≤ i → i < sn + (w + 1) →
+        σ4 i = if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := fun i _ _ => hσ4_eq i
+    have hfM3 : σ3 fM = decide (2 ≤ M) := by
+      rw [hcc1 fM]; simp [show ¬ (sn ≤ fM ∧ fM < sn + (w + 1)) by omega, hfM2]
+    by_cases h2 : 2 ≤ M
+    · have hbits : ∀ k < w + 1, σ4 (sn + k) = σ2 (Nb + k) := by
+        intro k hk
+        have hcc_k : σ3 (sn + k) = σ2 (Nb + k) := by
+          rw [hcc1 (sn + k)]
+          simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
+            hsn2_z (sn + k) (by omega) (by omega), Bool.false_xor, hfM2, decide_eq_true h2,
+            Bool.true_and, show sn + k - sn = k by omega]
+        rw [hσ4_at (sn + k) (by omega) (by omega), hfM3, decide_eq_true h2]
+        simp only [Bool.not_true, Bool.xor_false]
+        by_cases hk1 : sn + k = sn + 1
+        · simp only [hk1, ↓reduceIte]; rw [← hk1, hcc_k]
+        · simp only [hk1, ↓reduceIte, hcc_k]
+      rw [safeM_eq_of_ge h2, ← hN2]
+      exact val_of_bits hbits
+    · have hbits : ∀ k < w + 1, σ4 (sn + k) = natBit 2 k := by
+        intro k hk
+        rw [hσ4_at (sn + k) (by omega) (by omega), hfM3]
+        have h3k : σ3 (sn + k) = false := by
+          rw [hcc1 (sn + k)]
+          simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
+            hsn2_z (sn + k) (by omega) (by omega), hfM2, decide_eq_false h2, Bool.false_and,
+            Bool.false_xor]
+        by_cases hk1 : k = 1
+        · subst hk1; simp [h2, h3k, natBit]
+        · simp only [show ¬ (sn + k = sn + 1) by omega, ↓reduceIte, h3k]
+          cases k with
+          | zero => rfl
+          | succ k' =>
+            cases k' with
+            | zero => omega
+            | succ k'' =>
+              unfold natBit
+              have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
+                Nat.div_eq_of_lt (by
+                  have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
+                  omega)
+              rw [hdiv]; rfl
+      rw [show safeM M = 2 by simp [safeM, h2]]
+      rw [val_natBit (w + 1) sn 2 σ4 hbits]
+      have hpow : 2 < 2 ^ (w + 1) := by
+        have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+        omega
+      exact Nat.mod_eq_of_lt hpow
+  have hσ4_outside : ∀ i, ¬ (p ≤ i ∧ i < g2) → σ4 i = σ i := by
+    intro i hi
+    have hne_fM : i ≠ fM := by omega
+    have hne_sn1 : i ≠ sn + 1 := by omega
+    have h4 : σ4 i = σ3 i := by rw [hσ4_eq i]; simp [hne_sn1]
+    have h3 : σ3 i = σ2 i := by rw [hcc1 i]; simp [show ¬ (sn ≤ i ∧ i < sn + (w + 1)) by omega]
+    have h2 : σ2 i = σ1 i := hσ2_fr i (by unfold geqSize; omega)
+    have h1 : σ1 i = σ i := by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega]
+    rw [h4, h3, h2, h1]
+  have hA4 : val σ4 Ab (w + 1) = a := val_congr (fun i hi1 hi2 => hσ4_outside i (by omega))
+  have hAb_g2 : Out Ab (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, g2, clampOffG2, geqSize]; omega
+  have hsn_g2 : Out sn (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, sn, g2, clampOffSn, clampOffG2, geqSize]; omega
+  have hz_g2 : ∀ i, g2 ≤ i → i < g2 + geqSize (w + 1) → σ4 i = false := fun i hi1 hi2 => by
+    rw [hσ4_outside i (by simp only [g2, clampOffG2, geqSize] at hi1; omega),
+        hz i (by simp only [g2, clampOffG2, geqSize] at hi1; omega)
+             (by simp only [g2, clampOffG2, geqSize] at hi2; omega)]
+  have hgeq2 := geq_spec Ab sn (w + 1) g2 σ4 hAb_g2 hsn_g2 hz_g2
+  generalize hσ5_def : run (geqG Ab sn (w + 1) g2) σ4 = σ5 at hgeq2
+  have hσ5_fr : ∀ i, ¬ (g2 ≤ i ∧ i < g2 + geqSize (w + 1)) → σ5 i = σ4 i := hgeq2.1
+  have hfGE5 : σ5 fGE = decide (safeM M ≤ a) := by
+    have := hgeq2.2.1; rw [hsn4_val, hA4] at this; exact this
+  have hsn5_val : val σ5 sn (w + 1) = safeM M := by
+    rw [← hsn4_val]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
+  have hA5 : val σ5 Ab (w + 1) = a := by
+    rw [← hA4]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
+  have hsa5_z : ∀ i, sa ≤ i → i < sa + (w + 1) → σ5 i = false := by
+    intro i hi1 hi2
+    rw [hσ5_fr i (by unfold geqSize; omega), hσ4_outside i (by omega), hz i (by omega) (by omega)]
+  have hσ6_eq : ∀ i, run [AG.x fGE] σ5 i = if i = fGE then !σ5 i else σ5 i := fun i => by simp [run, AG.step]
+  generalize hσ6_def : run [AG.x fGE] σ5 = σ6 at hσ6_eq
+  have hdisj1 : Ab + (w + 1) ≤ sa ∨ sa + (w + 1) ≤ Ab := by
+    have : sa = p + (2 * (w + 1) + 2 * (3 * (w + 1) + 1)) := hsa_eq
+    rcases hA with h | h
+    · left; omega
+    · right; omega
+  have hdisj2 : fGE < sa ∨ sa + (w + 1) ≤ fGE := by
+    have : fGE = g2 + 2 * (w + 1) := rfl
+    left; omega
+  have hcc2 := ccopyG_spec fGE Ab sa (w + 1) hdisj1 hdisj2 σ6
+  generalize hσ7_def : run (ccopyG fGE Ab sa (w + 1)) σ6 = σ7 at hcc2
+  set σ8 := run [AG.x fGE] σ7
+  have hsn8 : val σ8 sn (w + 1) = safeM M := by
+    rw [← hsn5_val]
+    apply val_congr; intro i hi1 hi2
+    have h8 : σ8 i = σ7 i := by simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
+    have h7 : σ7 i = σ6 i := by rw [hcc2 i]; simp only [show ¬ (sa ≤ i ∧ i < sa + (w + 1)) by omega, ite_false]
+    have h6 : σ6 i = σ5 i := by rw [hσ6_eq i]; simp [show i ≠ fGE by omega]
+    rw [h8, h7, h6]
+  have hsa8 : val σ8 sa (w + 1) = safeA M a := by
+    have hfGE6 : σ6 fGE = decide (a < safeM M) := by
+      rw [hσ6_eq fGE]; simp only [↓reduceIte, hfGE5]
+      by_cases hlt : a < safeM M
+      · simp [hlt, show ¬ (safeM M ≤ a) by omega]
+      · simp [hlt, show safeM M ≤ a by omega]
+    by_cases hlt : a < safeM M
+    · rw [show safeA M a = a by simp [safeA, hlt], ← hA5]
+      apply val_of_bits; intro k hk
+      have h8 : σ8 (sa + k) = σ7 (sa + k) := by
+        simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show sa + k ≠ fGE by omega, ite_false]
+      have h6_sa : σ6 (sa + k) = false := by
+        rw [hσ6_eq (sa + k)]; simp [show sa + k ≠ fGE by omega, hsa5_z (sa + k) (by omega) (by omega)]
+      have h7 : σ7 (sa + k) = σ6 (Ab + k) := by
+        rw [hcc2 (sa + k)]
+        simp only [show sa ≤ sa + k ∧ sa + k < sa + (w + 1) by omega, and_self, ↓reduceIte,
+          h6_sa, Bool.false_xor, hfGE6, decide_eq_true hlt, Bool.true_and, show sa + k - sa = k by omega]
+      have h6 : σ6 (Ab + k) = σ5 (Ab + k) := by
+        rw [hσ6_eq (Ab + k)]; simp [show Ab + k ≠ fGE by omega]
+      rw [h8, h7, h6]
+    · rw [show safeA M a = 0 by simp [safeA, hlt]]
+      apply val_zero; intro i hi1 hi2
+      have h8 : σ8 i = σ7 i := by
+        simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
+      have h6_i : σ6 i = false := by
+        rw [hσ6_eq i]; simp [show i ≠ fGE by omega, hsa5_z i hi1 hi2]
+      have h7 : σ7 i = false := by
+        rw [hcc2 i]
+        simp only [hi1, hi2, and_self, ↓reduceIte, h6_i, hfGE6, decide_eq_false hlt, Bool.false_and, Bool.false_xor]
+      rw [h8, h7]
+  exact ⟨hsn8, hsa8⟩
+
 theorem clampPairG_spec (Nb Ab OutN OutA w p : Nat) (hw : 1 ≤ w)
     (hN : Out Nb (w + 1) p (clampPairSize w)) (hA : Out Ab (w + 1) p (clampPairSize w))
     (hON : Out OutN (w + 1) p (clampPairSize w)) (hOA : Out OutA (w + 1) p (clampPairSize w))
@@ -1702,205 +1955,8 @@ theorem clampPairG_spec (Nb Ab OutN OutA w p : Nat) (hw : 1 ≤ w)
   have hassoc : clampPairG Nb Ab OutN OutA w p = fwd ++ mid ++ fwd.reverse := rfl
   rw [hassoc, hben]
   have hfwd_vals : val (run fwd σ) (p + clampOffSn w) (w + 1) = safeM M ∧
-                   val (run fwd σ) (p + clampOffSa w) (w + 1) = safeA M a := by
-    unfold fwd clampPairFwdG
-    simp only [run_append]
-    set c2 := p + clampOffC2 w
-    set g1 := p + clampOffG1 w
-    set fM := g1 + 2 * (w + 1)
-    set sn := p + clampOffSn w
-    set g2 := p + clampOffG2 w
-    set fGE := g2 + 2 * (w + 1)
-    set sa := p + clampOffSa w
-    have hc2_eq : c2 = p := by simp [c2, clampOffC2]
-    have hg1_eq : g1 = p + (w + 1) := rfl
-    have hsn_eq : sn = p + ((w + 1) + geqSize (w + 1)) := rfl
-    have hg2_eq : g2 = p + (2 * (w + 1) + geqSize (w + 1)) := rfl
-    have hsa_eq : sa = p + (2 * (w + 1) + 2 * geqSize (w + 1)) := rfl
-    unfold Out clampPairSize geqSize at *
-    set σ1 := run [AG.x (c2 + 1)] σ
-    have hσ1 : ∀ i, σ1 i = if i = c2 + 1 then !σ i else σ i := by
-      intro i; simp [σ1, run, AG.step]
-    have hc2_val : val σ1 c2 (w + 1) = 2 := by
-      have hbits : ∀ k < w + 1, σ1 (c2 + k) = natBit 2 k := by
-        intro k hk
-        rw [hσ1 (c2 + k), hz (c2 + k) (by omega) (by omega)]
-        by_cases hk1 : k = 1
-        · subst hk1; simp [natBit]
-        · simp only [show ¬ (c2 + k = c2 + 1) by omega, ↓reduceIte]
-          cases k with
-          | zero => rfl
-          | succ k' =>
-            cases k' with
-            | zero => omega
-            | succ k'' =>
-              unfold natBit
-              have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
-                Nat.div_eq_of_lt (by
-                  have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
-                  omega)
-              rw [hdiv]; rfl
-      rw [val_natBit (w + 1) c2 2 σ1 hbits]
-      have hpow : 2 < 2 ^ (w + 1) := by
-        have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
-        omega
-      exact Nat.mod_eq_of_lt hpow
-    have hN1 : val σ1 Nb (w + 1) = M := val_congr (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega])
-    have hgeq1 := geq_spec Nb c2 (w + 1) g1 σ1
-      (by unfold Out geqSize; simp only [g1, clampOffG1]; omega)
-      (by unfold Out geqSize; simp only [c2, g1, clampOffC2, clampOffG1]; omega)
-      (fun i hi1 hi2 => by rw [hσ1 i]; simp [show i ≠ c2 + 1 by simp only [c2, g1, clampOffC2, clampOffG1] at hi1 ⊢; omega, hz i (by simp only [g1, clampOffG1] at hi1; omega) (by simp only [g1, clampOffG1, geqSize] at hi2; omega)])
-    generalize hσ2_def : run (geqG Nb c2 (w + 1) g1) σ1 = σ2 at hgeq1
-    have hσ2_fr : ∀ i, ¬ (g1 ≤ i ∧ i < g1 + geqSize (w + 1)) → σ2 i = σ1 i := hgeq1.1
-    have hfM2 : σ2 fM = decide (2 ≤ M) := by
-      have := hgeq1.2.1; rw [hc2_val, hN1] at this; exact this
-    have hN2 : val σ2 Nb (w + 1) = M := by
-      rw [← hN1]; exact val_congr (fun i hi1 hi2 => hσ2_fr i (by unfold geqSize; omega))
-    have hsn2_z : ∀ i, sn ≤ i → i < sn + (w + 1) → σ2 i = false := by
-      intro i hi1 hi2
-      rw [hσ2_fr i (by unfold geqSize; omega), hσ1 i]
-      simp [show i ≠ c2 + 1 by omega, hz i (by omega) (by omega)]
-    have hcc1 := ccopyG_spec fM Nb sn (w + 1) (by omega) (by omega) σ2
-    generalize hσ3_def : run (ccopyG fM Nb sn (w + 1)) σ2 = σ3 at hcc1
-    have hσ4_eq : ∀ i, run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 i =
-        if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := by
-      intro i
-      have hne1 : sn + 1 ≠ fM := by omega
-      simp only [run, List.foldl_cons, List.foldl_nil, AG.step]
-      by_cases hf : i = fM
-      · subst hf; simp [hne1.symm]
-      · by_cases hs : i = sn + 1
-        · subst hs; simp [hf]
-        · simp [hf, hs]
-    generalize hσ4_def : run [AG.x fM, AG.cx fM (sn + 1), AG.x fM] σ3 = σ4 at hσ4_eq
-    have hsn4_val : val σ4 sn (w + 1) = safeM M := by
-      have hσ4_at : ∀ i, sn ≤ i → i < sn + (w + 1) →
-          σ4 i = if i = sn + 1 then σ3 (sn + 1) ^^ !σ3 fM else σ3 i := fun i _ _ => hσ4_eq i
-      have hfM3 : σ3 fM = decide (2 ≤ M) := by
-        rw [hcc1 fM]; simp [show ¬ (sn ≤ fM ∧ fM < sn + (w + 1)) by omega, hfM2]
-      by_cases h2 : 2 ≤ M
-      · have hbits : ∀ k < w + 1, σ4 (sn + k) = σ2 (Nb + k) := by
-          intro k hk
-          have hcc_k : σ3 (sn + k) = σ2 (Nb + k) := by
-            rw [hcc1 (sn + k)]
-            simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
-              hsn2_z (sn + k) (by omega) (by omega), Bool.false_xor, hfM2, decide_eq_true h2,
-              Bool.true_and, show sn + k - sn = k by omega]
-          rw [hσ4_at (sn + k) (by omega) (by omega), hfM3, decide_eq_true h2]
-          simp only [Bool.not_true, Bool.xor_false]
-          by_cases hk1 : sn + k = sn + 1
-          · simp only [hk1, ↓reduceIte]; rw [← hk1, hcc_k]
-          · simp only [hk1, ↓reduceIte, hcc_k]
-        rw [safeM_eq_of_ge h2, ← hN2]
-        exact val_of_bits hbits
-      · have hbits : ∀ k < w + 1, σ4 (sn + k) = natBit 2 k := by
-          intro k hk
-          rw [hσ4_at (sn + k) (by omega) (by omega), hfM3]
-          have h3k : σ3 (sn + k) = false := by
-            rw [hcc1 (sn + k)]
-            simp only [show sn ≤ sn + k ∧ sn + k < sn + (w + 1) by omega, and_self, ↓reduceIte,
-              hsn2_z (sn + k) (by omega) (by omega), hfM2, decide_eq_false h2, Bool.false_and,
-              Bool.false_xor]
-          by_cases hk1 : k = 1
-          · subst hk1; simp [h2, h3k, natBit]
-          · simp only [show ¬ (sn + k = sn + 1) by omega, ↓reduceIte, h3k]
-            cases k with
-            | zero => rfl
-            | succ k' =>
-              cases k' with
-              | zero => omega
-              | succ k'' =>
-                unfold natBit
-                have hdiv : 2 / 2 ^ (k'' + 2) = 0 :=
-                  Nat.div_eq_of_lt (by
-                    have : 2 ^ 2 ≤ 2 ^ (k'' + 2) := Nat.pow_le_pow_right (by decide) (by omega)
-                    omega)
-                rw [hdiv]; rfl
-        rw [show safeM M = 2 by simp [safeM, h2]]
-        rw [val_natBit (w + 1) sn 2 σ4 hbits]
-        have hpow : 2 < 2 ^ (w + 1) := by
-          have : 2 ^ 2 ≤ 2 ^ (w + 1) := Nat.pow_le_pow_right (by decide) (by omega)
-          omega
-        exact Nat.mod_eq_of_lt hpow
-    have hσ4_outside : ∀ i, ¬ (p ≤ i ∧ i < g2) → σ4 i = σ i := by
-      intro i hi
-      have hne_fM : i ≠ fM := by omega
-      have hne_sn1 : i ≠ sn + 1 := by omega
-      have h4 : σ4 i = σ3 i := by rw [hσ4_eq i]; simp [hne_sn1]
-      have h3 : σ3 i = σ2 i := by rw [hcc1 i]; simp [show ¬ (sn ≤ i ∧ i < sn + (w + 1)) by omega]
-      have h2 : σ2 i = σ1 i := hσ2_fr i (by unfold geqSize; omega)
-      have h1 : σ1 i = σ i := by rw [hσ1 i]; simp [show i ≠ c2 + 1 by omega]
-      rw [h4, h3, h2, h1]
-    have hA4 : val σ4 Ab (w + 1) = a := val_congr (fun i hi1 hi2 => hσ4_outside i (by omega))
-    have hAb_g2 : Out Ab (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, g2, clampOffG2, geqSize]; omega
-    have hsn_g2 : Out sn (w + 1) g2 (geqSize (w + 1)) := by simp only [Out, sn, g2, clampOffSn, clampOffG2, geqSize]; omega
-    have hz_g2 : ∀ i, g2 ≤ i → i < g2 + geqSize (w + 1) → σ4 i = false := fun i hi1 hi2 => by
-      rw [hσ4_outside i (by simp only [g2, clampOffG2, geqSize] at hi1; omega),
-          hz i (by simp only [g2, clampOffG2, geqSize] at hi1; omega)
-               (by simp only [g2, clampOffG2, geqSize] at hi2; omega)]
-    have hgeq2 := geq_spec Ab sn (w + 1) g2 σ4 hAb_g2 hsn_g2 hz_g2
-    generalize hσ5_def : run (geqG Ab sn (w + 1) g2) σ4 = σ5 at hgeq2
-    have hσ5_fr : ∀ i, ¬ (g2 ≤ i ∧ i < g2 + geqSize (w + 1)) → σ5 i = σ4 i := hgeq2.1
-    have hfGE5 : σ5 fGE = decide (safeM M ≤ a) := by
-      have := hgeq2.2.1; rw [hsn4_val, hA4] at this; exact this
-    have hsn5_val : val σ5 sn (w + 1) = safeM M := by
-      rw [← hsn4_val]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
-    have hA5 : val σ5 Ab (w + 1) = a := by
-      rw [← hA4]; exact val_congr (fun i hi1 hi2 => hσ5_fr i (by unfold geqSize; omega))
-    have hsa5_z : ∀ i, sa ≤ i → i < sa + (w + 1) → σ5 i = false := by
-      intro i hi1 hi2
-      rw [hσ5_fr i (by unfold geqSize; omega), hσ4_outside i (by omega), hz i (by omega) (by omega)]
-    have hσ6_eq : ∀ i, run [AG.x fGE] σ5 i = if i = fGE then !σ5 i else σ5 i := fun i => by simp [run, AG.step]
-    generalize hσ6_def : run [AG.x fGE] σ5 = σ6 at hσ6_eq
-    have hdisj1 : Ab + (w + 1) ≤ sa ∨ sa + (w + 1) ≤ Ab := by
-      have : sa = p + (2 * (w + 1) + 2 * (3 * (w + 1) + 1)) := hsa_eq
-      rcases hA with h | h
-      · left; omega
-      · right; omega
-    have hdisj2 : fGE < sa ∨ sa + (w + 1) ≤ fGE := by
-      have : fGE = g2 + 2 * (w + 1) := rfl
-      left; omega
-    have hcc2 := ccopyG_spec fGE Ab sa (w + 1) hdisj1 hdisj2 σ6
-    generalize hσ7_def : run (ccopyG fGE Ab sa (w + 1)) σ6 = σ7 at hcc2
-    set σ8 := run [AG.x fGE] σ7
-    have hsn8 : val σ8 sn (w + 1) = safeM M := by
-      rw [← hsn5_val]
-      apply val_congr; intro i hi1 hi2
-      have h8 : σ8 i = σ7 i := by simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
-      have h7 : σ7 i = σ6 i := by rw [hcc2 i]; simp only [show ¬ (sa ≤ i ∧ i < sa + (w + 1)) by omega, ite_false]
-      have h6 : σ6 i = σ5 i := by rw [hσ6_eq i]; simp [show i ≠ fGE by omega]
-      rw [h8, h7, h6]
-    have hsa8 : val σ8 sa (w + 1) = safeA M a := by
-      have hfGE6 : σ6 fGE = decide (a < safeM M) := by
-        rw [hσ6_eq fGE]; simp only [↓reduceIte, hfGE5]
-        by_cases hlt : a < safeM M
-        · simp [hlt, show ¬ (safeM M ≤ a) by omega]
-        · simp [hlt, show safeM M ≤ a by omega]
-      by_cases hlt : a < safeM M
-      · rw [show safeA M a = a by simp [safeA, hlt], ← hA5]
-        apply val_of_bits; intro k hk
-        have h8 : σ8 (sa + k) = σ7 (sa + k) := by
-          simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show sa + k ≠ fGE by omega, ite_false]
-        have h6_sa : σ6 (sa + k) = false := by
-          rw [hσ6_eq (sa + k)]; simp [show sa + k ≠ fGE by omega, hsa5_z (sa + k) (by omega) (by omega)]
-        have h7 : σ7 (sa + k) = σ6 (Ab + k) := by
-          rw [hcc2 (sa + k)]
-          simp only [show sa ≤ sa + k ∧ sa + k < sa + (w + 1) by omega, and_self, ↓reduceIte,
-            h6_sa, Bool.false_xor, hfGE6, decide_eq_true hlt, Bool.true_and, show sa + k - sa = k by omega]
-        have h6 : σ6 (Ab + k) = σ5 (Ab + k) := by
-          rw [hσ6_eq (Ab + k)]; simp [show Ab + k ≠ fGE by omega]
-        rw [h8, h7, h6]
-      · rw [show safeA M a = 0 by simp [safeA, hlt]]
-        apply val_zero; intro i hi1 hi2
-        have h8 : σ8 i = σ7 i := by
-          simp only [σ8, run, List.foldl_cons, List.foldl_nil, AG.step, show i ≠ fGE by omega, ite_false]
-        have h6_i : σ6 i = false := by
-          rw [hσ6_eq i]; simp [show i ≠ fGE by omega, hsa5_z i hi1 hi2]
-        have h7 : σ7 i = false := by
-          rw [hcc2 i]
-          simp only [hi1, hi2, and_self, ↓reduceIte, h6_i, hfGE6, decide_eq_false hlt, Bool.false_and, Bool.false_xor]
-        rw [h8, h7]
-    exact ⟨hsn8, hsa8⟩
+                   val (run fwd σ) (p + clampOffSa w) (w + 1) = safeA M a :=
+    clampPairFwdG_vals Nb Ab w p hw hN hA σ hz
   funext i
   have hmid_spec : ∀ j, run mid (run fwd σ) j =
       if OutN ≤ j ∧ j < OutN + (w + 1) then σ j ^^ natBit (safeM M) (j - OutN)
@@ -3596,7 +3652,6 @@ theorem findSplitDivisorG_touch (Mb Ab Qb Cb OutD w T p : Nat) (hw : 1 ≤ w) :
       (copyG_touch (p + fsdOffDb w) OutD (w + 1))
   exact touch_append (touch_append htf htc) (touch_reverse htf)
 
-set_option maxHeartbeats 1200000 in
 private theorem findSplitDivisorFwdG_val (Mb Ab Qb Cb w T p : Nat) (hw : 1 ≤ w) (σ : Asg)
     (hM : Out Mb (w + 1) p (findSplitDivisorSize w T))
     (hA : Out Ab (w + 1) p (findSplitDivisorSize w T))
@@ -4978,7 +5033,6 @@ private def RsLoopInv (_Wb w T p : Nat) (st : RecSplitState) (steps : Nat) (σ :
   (∀ step', steps ≤ step' → step' < 2 * w - 2 → σ (rsDoSplit p w step') = false) ∧
   (∀ i, p + rsAccOff w ≤ i → i < p + recSplitSize w T → σ i = false)
 
-set_option maxHeartbeats 1200000 in
 private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep : step < 2 * w - 2)
     (hW : Out Wb (recSplitWitSize w) p (recSplitSize w T))
     (st : RecSplitState) (σ : Asg)
@@ -5201,9 +5255,9 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
         have hMne0 : M ≠ 0 := by
           intro h0; exact hds.1 (findSplitDivisor_lt_two M w'.a w'.Q w'.c w T (by omega))
         have hlt_step : step < 2 * st.splits + 1 := by
-          by_contra hge; exact hMne0 (hst_zero step (by omega))
+          by_contra hge; exact hMne0 (hst_zero step (Nat.le_of_not_gt hge))
         have hmul : (step + 1) * (w + 1) ≤ (2 * st.splits + 1) * (w + 1) :=
-          Nat.mul_le_mul_right (w + 1) (by omega)
+          Nat.mul_le_mul_right (w + 1) (Nat.succ_le_of_lt hlt_step)
         unfold nodeM rsNodeReg at hi2
         have hstep1 : step * (w + 1) + (w + 1) = (step + 1) * (w + 1) := by rw [Nat.add_mul, Nat.one_mul]
         omega
@@ -5212,9 +5266,9 @@ private theorem recSplitStepG_spec (Wb w T p step : Nat) (hw : 2 ≤ w) (hstep :
         have hMne0 : M ≠ 0 := by
           intro h0; exact hds.1 (findSplitDivisor_lt_two M w'.a w'.Q w'.c w T (by omega))
         have hlt_step : step < 2 * st.splits + 1 := by
-          by_contra hge; exact hMne0 (hst_zero step (by omega))
+          by_contra hge; exact hMne0 (hst_zero step (Nat.le_of_not_gt hge))
         have hmul : (step + 1) * (w + 1) ≤ (2 * st.splits + 2) * (w + 1) :=
-          Nat.mul_le_mul_right (w + 1) (by omega)
+          Nat.mul_le_mul_right (w + 1) (Nat.le_trans (Nat.succ_le_of_lt hlt_step) (Nat.le_succ _))
         unfold nodeM rsNodeReg at hi2
         have hstep1 : step * (w + 1) + (w + 1) = (step + 1) * (w + 1) := by rw [Nat.add_mul, Nat.one_mul]
         omega
