@@ -1,0 +1,25 @@
+name = "falsifier-dsl-v2"
+version = "0.1.0"
+defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples"]
+
+[[require]]
+name = "p-equals-bqp"
+path = "/workspace/pbqp-inspect"
+
+[[lean_lib]]
+name = "GenFamRM"
+
+[[lean_lib]]
+name = "FalsifierDSL"
+
+[[lean_lib]]
+name = "MatchgateDecider"
+
+[[lean_lib]]
+name = "CutwidthDecider"
+
+[[lean_lib]]
+name = "StabRankDecider"
+
+[[lean_lib]]
+name = "Counterexamples"
