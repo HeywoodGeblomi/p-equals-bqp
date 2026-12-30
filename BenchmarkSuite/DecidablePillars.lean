@@ -1684,5 +1684,250 @@ theorem sevenPillar_crossRejectionMatrix_42 :
    ⟨matrix_treewidth_not_stabRank, matrix_treewidth_not_cutwidth, matrix_treewidth_not_matchgate,
     matrix_treewidth_not_symSubspace, matrix_treewidth_not_heisenberg, matrix_treewidth_not_excitation⟩⟩
 
+
+/-! ## 10b. The normalized Matchgate separation witness is not an `IsMatchgateFamily`
+
+`FullSeparationMatrix.matchgateSepWitness_norm_eq` rewrites
+`normalizeConeTableau (matchgateSepWitness n)` (`n ≥ 6`) to a circuit whose gates are the
+private `mgNormGates n hn`. The public definitions below mirror that private definition
+verbatim, and `norm6_eq` checks (by `rfl`) that at `n = 6` the normalized circuit is exactly
+`{ ancillas := 1, gates := mgNormGatesP 6 _, output := ⟨1, _⟩ }`.
+
+Argument: `IsMatchgateCircuit c` gives `c.gates = opsGates ops`, hence
+`opsGates (parseMatchgate c.gates) = c.gates` by `parseMatchgate_opsGates`. The gate list is
+`opsGates (mgFswapUp 6) ++ suf6`, and parsing a canonical prefix consumes exactly that prefix,
+so `suf6` is itself the expansion of its fuel-parse. `suf6` starts with `CNOT 2 3`, `CNOT 4 5`;
+the second control `4 ≠ 2 + 1`, so the parser reads an `mgHouse4 2` and the first 115 gates of
+`suf6` must be the canonical 115-gate `house4Gates 2`. But `cancelCommutingAllGates` has
+shrunk that block from `house4Gates5` (115 gates) to `house4Norm5P` (93 gates) while keeping
+Toffolis, and the 115-gate window disagrees with the canonical block (`win`, kernel `decide`).
+-/
+
+section NormalizedMatchgateNotFamily
+
+private def mgBlock5P : List (QGate 5) :=
+  MatchgateCore.house4Gates5 ++
+  [ .cnot ⟨1, by decide⟩ ⟨2, by decide⟩ (by decide)
+  , .cnot ⟨2, by decide⟩ ⟨1, by decide⟩ (by decide)
+  , .cnot ⟨1, by decide⟩ ⟨2, by decide⟩ (by decide)
+  , .h ⟨2, by decide⟩
+  , .cnot ⟨1, by decide⟩ ⟨2, by decide⟩ (by decide)
+  , .h ⟨2, by decide⟩ ] ++
+  MatchgateCore.house4Gates5 ++
+  [ .cnot ⟨1, by decide⟩ ⟨2, by decide⟩ (by decide)
+  , .cnot ⟨2, by decide⟩ ⟨1, by decide⟩ (by decide)
+  , .cnot ⟨1, by decide⟩ ⟨2, by decide⟩ (by decide)
+  , .h ⟨2, by decide⟩
+  , .cnot ⟨1, by decide⟩ ⟨2, by decide⟩ (by decide)
+  , .h ⟨2, by decide⟩ ]
+
+private def house4Norm5P : List (QGate 5) := CascadeCore.cancelCommutingAllGates MatchgateCore.house4Gates5
+private def blockNorm5P : List (QGate 5) := CascadeCore.cancelCommutingAllGates mgBlock5P
+private def blockFinal5'P : List (QGate 5) :=
+  SparseHadamardAttack.stripTrailing ⟨0, by decide⟩ (SparseHadamardAttack.slideCancelHOut ⟨0, by decide⟩ blockNorm5P)
+
+private def fswapGatesAtP (n k : Nat) (hk : k + 1 < n + 1) : List (QGate (n + 1)) :=
+  let a : Fin (n + 1) := ⟨k, by omega⟩
+  let b : Fin (n + 1) := ⟨k + 1, hk⟩
+  let hab : a ≠ b := by intro h; have := congrArg Fin.val h; dsimp [a, b] at this; omega
+  [ .cnot a b hab, .cnot b a hab.symm, .cnot a b hab, .h b, .cnot a b hab, .h b ]
+
+private def fswap5GatesAtP (n k : Nat) (hk : k + 1 < n + 1) : List (QGate (n + 1)) :=
+  let a : Fin (n + 1) := ⟨k, by omega⟩
+  let b : Fin (n + 1) := ⟨k + 1, hk⟩
+  let hab : a ≠ b := by intro h; have := congrArg Fin.val h; dsimp [a, b] at this; omega
+  [ .cnot a b hab, .cnot b a hab.symm, .cnot a b hab, .h b, .cnot a b hab ]
+
+private def mgFswapDownNoHP (n : Nat) (hn : 6 ≤ n) : List (QGate (n + 1)) :=
+  ((List.finRange (n - 4)).reverse.map fun i =>
+    fswap5GatesAtP n (i.val + 4) (by have := i.isLt; omega)).flatten ++
+  fswapGatesAtP n 3 (by omega) ++
+  fswapGatesAtP n 2 (by omega) ++
+  fswapGatesAtP n 1 (by omega)
+
+private def mgNormGatesP (n : Nat) (hn : 6 ≤ n) : List (QGate (n + 1)) :=
+  let jH : Fin (n + 1) := ⟨n - 4, by omega⟩
+  let hjH : 0 < jH.val ∧ jH.val + 3 < n + 1 := ⟨by dsimp [jH]; omega, by dsimp [jH]; omega⟩
+  let jB : Fin (n + 1) := ⟨1, by omega⟩
+  let hjB : 0 < jB.val ∧ jB.val + 3 < n + 1 := ⟨by dsimp [jB]; omega, by dsimp [jB]; omega⟩
+  MatchgateCore.opsGates (mgFswapUp n) ++
+  house4Norm5P.map (MatchgateCore.liftGate5 (MatchgateCore.house4Wires jH hjH) (MatchgateCore.house4Wires_inj jH hjH)) ++
+  mgFswapDownNoHP n hn ++
+  (List.replicate (n - 1) (blockNorm5P.map (MatchgateCore.liftGate5 (MatchgateCore.house4Wires jB hjB) (MatchgateCore.house4Wires_inj jB hjB)))).flatten ++
+  blockFinal5'P.map (MatchgateCore.liftGate5 (MatchgateCore.house4Wires jB hjB) (MatchgateCore.house4Wires_inj jB hjB))
+
+
+
+/-- Parsing a canonical expansion followed by any tail parses the expansion first. -/
+private theorem parseMatchgateFuel_opsGates_append {m : Nat} (ops : List (MatchgateCore.MatchgateOp m))
+    (rest : List (QGate m)) (fuel : Nat) (hfuel : ops.length ≤ fuel) :
+    MatchgateCore.parseMatchgateFuel fuel (MatchgateCore.opsGates ops ++ rest) =
+      ops ++ MatchgateCore.parseMatchgateFuel (fuel - ops.length) rest := by
+  induction ops generalizing fuel with
+  | nil => simp [MatchgateCore.opsGates]
+  | cons op tl ih =>
+    cases fuel with
+    | zero => simp at hfuel
+    | succ f =>
+      have hf : tl.length ≤ f := by simp at hfuel; omega
+      have hsub : f + 1 - (tl.length + 1) = f - tl.length := by omega
+      cases op with
+      | mgX j =>
+        simp only [MatchgateCore.opsGates, MatchgateCore.opGates, List.cons_append, List.nil_append,
+          MatchgateCore.parseMatchgateFuel, List.length_cons]
+        rw [ih f hf, hsub]
+      | mgZ j =>
+        simp only [MatchgateCore.opsGates, MatchgateCore.opGates, List.cons_append, List.nil_append,
+          MatchgateCore.parseMatchgateFuel, List.length_cons]
+        rw [ih f hf, hsub]
+      | mgGHH j hj =>
+        simp only [MatchgateCore.opsGates, MatchgateCore.opGates, List.cons_append, List.nil_append,
+          MatchgateCore.parseMatchgateFuel, hj, ↓reduceDIte, List.length_cons]
+        rw [ih f hf, hsub]
+      | mgFSWAP j hj =>
+        have hlen : (MatchgateCore.opGates (.mgFSWAP j hj)).length = 6 := rfl
+        have hdrop : (MatchgateCore.opGates (.mgFSWAP j hj) ++ (MatchgateCore.opsGates tl ++ rest)).drop 6 =
+            MatchgateCore.opsGates tl ++ rest := by
+          rw [← hlen]; exact List.drop_left
+        simp only [MatchgateCore.opsGates, MatchgateCore.opGates, List.cons_append, List.nil_append,
+          MatchgateCore.parseMatchgateFuel, hj, ↓reduceIte, ↓reduceDIte, List.length_cons]
+        change MatchgateCore.MatchgateOp.mgFSWAP j hj ::
+            MatchgateCore.parseMatchgateFuel f
+              ((MatchgateCore.opGates (.mgFSWAP j hj) ++ (MatchgateCore.opsGates tl ++ rest)).drop 6) =
+          MatchgateCore.MatchgateOp.mgFSWAP j hj :: (tl ++ MatchgateCore.parseMatchgateFuel (f + 1 - (tl.length + 1)) rest)
+        rw [hdrop, ih f hf, hsub]
+      | mgHouse4 j hj =>
+        have hlen := MatchgateCore.house4Gates_length j hj
+        have hdrop : (MatchgateCore.house4Gates j hj ++ (MatchgateCore.opsGates tl ++ rest)).drop 115 =
+            MatchgateCore.opsGates tl ++ rest := by
+          rw [← hlen]; exact List.drop_left
+        have hfirst : ∃ r, MatchgateCore.house4Gates j hj =
+            .cnot j ⟨j.val + 1, by omega⟩ (MatchgateCore.house4Wires_inj j hj ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide)) ::
+            .cnot ⟨j.val + 2, by omega⟩ ⟨j.val + 3, by omega⟩ (MatchgateCore.house4Wires_inj j hj ⟨2, by decide⟩ ⟨3, by decide⟩ (by decide)) :: r := by
+          refine ⟨(MatchgateCore.pAllGates5.drop 2 ++ MatchgateCore.ch02Gates5 ++ MatchgateCore.sGates5 ++
+            MatchgateCore.ch02Gates5 ++ MatchgateCore.pAllGates5.reverse).map
+            (MatchgateCore.liftGate5 (MatchgateCore.house4Wires j hj) (MatchgateCore.house4Wires_inj j hj)), ?_⟩
+          rfl
+        rcases hfirst with ⟨r, hr⟩
+        have hne : ¬ ((⟨j.val + 2, by omega⟩ : Fin m).val = j.val + 1) := by dsimp; omega
+        have hstep : MatchgateCore.parseMatchgateFuel (f + 1)
+              (MatchgateCore.house4Gates j hj ++ (MatchgateCore.opsGates tl ++ rest)) =
+            .mgHouse4 j hj :: MatchgateCore.parseMatchgateFuel f
+              ((MatchgateCore.house4Gates j hj ++ (MatchgateCore.opsGates tl ++ rest)).drop 115) := by
+          conv => lhs; rw [hr]
+          simp only [List.cons_append, MatchgateCore.parseMatchgateFuel, hne, hj, and_self, ↓reduceIte, ↓reduceDIte]
+          rw [← List.cons_append, ← List.cons_append, ← hr]
+        simp only [MatchgateCore.opsGates, MatchgateCore.opGates, List.length_cons]
+        simp only [List.append_assoc] at *
+        rw [hstep, hdrop, ih f hf, hsub]
+        simp
+
+
+
+private theorem opsGates_append' {m : Nat} (l1 l2 : List (MatchgateCore.MatchgateOp m)) :
+    MatchgateCore.opsGates (l1 ++ l2) = MatchgateCore.opsGates l1 ++ MatchgateCore.opsGates l2 := by
+  induction l1 with
+  | nil => rfl
+  | cons op r ih => simp [MatchgateCore.opsGates, ih, List.append_assoc]
+
+/-- If a canonical prefix is followed by a tail and the whole list is a parser fixed point,
+    then the tail is the expansion of parsing the tail with the remaining fuel. -/
+private theorem suffix_eq_of_roundtrip {m : Nat} (ops : List (MatchgateCore.MatchgateOp m))
+    (rest : List (QGate m))
+    (h : MatchgateCore.opsGates
+          (MatchgateCore.parseMatchgate (MatchgateCore.opsGates ops ++ rest)) =
+        MatchgateCore.opsGates ops ++ rest) :
+    ∃ fuel, rest = MatchgateCore.opsGates (MatchgateCore.parseMatchgateFuel fuel rest) := by
+  unfold MatchgateCore.parseMatchgate at h
+  have hlen : ops.length ≤ (MatchgateCore.opsGates ops ++ rest).length := by
+    have := MatchgateCore.opsGates_length_ge ops
+    simp only [List.length_append]
+    omega
+  rw [parseMatchgateFuel_opsGates_append ops rest _ hlen, opsGates_append'] at h
+  exact ⟨_, (List.append_cancel_left h).symm⟩
+
+
+/-- A list whose head is `cnot a b`, `cnot c d` with `c ≠ a + 1`, and which is the expansion of
+    its own fuel-parse, begins with the 115-gate `mgHouse4 a` block. -/
+private theorem take_house4_of_fuel_roundtrip {m : Nat} (fuel : Nat) (gs : List (QGate m))
+    (a b c d : Fin m) (hab : a ≠ b) (hcd : c ≠ d) (rest : List (QGate m))
+    (hhead : gs = .cnot a b hab :: .cnot c d hcd :: rest)
+    (hne : c.val ≠ a.val + 1)
+    (hfix : gs = MatchgateCore.opsGates (MatchgateCore.parseMatchgateFuel fuel gs)) :
+    ∃ hj : 0 < a.val ∧ a.val + 3 < m, gs.take 115 = MatchgateCore.house4Gates a hj := by
+  cases fuel with
+  | zero =>
+    exfalso
+    simp only [MatchgateCore.parseMatchgateFuel, MatchgateCore.opsGates] at hfix
+    rw [hhead] at hfix
+    cases hfix
+  | succ f =>
+    subst hhead
+    simp only [MatchgateCore.parseMatchgateFuel, hne, ↓reduceIte] at hfix
+    split at hfix
+    · rename_i hj
+      refine ⟨hj, ?_⟩
+      simp only [MatchgateCore.opsGates, MatchgateCore.opGates] at hfix
+      rw [hfix, List.take_left' (MatchgateCore.house4Gates_length a hj)]
+    · simp [MatchgateCore.opsGates] at hfix
+
+
+private def pre6 : List (QGate 7) := MatchgateCore.opsGates (mgFswapUp 6)
+private def suf6 : List (QGate 7) := (mgNormGatesP 6 (by omega)).drop pre6.length
+private def jH6 : Fin 7 := ⟨2, by omega⟩
+private theorem hjH6 : 0 < jH6.val ∧ jH6.val + 3 < 7 := ⟨by decide, by decide⟩
+
+private theorem split6 : mgNormGatesP 6 (by omega) = pre6 ++ suf6 := by
+  unfold suf6 pre6
+  simp only [mgNormGatesP, List.append_assoc]
+  rw [List.drop_left]
+
+private theorem win : qgateListBEq (suf6.take 115) (MatchgateCore.house4Gates jH6 hjH6) = false := by decide
+
+private theorem suf6_head : ∃ rest, suf6 =
+    .cnot ⟨2, by omega⟩ ⟨3, by omega⟩ (by decide) :: .cnot ⟨4, by omega⟩ ⟨5, by omega⟩ (by decide) :: rest := by
+  have h2 : qgateListBEq (suf6.take 2)
+      [.cnot ⟨2, by omega⟩ ⟨3, by omega⟩ (by decide), .cnot ⟨4, by omega⟩ ⟨5, by omega⟩ (by decide)] = true := by
+    decide
+  have h2' := (qgateListBEq_eq_true_iff _ _).mp h2
+  refine ⟨suf6.drop 2, ?_⟩
+  calc suf6 = suf6.take 2 ++ suf6.drop 2 := (List.take_append_drop 2 suf6).symm
+    _ = _ := by rw [h2']; rfl
+
+
+private theorem norm6_eq : normalizeConeTableau (matchgateSepWitness 6) =
+    { ancillas := 1, gates := mgNormGatesP 6 (by omega), output := ⟨1, by omega⟩ } := by
+  rw [matchgateSepWitness_norm_eq 6 (by omega)]
+  rfl
+
+/-- **Normalized Matchgate separation witness is not a syntactic Matchgate family.**
+    Normalization shrinks the canonical 115-gate `mgHouse4` block to 93 gates while keeping
+    Toffolis, so the normalized gate list at `n = 6` is not the expansion of any `MatchgateOp`
+    sequence: the parser, after the canonical `mgFswapUp` prefix, must read an `mgHouse4 2`,
+    whose 115-gate block disagrees with the normalized 115-gate window. -/
+theorem matchgateSepWitness_norm_not_isMatchgateFamily :
+    ¬ MatchgateUniform.IsMatchgateFamily
+      (fun n => normalizeConeTableau (matchgateSepWitness n)) := by
+  intro h
+  have h6 : MatchgateCore.IsMatchgateCircuit (normalizeConeTableau (matchgateSepWitness 6)) := h 6
+  rw [norm6_eq] at h6
+  obtain ⟨ops, hgates, _⟩ := h6
+  have hg : mgNormGatesP 6 (by omega) = MatchgateCore.opsGates ops := hgates
+  have hrt : MatchgateCore.opsGates (MatchgateCore.parseMatchgate (mgNormGatesP 6 (by omega))) =
+      mgNormGatesP 6 (by omega) := by
+    rw [hg, MatchgateCore.parseMatchgate_opsGates, ← hg]
+  rw [split6] at hrt
+  obtain ⟨fuel, hfuel⟩ := suffix_eq_of_roundtrip (mgFswapUp 6) suf6 hrt
+  obtain ⟨rest, hhead⟩ := suf6_head
+  obtain ⟨hj, htake⟩ := take_house4_of_fuel_roundtrip fuel suf6 ⟨2, by omega⟩ ⟨3, by omega⟩
+    ⟨4, by omega⟩ ⟨5, by omega⟩ (by decide) (by decide) rest hhead (by decide) hfuel
+  have hjEq : MatchgateCore.house4Gates (⟨2, by omega⟩ : Fin 7) hj = MatchgateCore.house4Gates jH6 hjH6 := rfl
+  rw [hjEq] at htake
+  have hwin := win
+  rw [htake, (qgateListBEq_eq_true_iff _ _).mpr rfl] at hwin
+  exact Bool.noConfusion hwin
+
+end NormalizedMatchgateNotFamily
+
 end PillarDSL
 end PvsBQP
