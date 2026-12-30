@@ -3076,7 +3076,6 @@ private def emitShorHalfHdr : Stmt 37 :=
   (.seq (zeroReg 8)
         (zeroReg 0)))))
 
-set_option maxHeartbeats 4000000 in
 private theorem emitShorHalfHdr_spec (n : Nat) (ρ : Regs 37)
     (h0 : ρ 0 = n) (h4 : ρ 4 = 4 * n + 12) (h5 : ρ 5 = n + 2) (h6 : ρ 6 = n + 3)
     (hz8 : ZeroFrom 8 ρ) :
@@ -3172,7 +3171,6 @@ private theorem emitShorHalfHdr_spec (n : Nat) (ρ : Regs 37)
 def emitShorHalfWitnessFamily : Stmt 37 :=
   .seq setupSHRegs (.seq emitShorHalfHdr (emitShorHalfWitnessAt 0 1 2 3 4 5 6 7 (by decide) (by decide)))
 
-set_option maxHeartbeats 4000000 in
 /-- Cost bound for the `shorHalfWitnessFamily` emitter. Kept separate so the
     register-machine run proof does not have to normalize the polynomial goal. -/
 private theorem shorHalfWitness_cost_le (n : Nat) :
@@ -3324,7 +3322,6 @@ private theorem shorHalfWitness_cost_le (n : Nat) :
   rw [hre]
   exact Nat.le_trans hsum hfit
 
-set_option maxHeartbeats 4000000 in
 /-- **PROVED (zero `sorry`).** The clean-ancilla Bennett Shor order-half-witness circuit family
     `shorHalfWitnessFamily` (`Stage4.OrderAG.shorHalfWitnessG`) is polynomial-time uniform
     (`PUniformQuantum shorHalfWitnessFamily`) in `O(n ^ 6)` register-machine steps
@@ -3560,7 +3557,20 @@ private def emitCFSwHdr : Stmt 61 :=
   (.seq (zeroReg 19)
         (zeroReg 0)))))))))))))
 
-set_option maxHeartbeats 4000000 in
+/-- Linear cost bookkeeping for `emitCFSwHdr_spec`, stated over abstract size
+    variables so the arithmetic check runs in a small context. -/
+private theorem emitCFSwHdr_cost_bound (n M A S : Nat)
+    (hm_t : 2 * n + 4 ≤ M) (hm_o : 5 * n + 15 ≤ M)
+    (hm_a : A ≤ M) (hm_sh : S ≤ M) :
+    ∀ X Y Z : Nat, X ≤ Y → Y + Z ≤ (n + 3) * (1500 * M + 1300) →
+    X + 60 * M + 450 + (4 * (16 * n + 10) + 1 + (2 * 16 + 1 + (2 * (16 * (2 * n + 4) + 10) + 1 +
+    (1 * (16 * (n + 2) + 10) + 1 + (1 * (16 * (n + 3) + 10) + 1 + (Z + 1300 * M + 1200 +
+    (1 * (16 * S + 10) + 1 + (6 * S + 2 +
+    (6 * (n + 3) + 2 + (6 * (n + 2) + 2 + (96 * A + 96 * (5 * n + 15) + 18 +
+    (6 * A + 2 + (6 * n + 2))))))))))))) ≤
+    (n + 3) * (1500 * M + 1300) + 2000 * M + 2000 := by
+    intros; omega
+
 private theorem emitCFSwHdr_spec (n : Nat) (ρ : Regs 61)
     (h0 : ρ 0 = n) (h5 : ρ 5 = 5 * n + 15) (h6 : ρ 6 = n + 2) (h7 : ρ 7 = n + 3) (h8 : ρ 8 = 2 * n + 4)
     (hz10 : ZeroFrom 10 ρ) :
@@ -3667,7 +3677,7 @@ private theorem emitCFSwHdr_spec (n : Nat) (ρ : Regs 61)
       have hjlt : j.val - 12 < 38 :=
         (Nat.sub_lt_iff_lt_add hj).mpr (by
           have : j.val < 50 := j.isLt
-          simpa using this)
+          simp)
       by_cases h20 : j.val = 20
       · have hj1 : (⟨j.val - 12, hjlt⟩ : Fin 38) = 8 := Fin.ext (by
           change j.val - 12 = 8
@@ -3774,21 +3784,13 @@ private theorem emitCFSwHdr_spec (n : Nat) (ρ : Regs 61)
   have hsum : (n + 3) * (396 * cfSwTotal n + 840) + (n + 3) * (1080 * cfSwTotal n + 360) ≤
       (n + 3) * (1500 * cfSwTotal n + 1300) := by
     rw [← Nat.mul_add]; exact Nat.mul_le_mul_left (n + 3) (by omega)
-  have hfin_c : ∀ A B C : Nat, A ≤ B → B + C ≤ (n + 3) * (1500 * cfSwTotal n + 1300) →
-      A + 60 * cfSwTotal n + 450 + (4 * (16 * n + 10) + 1 + (2 * 16 + 1 + (2 * (16 * (2 * n + 4) + 10) + 1 +
-      (1 * (16 * (n + 2) + 10) + 1 + (1 * (16 * (n + 3) + 10) + 1 + (C + 1300 * cfSwTotal n + 1200 +
-      (1 * (16 * shorHalfSize (n + 2) + 10) + 1 + (6 * shorHalfSize (n + 2) + 2 +
-      (6 * (n + 3) + 2 + (6 * (n + 2) + 2 + (96 * cfSwAnc n + 96 * (5 * n + 15) + 18 +
-      (6 * cfSwAnc n + 2 + (6 * n + 2))))))))))))) ≤
-      (n + 3) * (1500 * cfSwTotal n + 1300) + 2000 * cfSwTotal n + 2000 := by
-    intros; omega
-  exact hfin_c _ _ _ hc1 hsum
+  exact emitCFSwHdr_cost_bound n (cfSwTotal n) (cfSwAnc n) (shorHalfSize (n + 2))
+    hm_t hm_o hm_a hm_sh _ _ _ hc1 hsum
 
 /-- Complete `RM.Stmt 61` emitter for `cfSweepWitnessFamily`. -/
 def emitCfSweepWitnessFamily : Stmt 61 :=
   .seq setupCFSwRegs (.seq emitCFSwHdr (emitCfSweepWitnessAt 0 1 2 3 4 5 6 7 8 9))
 
-set_option maxHeartbeats 4000000 in
 /-- Polynomial upper bound on `cfSwTotal n`. -/
 private theorem cfSwTotal_le (n : Nat) : cfSwTotal n ≤ 5800 * (n + 1) ^ 3 := by
   have hP1 : 1 ≤ n + 1 := Nat.succ_pos n
@@ -3830,7 +3832,6 @@ private theorem cfSwTotal_le (n : Nat) : cfSwTotal n ≤ 5800 * (n + 1) ^ 3 := b
   unfold cfSwTotal cfSwAnc cfSweepSize cfStepSize csOffSH
   omega
 
-set_option maxHeartbeats 20000000 in
 /-- Cost bound for the `cfSweepWitnessFamily` emitter. -/
 private theorem cfSweepWitness_cost_le (n : Nat) :
     400 * n + 450 +
@@ -4051,7 +4052,6 @@ private theorem cfSweepWitness_cost_le (n : Nat) :
   have := Nat.add_le_add hhdr hmain
   exact Nat.le_trans this hfit
 
-set_option maxHeartbeats 4000000 in
 /-- **PROVED (zero `sorry`).** The clean-ancilla Bennett Shor continued-fraction sweep factoring
     witness circuit family `cfSweepWitnessFamily` (`Stage4.SweepAG.cfSweepWitnessG`) is
     polynomial-time uniform (`PUniformQuantum cfSweepWitnessFamily`) in `O(n ^ 7)`
