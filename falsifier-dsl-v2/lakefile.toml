@@ -4,7 +4,7 @@ defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecid
 
 [[require]]
 name = "p-equals-bqp"
-path = "/workspace/pbqp-inspect"
+path = "../"
 
 [[lean_lib]]
 name = "GenFamRM"

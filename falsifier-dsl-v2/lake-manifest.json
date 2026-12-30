@@ -6,9 +6,9 @@
    "name": "«p-equals-bqp»",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "/workspace/pbqp-inspect",
+   "dir": "../",
    "copy": false,
    "configFile": "lakefile.toml"}],
- "name": "«falsifier-dsl»",
+ "name": "«falsifier-dsl-v2»",
  "lakeDir": ".lake",
  "fixedToolchain": false}
