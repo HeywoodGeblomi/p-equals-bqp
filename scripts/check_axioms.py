@@ -94,6 +94,7 @@ IMPORTS = [
     "CliffordTBridge",        # exact P-uniform equivalence between dyadic {X,CNOT,Toffoli,H} and complex {H,S,T,CNOT} Clifford+T
     "HTHBarrier",             # H-Toffoli-H residual non-collapse, 7-pillar impossibility, and oracle-relativization barrier
     "Simon",                  # Simon's problem exponential separation: O(n) quantum vs Ω(2^(n/2)) randomized classical
+    "BenchmarkSuite.DecidablePillars",  # cone-tableau envelope-certified decision procedures for the seven pillar predicates
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1256,6 +1257,30 @@ THEOREMS = [
     "PvsBQP.Simon.simon_quantum_period_recovery",
     "PvsBQP.Simon.simon_classical_query_lower_bound",
     "PvsBQP.Simon.simon_exponential_separation",
+    # BenchmarkSuite.DecidablePillars — cone-tableau envelope-certified pillar deciders (CT-ECF)
+    "PvsBQP.PillarDSL.decideLogMetricBudget_sound",
+    "PvsBQP.PillarDSL.cutwidthEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.excitationEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.stabSplitEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankSepWitness_decided_logStabSplit",
+    "PvsBQP.PillarDSL.stabRankSepWitness_norm_decided_logStabSplit",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_logCutwidth",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_logStabSplit",
+    "PvsBQP.PillarDSL.matchgateSepWitness_decided_isMatchgate",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_isMatchgate",
+    "PvsBQP.PillarDSL.symSubspaceSepWitness_decided_isSymSubspace",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_isSymSubspace",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_norm_decided_logHeisenberg",
+    "PvsBQP.PillarDSL.excitationSepWitness_decided_isExcitation",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_excitation",
+    "PvsBQP.PillarDSL.treewidthSepWitness_decided_logTreewidth",
+    "PvsBQP.PillarDSL.treewidthSepWitness_decided_not_logCutwidth",
+    "PvsBQP.PillarDSL.normMatchgateDemo_norm_decided_isMatchgate",
+    "PvsBQP.PillarDSL.sevenPillar_crossRejectionMatrix_42",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
