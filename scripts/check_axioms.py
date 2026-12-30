@@ -96,6 +96,7 @@ IMPORTS = [
     "Simon",                  # Simon's problem exponential separation: O(n) quantum vs Ω(2^(n/2)) randomized classical
     "BenchmarkSuite.DecidablePillars",  # cone-tableau envelope-certified decision procedures for the seven pillar predicates
     "BenchmarkSuite.SeedTags",  # proof-carrying syntactic tags and verdicts for three seed witnesses
+    "BenchmarkSuite.CliffordCDP",  # sound+complete CT-ECF decision procedure for pure Toffoli-free Clifford families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1288,6 +1289,17 @@ THEOREMS = [
     "PvsBQP.BenchmarkSuite.treewidthSepWitness_verdict",
     "PvsBQP.BenchmarkSuite.excitationSepWitness_verdict",
     "PvsBQP.BenchmarkSuite.three_seed_verdicts_uniformP",
+    # BenchmarkSuite.CliffordCDP — sound+complete CT-ECF CDP for pure Toffoli-free Clifford families
+    "PvsBQP.PillarDSL.checkCliffordCircuit_eq_true_iff",
+    "PvsBQP.PillarDSL.checkCliffordPrefix_eq_true_iff",
+    "PvsBQP.PillarDSL.cliffordCDP_iff",
+    "PvsBQP.PillarDSL.cliffordCDP_reject_iff",
+    "PvsBQP.PillarDSL.cliffordEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.cliffordEnvelope_norm_in_uniformP",
+    "PvsBQP.PillarDSL.allHCliffordDemo_decided_isClifford",
+    "PvsBQP.PillarDSL.coneTableauWitness_norm_decided_isClifford",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_isClifford",
+    "PvsBQP.PillarDSL.coneTableauWitness_decided_not_isClifford",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)

@@ -1,6 +1,7 @@
 import Simon
 import BenchmarkSuite.DecidablePillars
 import BenchmarkSuite.SeedTags
+import BenchmarkSuite.CliffordCDP
 import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
