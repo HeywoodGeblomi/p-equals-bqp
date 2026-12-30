@@ -1281,6 +1281,7 @@ THEOREMS = [
     "PvsBQP.PillarDSL.treewidthSepWitness_decided_not_logCutwidth",
     "PvsBQP.PillarDSL.normMatchgateDemo_norm_decided_isMatchgate",
     "PvsBQP.PillarDSL.sevenPillar_crossRejectionMatrix_42",
+    "PvsBQP.PillarDSL.matchgateSepWitness_norm_not_isMatchgateFamily",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)

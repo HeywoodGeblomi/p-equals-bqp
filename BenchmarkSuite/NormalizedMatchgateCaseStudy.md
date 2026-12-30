@@ -32,7 +32,7 @@ Before writing any certificate, I read the definitions the certificate would hav
 
 4. **Cross-check against the repo.** `matchgateSepWitness_full_separation` proves `IsMatchgateFamily matchgateSepWitness` and `UniformP MGLang` on the raw family, then states six negations for the normalized family. It makes **no** `IsMatchgateFamily` claim, positive or negative, for the normalized family. The repo's author had already avoided the claim I made.
 
-**Status of the falsity argument.** The reasoning above is read off the definitions and the proved length/Toffoli lemmas. It is **not yet** a Lean theorem `¬ IsMatchgateFamily (fun n => normalizeConeTableau (matchgateSepWitness n))`. Proving that negation is a natural follow-up; it is not claimed here.
+**Status of the falsity argument.** The reasoning above is read off the definitions and the proved length/Toffoli lemmas. It is now proved as the Lean theorem `PvsBQP.PillarDSL.matchgateSepWitness_norm_not_isMatchgateFamily` in `BenchmarkSuite/DecidablePillars.lean`.
 
 ## 3. Why I refused to manufacture a certificate
 
