@@ -93,6 +93,7 @@ IMPORTS = [
     "SemanticPredicates",     # circuit-equivalence-invariant semantic predicates for Pillars 3, 4, and 6
     "CliffordTBridge",        # exact P-uniform equivalence between dyadic {X,CNOT,Toffoli,H} and complex {H,S,T,CNOT} Clifford+T
     "HTHBarrier",             # H-Toffoli-H residual non-collapse, 7-pillar impossibility, and oracle-relativization barrier
+    "Simon",                  # Simon's problem exponential separation: O(n) quantum vs Ω(2^(n/2)) randomized classical
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1243,6 +1244,18 @@ THEOREMS = [
     "PvsBQP.HTHBarrier.bv_classical_query_lower_bound",
     "PvsBQP.HTHBarrier.bv_relativized_linear_barrier",
     "PvsBQP.HTHBarrier.hth_residual_barrier",
+    # Simon — Simon's problem exponential quantum–classical query separation
+    "PvsBQP.Simon.isSimonOracle_zero_iff",
+    "PvsBQP.Simon.isSimonOracle_nonzero_iff",
+    "PvsBQP.Simon.evalQGates_hadamardPrefix_amp",
+    "PvsBQP.Simon.simonState_amp",
+    "PvsBQP.Simon.simon_single_query_one_to_one",
+    "PvsBQP.Simon.simon_single_query_two_to_one",
+    "PvsBQP.Simon.simon_quantum_decision_two_to_one",
+    "PvsBQP.Simon.simon_quantum_decision_one_to_one",
+    "PvsBQP.Simon.simon_quantum_period_recovery",
+    "PvsBQP.Simon.simon_classical_query_lower_bound",
+    "PvsBQP.Simon.simon_exponential_separation",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
