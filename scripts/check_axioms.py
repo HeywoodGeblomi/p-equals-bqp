@@ -1186,6 +1186,10 @@ THEOREMS = [
     "PvsBQP.SemanticPredicates.parityTreewidthSextupleWitness_not_semSymSubspace",
     "PvsBQP.SemanticPredicates.parityTreewidthSextupleWitness_not_semMatchgate",
     "PvsBQP.SemanticPredicates.parityTreewidthSextupleWitness_intrinsic_triple_escape",
+    "PvsBQP.SemanticPredicates.semEquiv_matchgate_in_uniformP",
+    "PvsBQP.SemanticPredicates.semEquiv_symSubspace_in_uniformP",
+    "PvsBQP.SemanticPredicates.semEquiv_excitation_in_uniformP",
+    "PvsBQP.SemanticPredicates.semEquiv_threePillar_in_uniformP",
     # Roadmap Item 5: Dyadic <-> Complex Clifford+T Bridge
     "PvsBQP.CliffordTBridge.uniformBQP_subset_complexCliffordTUniformBQP",
     "PvsBQP.CliffordTBridge.compileFamilyCTToQ_decides",
