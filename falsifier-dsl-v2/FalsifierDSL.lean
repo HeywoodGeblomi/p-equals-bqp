@@ -10,7 +10,7 @@ import GenFamRM
 # Typed Generator-Set / Bounded-Grammar DSL (`FalsifierDSL`)
 
 Compiled against `HeywoodGeblomi/p-equals-bqp` v2.3.0 (commit `74e7b5f`).
-Version 2: concrete continuation of `/workspace/falsifier-dsl/`. Remaining connective lemmas are marked `sorry`.
+Version 2: concrete continuation of the version 1 falsifier DSL. All previously open connective lemmas are now proved without `sorry`.
 
 ## Why a Restricted DSL?
 For an arbitrary `f : QuantumFamily` (`Nat → QuantumCircuit n`), the family-level `Log*`
