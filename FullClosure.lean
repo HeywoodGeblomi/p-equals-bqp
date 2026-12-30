@@ -1,3 +1,4 @@
+import Simon
 import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
