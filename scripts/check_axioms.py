@@ -95,6 +95,7 @@ IMPORTS = [
     "HTHBarrier",             # H-Toffoli-H residual non-collapse, 7-pillar impossibility, and oracle-relativization barrier
     "Simon",                  # Simon's problem exponential separation: O(n) quantum vs Ω(2^(n/2)) randomized classical
     "BenchmarkSuite.DecidablePillars",  # cone-tableau envelope-certified decision procedures for the seven pillar predicates
+    "BenchmarkSuite.SeedTags",  # proof-carrying syntactic tags and verdicts for three seed witnesses
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1282,6 +1283,11 @@ THEOREMS = [
     "PvsBQP.PillarDSL.normMatchgateDemo_norm_decided_isMatchgate",
     "PvsBQP.PillarDSL.sevenPillar_crossRejectionMatrix_42",
     "PvsBQP.PillarDSL.matchgateSepWitness_norm_not_isMatchgateFamily",
+    # BenchmarkSuite.SeedTags — proof-carrying syntactic tags and verdicts for three seed witnesses
+    "PvsBQP.BenchmarkSuite.cutwidthSepWitness_verdict",
+    "PvsBQP.BenchmarkSuite.treewidthSepWitness_verdict",
+    "PvsBQP.BenchmarkSuite.excitationSepWitness_verdict",
+    "PvsBQP.BenchmarkSuite.three_seed_verdicts_uniformP",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
