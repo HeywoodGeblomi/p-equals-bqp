@@ -21,24 +21,47 @@ import sys
 
 UMBRELLA = "FullClosure"
 LIB_NAME_RE = re.compile(r'^name = "([^"]+)"\s*$')
+ROOTS_RE = re.compile(r'^roots = \[(.*)\]\s*$')
+ROOT_ITEM_RE = re.compile(r'"([^"]+)"')
 IMPORT_RE = re.compile(r"^import\s+(\S+)")
 
 
 def parse_lakefile_libs(path: str) -> list[str]:
-    libs: list[str] = []
+    return [name for name, _roots in parse_lakefile_lib_roots(path)]
+
+
+def parse_lakefile_lib_roots(path: str) -> list[tuple[str, list[str]]]:
+    """Return (library name, root modules) for each [[lean_lib]].
+
+    A library without an explicit `roots = [...]` line has the single root
+    module equal to its name (Lake's default).
+    """
+    libs: list[tuple[str, list[str] | None]] = []
     in_lib = False
     with open(path, encoding="utf-8") as f:
         for raw in f:
             line = raw.strip()
+            if line.startswith("[") and line != "[[lean_lib]]":
+                in_lib = False
             if line == "[[lean_lib]]":
                 in_lib = True
+                libs.append(("", None))
                 continue
-            if in_lib:
-                m = LIB_NAME_RE.match(line)
+            if in_lib and libs:
+                name, roots = libs[-1]
+                if not name:
+                    m = LIB_NAME_RE.match(line)
+                    if m:
+                        libs[-1] = (m.group(1), roots)
+                        continue
+                m = ROOTS_RE.match(line)
                 if m:
-                    libs.append(m.group(1))
-                    in_lib = False
-    return libs
+                    libs[-1] = (name, ROOT_ITEM_RE.findall(m.group(1)))
+    return [(n, r if r is not None else [n]) for n, r in libs if n]
+
+
+def module_path(repo: str, name: str) -> str:
+    return os.path.join(repo, *name.split(".")) + ".lean"
 
 
 def parse_imports(path: str) -> list[str]:
@@ -73,19 +96,26 @@ def main() -> int:
     repo = args.repo or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     lakefile = os.path.join(repo, "lakefile.toml")
-    libs = parse_lakefile_libs(lakefile)
+    lib_roots = parse_lakefile_lib_roots(lakefile)
+    libs = [n for n, _r in lib_roots]
+    roots_of = dict(lib_roots)
     if UMBRELLA not in libs:
         print(f"FAIL: {UMBRELLA} is not declared in lakefile.toml")
         return 1
     required = [n for n in libs if n != UMBRELLA]
-    if len(required) != 153:
-        print(f"FAIL: expected 153 libraries, found {len(required)}")
+    if len(required) != 154:
+        print(f"FAIL: expected 154 libraries, found {len(required)}")
         return 1
 
     lean_files = sorted(
         fn[:-5] for fn in os.listdir(repo) if fn.endswith(".lean") and os.path.isfile(os.path.join(repo, fn))
     )
-    missing_files = sorted(set(libs) - set(lean_files))
+    # A declared library is present when every one of its root modules has a
+    # source file (root modules may live in a subdirectory, e.g.
+    # BenchmarkSuite.DecidablePillars -> BenchmarkSuite/DecidablePillars.lean).
+    missing_files = sorted(
+        n for n in libs if not all(os.path.isfile(module_path(repo, r)) for r in roots_of[n])
+    )
     extra_files = sorted(set(lean_files) - set(libs))
     ok = True
     if missing_files:
@@ -95,9 +125,21 @@ def main() -> int:
         print("FAIL: root .lean files not declared in lakefile.toml:", ", ".join(extra_files))
         ok = False
 
-    imports = {name: parse_imports(os.path.join(repo, name + ".lean")) for name in lean_files}
+    # Follow imports into subdirectory modules as well, so that a library root
+    # such as BenchmarkSuite.DecidablePillars is reached through FullClosure.
+    imports: dict[str, list[str]] = {}
+    stack = list(lean_files) + [UMBRELLA]
+    while stack:
+        name = stack.pop()
+        if name in imports:
+            continue
+        path = module_path(repo, name)
+        if not os.path.isfile(path):
+            continue
+        imports[name] = parse_imports(path)
+        stack.extend(imports[name])
     covered = closure([UMBRELLA], imports)
-    missing = sorted(set(required) - covered)
+    missing = sorted(n for n in required if not all(r in covered for r in roots_of[n]))
     extra_mods = sorted(n for n in covered if n not in set(required) | {UMBRELLA} and n in set(lean_files))
     print(f"declared original libraries: {len(required)}")
     print(f"{UMBRELLA} import closure size (project modules): {len([n for n in covered if n in set(lean_files)])}")
