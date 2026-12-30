@@ -37,6 +37,13 @@ We prove:
 - **Intrinsic non-trivial-language separation**: `parityTreewidthSextupleWitness`
   (deciding `ParityLang`) escapes all three semantic predicates, so no semantically
   equivalent rewrite of it can lie in any of the three pillars.
+- **Sealed `SemanticPredicates → UniformP` boundary**: `UniformP` is obtained only
+  when a language is decided by a family that has a P-uniform semantically
+  equivalent canonical representative accepted by the syntactic parser of
+  Pillar 3, 4 or 6 (`semEquiv_matchgate_in_uniformP`,
+  `semEquiv_symSubspace_in_uniformP`, `semEquiv_excitation_in_uniformP`,
+  `semEquiv_threePillar_in_uniformP`). Semantic membership alone is not a
+  `UniformP` inclusion.
 -/
 
 namespace PvsBQP
@@ -2153,6 +2160,122 @@ theorem parityTreewidthSextupleWitness_intrinsic_triple_escape :
   · intro h; exact parityTreewidthSextupleWitness_not_semMatchgate ((semMatchgateFamily_of_equiv hf).mp h)
   · intro h; exact parityTreewidthSextupleWitness_not_semSymSubspace ((semSymSubspaceFamily_of_equiv hf).mp h)
   · intro h; exact parityTreewidthSextupleWitness_not_semExcitation ((semExcitationFamily_of_equiv hf).mp h)
+
+
+/-! ## 8. Sealed `SemanticPredicates → UniformP` Boundary
+
+The semantic predicates `SemMatchgateFamily`, `SemSymSubspaceFamily` and
+`SemExcitationFamily` are intrinsic properties of output states. They are
+strictly weaker than the syntactic parsers (`semMatchgate_strictly_stronger_than_syntactic`,
+`semSymSubspace_strictly_stronger_than_syntactic`,
+`semExcitation_strictly_stronger_than_syntactic`): a family can satisfy a
+semantic predicate while its own gate list is rejected by the corresponding
+parser.
+
+The Pillar 3, 4 and 6 `UniformP` inclusions (`matchgate_in_uniformP`,
+`symSubspace_in_uniformP`, `excitation_in_uniformP`) compile a family by
+parsing that family's own gate list, and they require the family itself to be
+P-uniform. Semantic membership supplies neither a parse of the given gate list
+nor a P-uniform emitter. Consequently this module does **not** claim
+`UniformP` from `PUniformQuantum f` together with a semantic predicate on
+`f`, and it does not claim `UniformP` from a non-constructive existential
+semantic predicate.
+
+The inclusion is scoped instead to families that come with a **P-uniform
+semantically equivalent canonical representative**: an explicitly supplied
+family `g` such that
+
+* `g` is P-uniform (`PUniformQuantum g`) and of polynomial size,
+* `FamilySemEquiv f g`, so `g` decides exactly the languages that `f` decides
+  (`FamilySemEquiv.decides_iff`), and
+* `g` is accepted by the syntactic parser of Pillar 3, 4 or 6.
+
+Under those hypotheses the existing syntactic simulator of `g` places the
+language decided by `f` in `UniformP`. The representative `g` carries both
+P-uniformity and syntactic canonicity; the semantic predicate on `f` is not
+used as a simulation criterion. -/
+
+/-- **Sealed boundary (Pillar 3).** If a language `L` is decided by a family `f`,
+    and `g` is a P-uniform polynomial-size family semantically equivalent to `f`
+    that is accepted by the syntactic matchgate parser `IsMatchgateFamily`,
+    then `L ∈ UniformP`.
+
+    This does not assert `UniformP` from `SemMatchgateFamily f` alone, nor from
+    `PUniformQuantum f` together with `SemMatchgateFamily f`: the given family
+    may fail the syntactic parser even when it is semantically matchgate. The
+    P-uniform canonical representative `g` is what the matchgate simulator
+    compiles. -/
+theorem semEquiv_matchgate_in_uniformP {L : Language} {f g : QuantumFamily}
+    (hU : PUniformQuantum g)
+    (hAnc : PolyBounded (fun n => (g n).ancillas))
+    (hGates : PolyBounded (fun n => (g n).gates.length))
+    (hEq : FamilySemEquiv f g)
+    (hDec : DecidesQuantum f L)
+    (hMG : MatchgateUniform.IsMatchgateFamily g) :
+    UniformP L :=
+  MatchgateUniform.matchgate_in_uniformP hU hAnc hGates
+    ((FamilySemEquiv.decides_iff hEq).mp hDec) hMG
+
+/-- **Sealed boundary (Pillar 4).** If a language `L` is decided by a family `f`,
+    and `g` is a P-uniform polynomial-size family semantically equivalent to `f`
+    that is accepted by the syntactic symmetric-subspace parser
+    `IsSymSubspaceFamily`, then `L ∈ UniformP`.
+
+    Semantic membership `SemSymSubspaceFamily f` is not itself a `UniformP`
+    hypothesis. The P-uniform canonical representative `g` carries uniformity
+    and syntactic canonicity. -/
+theorem semEquiv_symSubspace_in_uniformP {L : Language} {f g : QuantumFamily}
+    (hU : PUniformQuantum g)
+    (hAnc : PolyBounded (fun n => (g n).ancillas))
+    (hGates : PolyBounded (fun n => (g n).gates.length))
+    (hEq : FamilySemEquiv f g)
+    (hDec : DecidesQuantum f L)
+    (hSym : SymSubspaceUniform.IsSymSubspaceFamily g) :
+    UniformP L :=
+  SymSubspaceUniform.symSubspace_in_uniformP hU hAnc hGates
+    ((FamilySemEquiv.decides_iff hEq).mp hDec) hSym
+
+/-- **Sealed boundary (Pillar 6).** If a language `L` is decided by a family `f`,
+    and `g` is a P-uniform polynomial-size family semantically equivalent to `f`
+    that is accepted by the syntactic bounded-excitation parser
+    `IsExcitationFamily`, then `L ∈ UniformP`.
+
+    Semantic membership `SemExcitationFamily f` is not itself a `UniformP`
+    hypothesis. The P-uniform canonical representative `g` carries uniformity
+    and syntactic canonicity. -/
+theorem semEquiv_excitation_in_uniformP {L : Language} {f g : QuantumFamily}
+    (hU : PUniformQuantum g)
+    (hAnc : PolyBounded (fun n => (g n).ancillas))
+    (hGates : PolyBounded (fun n => (g n).gates.length))
+    (hEq : FamilySemEquiv f g)
+    (hDec : DecidesQuantum f L)
+    (hExc : ExcitationUniform.IsExcitationFamily g) :
+    UniformP L :=
+  ExcitationUniform.excitation_in_uniformP hU hAnc hGates
+    ((FamilySemEquiv.decides_iff hEq).mp hDec) hExc
+
+/-- **Sealed boundary (Pillars 3, 4 and 6 together).** If a language `L` is
+    decided by a family `f`, and `g` is a P-uniform polynomial-size family
+    semantically equivalent to `f` that is accepted by the syntactic parser of
+    Pillar 3, Pillar 4 or Pillar 6, then `L ∈ UniformP`.
+
+    The disjunction is about the supplied representative `g`, not about an
+    existential semantic predicate on `f`. -/
+theorem semEquiv_threePillar_in_uniformP {L : Language} {f g : QuantumFamily}
+    (hU : PUniformQuantum g)
+    (hAnc : PolyBounded (fun n => (g n).ancillas))
+    (hGates : PolyBounded (fun n => (g n).gates.length))
+    (hEq : FamilySemEquiv f g)
+    (hDec : DecidesQuantum f L)
+    (hPillar :
+      MatchgateUniform.IsMatchgateFamily g ∨
+      SymSubspaceUniform.IsSymSubspaceFamily g ∨
+      ExcitationUniform.IsExcitationFamily g) :
+    UniformP L := by
+  rcases hPillar with hMG | hSym | hExc
+  · exact semEquiv_matchgate_in_uniformP hU hAnc hGates hEq hDec hMG
+  · exact semEquiv_symSubspace_in_uniformP hU hAnc hGates hEq hDec hSym
+  · exact semEquiv_excitation_in_uniformP hU hAnc hGates hEq hDec hExc
 
 end SemanticPredicates
 end PvsBQP

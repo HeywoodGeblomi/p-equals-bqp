@@ -20,7 +20,10 @@ interference into a four-part machine-checked impossibility barrier:
   `IsSymSubspaceFamily`, `LogHeisenbergSplit`, `IsExcitationFamily`, `LogTreewidth`) as
   well as `SplitLogToffoli` and `LogHadamard`, both before and after `normalizeConeTableau`,
   with explicit linear lower bounds (`treewidth ≥ n`, `cutwidth ≥ n`,
-  `heisenbergActiveSplits ≥ n - 2`) exceeding any fixed constant bound `B`.
+  `heisenbergActiveSplits ≥ n - 2`). For `n ≥ 4` the family itself uses
+  `2 * (n - 2)` Toffoli gates and `n - 2` Hadamard gates, which is `Θ(n)`
+  and therefore super-logarithmic: these counts escape every `O(log n)` bound
+  and every `O(1)` bound.
 - **Part C (Formal Oracle-Relativization Barrier in Exact Dyadic Semantics):**
   Proves exact phase kickback and the exact `H^⊗n · O_f · H^⊗n` Walsh–Hadamard transform
   in `PvsBQP.QState`, yielding two machine-checked relativized query barriers:
@@ -1539,9 +1542,12 @@ theorem hthResidualFamily_normalized_escapes_all :
          hthResidualFamily_not_splitLogToffoli,
          hthResidualFamily_not_logHadamard⟩
 
-/-- **Arbitrary-Constant-Bound Impossibility:** for every constant bound `B : Nat`, there exists
+/-- **Linear / super-logarithmic parameter growth:** for every bound `B : Nat`, there exists
     `n` such that `c := normalizeConeTableau (hthResidualFamily n)` exceeds `B` on every
-    quantitative simulation parameter and violates all structural pillar predicates. -/
+    quantitative simulation parameter and violates all structural pillar predicates.
+    For `n ≥ 4`, `hthResidualFamily` uses `2 * (n - 2)` Toffoli gates and `n - 2` Hadamard
+    gates, i.e. `Θ(n)` and super-logarithmic growth, escaping every `O(log n)` bound and
+    every `O(1)` bound. -/
 theorem hthResidualFamily_escapes_any_bound (B : Nat) :
     ∃ n : Nat,
       let c := normalizeConeTableau (hthResidualFamily n)
@@ -2278,7 +2284,9 @@ theorem bv_relativized_linear_barrier (n : Nat) :
     1. Exact `normalizeConeTableau` fixed-point & non-collapse on `hthResidualFamily`,
     2. Simultaneous escape of all 7 classical-simulation pillars (plus `SplitLogToffoli` and
        `LogHadamard`) both before and after `normalizeConeTableau`,
-    3. Arbitrary-constant-bound parameter growth on every quantitative simulation metric, and
+    3. Linear / super-logarithmic parameter growth on every quantitative simulation metric
+       (`2 * (n - 2)` Toffoli gates and `n - 2` Hadamard gates for `n ≥ 4`, i.e. `Θ(n)`,
+       escaping every `O(log n)` bound and every `O(1)` bound), and
     4. Exact relativized oracle query barriers for Deutsch–Jozsa (`1` vs. `≥ 2^(n-1) + 1`)
        and Bernstein–Vazirani (`1` vs. `≥ n`) in `PvsBQP.QState`. -/
 theorem hth_residual_barrier :
