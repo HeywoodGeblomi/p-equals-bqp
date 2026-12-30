@@ -23,9 +23,9 @@ name: CI
 
 on:
   push:
-    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, interference-attack, final-interference-attack, coneht-uniform, propbasis-uniform, commute-uniform, cascade-uniform, propplus-uniform, propzx-uniform, stabrank-uniform, cutwidth-uniform, matchgate-uniform, symsubspace-uniform, heisenberg-uniform, excitation-uniform, main]
+    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, interference-attack, final-interference-attack, coneht-uniform, propbasis-uniform, commute-uniform, cascade-uniform, propplus-uniform, propzx-uniform, stabrank-uniform, cutwidth-uniform, matchgate-uniform, symsubspace-uniform, heisenberg-uniform, excitation-uniform, cone-tableau-envelope, main]
   pull_request:
-    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, interference-attack, final-interference-attack, coneht-uniform, propbasis-uniform, commute-uniform, cascade-uniform, propplus-uniform, propzx-uniform, stabrank-uniform, cutwidth-uniform, matchgate-uniform, symsubspace-uniform, heisenberg-uniform, excitation-uniform, main]
+    branches: [stage4-modexp, stage4-factoring-bridge, clifford-simulation, sparse-hadamard-attack, reduceh-uniform, clifford-uniform, log-toffoli-simulation, log-toffoli-uniform, interference-attack, final-interference-attack, coneht-uniform, propbasis-uniform, commute-uniform, cascade-uniform, propplus-uniform, propzx-uniform, stabrank-uniform, cutwidth-uniform, matchgate-uniform, symsubspace-uniform, heisenberg-uniform, excitation-uniform, cone-tableau-envelope, main]
   workflow_dispatch:
 
 permissions:
