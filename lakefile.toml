@@ -466,4 +466,4 @@ name = "Simon"
 
 [[lean_lib]]
 name = "BenchmarkSuite"
-roots = ["BenchmarkSuite.DecidablePillars", "BenchmarkSuite.SeedTags", "BenchmarkSuite.CliffordCDP", "BenchmarkSuite.MatchgateCDP", "BenchmarkSuite.ExcitationCDP"]
+roots = ["BenchmarkSuite.DecidablePillars", "BenchmarkSuite.SeedTags", "BenchmarkSuite.CliffordCDP", "BenchmarkSuite.MatchgateCDP", "BenchmarkSuite.ExcitationCDP", "BenchmarkSuite.SymSubspaceCDP"]

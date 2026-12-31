@@ -99,6 +99,7 @@ IMPORTS = [
     "BenchmarkSuite.CliffordCDP",  # sound+complete CT-ECF decision procedure for pure Toffoli-free Clifford families
     "BenchmarkSuite.MatchgateCDP",  # sound+complete CT-ECF CDP API for Pillar 3 matchgate families
     "BenchmarkSuite.ExcitationCDP",  # sound+complete CT-ECF CDP API for Pillar 6 excitation families
+    "BenchmarkSuite.SymSubspaceCDP",  # sound+complete CT-ECF CDP API for Pillar 4 symmetric-subspace families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1323,6 +1324,16 @@ THEOREMS = [
     "PvsBQP.PillarDSL.excitationSepWitness_cdp_decided_isExcitation",
     "PvsBQP.PillarDSL.cutwidthSepWitness_excitation_cdp_reject",
     "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isExcitation",
+    # BenchmarkSuite.SymSubspaceCDP — sound+complete CT-ECF CDP API for Pillar 4 symmetric-subspace families
+    "PvsBQP.PillarDSL.symSubspaceCDP_iff",
+    "PvsBQP.PillarDSL.symSubspaceCDP_reject_iff",
+    "PvsBQP.PillarDSL.symSubspaceCDP_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.symSubspaceSepWitness_cdp_decided_isSymSubspace",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_symsubspace_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isSymSubspace",
 
 ]
 
