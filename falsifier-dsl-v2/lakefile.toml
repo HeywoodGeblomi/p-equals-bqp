@@ -1,6 +1,6 @@
 name = "falsifier-dsl-v2"
 version = "0.1.0"
-defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples"]
+defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider"]
 
 [[require]]
 name = "p-equals-bqp"
@@ -23,3 +23,6 @@ name = "StabRankDecider"
 
 [[lean_lib]]
 name = "Counterexamples"
+
+[[lean_lib]]
+name = "SymSubspaceDecider"
