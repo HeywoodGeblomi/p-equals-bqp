@@ -4,6 +4,7 @@ import BenchmarkSuite.SeedTags
 import BenchmarkSuite.CliffordCDP
 import BenchmarkSuite.MatchgateCDP
 import BenchmarkSuite.ExcitationCDP
+import BenchmarkSuite.SymSubspaceCDP
 import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
