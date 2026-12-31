@@ -880,7 +880,7 @@ private theorem countP_const_true {α : Type} (l : List α) :
     l.countP (fun _ => true) = l.length := by
   induction l with
   | nil => rfl
-  | cons _ xs ih => simp [List.countP_cons, ih]
+  | cons _ xs ih => simp [ih]
 
 private theorem hammingWeight_allTrue (d : Nat) :
     hammingWeight (fun _ : Fin d => true) = d := by
