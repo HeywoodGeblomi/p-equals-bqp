@@ -804,5 +804,1543 @@ theorem escapeFam_nontrivial (d : Nat) :
   obtain ⟨⟨x, _, hx⟩, ⟨y, _, hy⟩⟩ := escapeFam_nontrivial_at_length d 1 (Nat.le_refl 1)
   exact ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
 
+
+/-! ## 3a. Rejection by `maxCDPS` and invariance under `cancelPairs` and `commCancel` -/
+
+private theorem absH_pos_of_mem_h {l : List GAbs} (h : GAbs.h ∈ l) : 0 < absH l := by
+  induction l with
+  | nil => simp at h
+  | cons a rest ih =>
+    simp only [List.mem_cons] at h
+    cases a with
+    | h => simp [absH]
+    | toff =>
+      rcases h with h | h
+      · cases h
+      · simp [absH]; exact ih h
+    | oth =>
+      rcases h with h | h
+      · cases h
+      · simp [absH]; exact ih h
+
+private theorem absT_pos_of_mem_toff {l : List GAbs} (h : GAbs.toff ∈ l) : 0 < absT l := by
+  induction l with
+  | nil => simp at h
+  | cons a rest ih =>
+    simp only [List.mem_cons] at h
+    cases a with
+    | toff => simp [absT]
+    | h =>
+      rcases h with h | h
+      · cases h
+      · simp [absT]; exact ih h
+    | oth =>
+      rcases h with h | h
+      · cases h
+      · simp [absT]; exact ih h
+
+private theorem bodyAbsRaw_escapeBody_has_h (d : Nat) :
+    0 < absH (bodyAbsRaw (escapeBody d)) := by
+  apply absH_pos_of_mem_h
+  simp [escapeBody, hGadget, bodyAbsRaw, RawGateGen.abs]
+
+private theorem bodyAbsRaw_escapeBody_has_toff (d : Nat) :
+    0 < absT (bodyAbsRaw (escapeBody d)) := by
+  apply absT_pos_of_mem_toff
+  simp [escapeBody, toffoliGadget, bodyAbsRaw, RawGateGen.abs]
+
+private theorem bodyAbsRaw_escapeBody_has_postHT (d : Nat) :
+    0 < absPostHT (bodyAbsRaw (escapeBody d)) := by
+  have hmem : GAbs.toff ∈ bodyAbsRaw (coreChain 0 d ++ [.h (.const 0)] ++ toffoliGadget d) := by
+    simp [toffoliGadget, bodyAbsRaw, RawGateGen.abs]
+  have hpos := absT_pos_of_mem_toff hmem
+  have hform : bodyAbsRaw (escapeBody d) =
+      GAbs.oth :: GAbs.h :: bodyAbsRaw (coreChain 0 d ++ [.h (.const 0)] ++ toffoliGadget d) := by
+    simp [escapeBody, hGadget, bodyAbsRaw, RawGateGen.abs, List.append_assoc]
+  rw [hform]
+  simp only [absPostHT, absSplit, absT]
+  exact hpos
+
+/-- All 8 checkers in `maxCDPS` reject `escapeFam d` for every `d : Nat`. -/
+theorem maxCDPS_rejects_escapeFam (d : Nat) :
+    maxCDPS.decide (escapeFam d) = false := by
+  rw [maxCDPS_decide_eq]
+  have hp : decideFullPillarCDP (escapeFam d) = false := rfl
+  have hf : isHFree (escapeFam d) = false := by
+    simp [isHFree, GenBlock.isHFree, escapeFam, escapeBody, hGadget, RawGateGen.isHFree]
+  have hH : absH (bodyAbsRaw (escapeBody d)) ≠ 0 := Nat.ne_of_gt (bodyAbsRaw_escapeBody_has_h d)
+  have hT : absT (bodyAbsRaw (escapeBody d)) ≠ 0 := Nat.ne_of_gt (bodyAbsRaw_escapeBody_has_toff d)
+  have hP : absPostHT (bodyAbsRaw (escapeBody d)) ≠ 0 := Nat.ne_of_gt (bodyAbsRaw_escapeBody_has_postHT d)
+  have hw : decideWidenedCDP (escapeFam d) = false := by
+    simp [decideWidenedCDP, isClassicalThenClifford, isConstHadamard, isConstToffoli,
+      scanPost, sumBounds, escapeFam, GenBlock.summ, loopPostOK, loopHBound, loopTBound,
+      PolySpec.constBound, hH, hT, hP]
+  simp [hp, hw, hf]
+
+/-! ### Invariance under `commCancel` and `cancelPairs` -/
+
+private theorem cancelFromStack_eq_none_of_not_mem (g : RawGateGen) :
+    ∀ acc : List RawGateGen, g ∉ acc → cancelFromStack g acc = none
+  | [], _ => rfl
+  | a :: rest, h => by
+    have hne : g ≠ a := fun heq => h (by simp [heq])
+    have hrest : g ∉ rest := fun hmem => h (by simp [hmem])
+    simp only [cancelFromStack, beq_false_of_ne hne, Bool.false_eq_true, ↓reduceIte]
+    split
+    · rw [cancelFromStack_eq_none_of_not_mem g rest hrest]
+    · rfl
+
+private theorem cancelFromStack_eq_none_of_blocked (g b : RawGateGen)
+    (hb : g ≠ b) (hnc : gatesCommute g b = false) :
+    ∀ (mid rest : List RawGateGen), g ∉ mid → cancelFromStack g (mid ++ b :: rest) = none
+  | [], rest, _ => by
+    simp [cancelFromStack, beq_false_of_ne hb, hnc]
+  | a :: mid, rest, hmid => by
+    have hne : g ≠ a := fun heq => hmid (by simp [heq])
+    have hmid' : g ∉ mid := fun hmem => hmid (by simp [hmem])
+    simp only [List.cons_append, cancelFromStack, beq_false_of_ne hne, Bool.false_eq_true, ↓reduceIte]
+    split
+    · rw [cancelFromStack_eq_none_of_blocked g b hb hnc mid rest hmid']
+    · rfl
+
+private theorem commCancelStep_eq_of_forall_none :
+    ∀ (gs acc : List RawGateGen),
+      (∀ pre g post, gs = pre ++ g :: post → cancelFromStack g (pre.reverse ++ acc) = none) →
+      commCancelStep acc gs = acc.reverse ++ gs
+  | [], acc, _ => by simp [commCancelStep]
+  | g :: gs, acc, h => by
+    have hg : cancelFromStack g acc = none := by
+      simpa using h [] g gs rfl
+    simp only [commCancelStep, hg]
+    have ih := commCancelStep_eq_of_forall_none gs (g :: acc) (fun pre' g' post' hgs => by
+      have := h (g :: pre') g' post' (by simp [hgs])
+      simpa [List.reverse_cons, List.append_assoc] using this)
+    rw [ih]
+    simp [List.reverse_cons, List.append_assoc]
+
+private theorem cancelPairsStep_eq_of_forall_none :
+    ∀ (gs acc : List RawGateGen),
+      (∀ pre g post, gs = pre ++ g :: post → cancelFromStack g (pre.reverse ++ acc) = none) →
+      cancelPairsStep acc gs = acc.reverse ++ gs
+  | [], acc, _ => by simp [cancelPairsStep]
+  | g :: gs, acc, h => by
+    have hg : cancelFromStack g acc = none := by
+      simpa using h [] g gs rfl
+    have hstep : cancelPairsStep acc (g :: gs) = cancelPairsStep (g :: acc) gs := by
+      cases acc with
+      | nil => rfl
+      | cons a rest =>
+        have hne : g ≠ a := by
+          intro heq
+          subst heq
+          simp [cancelFromStack] at hg
+        simp [cancelPairsStep, beq_false_of_ne hne]
+    rw [hstep]
+    have ih := cancelPairsStep_eq_of_forall_none gs (g :: acc) (fun pre' g' post' hgs => by
+      have := h (g :: pre') g' post' (by simp [hgs])
+      simpa [List.reverse_cons, List.append_assoc] using this)
+    rw [ih]
+    simp [List.reverse_cons, List.append_assoc]
+
+private theorem mem_fwdCNOT_iff (base : Nat) :
+    ∀ (d : Nat) (g : RawGateGen),
+      g ∈ fwdCNOT base d ↔ ∃ j < d, g = .cnot (.const (base + j)) (.const (base + j + 1))
+  | 0, g => by simp [fwdCNOT]
+  | d + 1, g => by
+    simp only [fwdCNOT, List.mem_cons, mem_fwdCNOT_iff base d]
+    constructor
+    · rintro (rfl | ⟨j, hj, rfl⟩)
+      · exact ⟨d, Nat.lt_succ_self d, rfl⟩
+      · exact ⟨j, Nat.lt_succ_of_lt hj, rfl⟩
+    · rintro ⟨j, hj, rfl⟩
+      by_cases hjd : j = d
+      · subst hjd; exact Or.inl rfl
+      · exact Or.inr ⟨j, by omega, rfl⟩
+
+private theorem mem_revCNOT_iff (base : Nat) :
+    ∀ (d : Nat) (g : RawGateGen),
+      g ∈ revCNOT base d ↔ ∃ j < d, g = .cnot (.const (base + j)) (.const (base + j + 1))
+  | 0, g => by simp [revCNOT]
+  | d + 1, g => by
+    simp only [revCNOT, List.mem_append, List.mem_singleton, mem_revCNOT_iff base d]
+    constructor
+    · rintro (⟨j, hj, rfl⟩ | rfl)
+      · exact ⟨j, Nat.lt_succ_of_lt hj, rfl⟩
+      · exact ⟨d, Nat.lt_succ_self d, rfl⟩
+    · rintro ⟨j, hj, rfl⟩
+      by_cases hjd : j = d
+      · subst hjd; exact Or.inr rfl
+      · exact Or.inl ⟨j, by omega, rfl⟩
+
+private theorem mem_xSweep_iff (base : Nat) :
+    ∀ (d : Nat) (g : RawGateGen),
+      g ∈ xSweep base d ↔ ∃ j ≤ d, g = .x (.const (base + j))
+  | 0, g => by
+    simp only [xSweep, List.mem_singleton]
+    constructor
+    · rintro rfl; exact ⟨0, Nat.le_refl 0, by simp⟩
+    · rintro ⟨j, hj, rfl⟩; simp [show j = 0 by omega]
+  | d + 1, g => by
+    simp only [xSweep, List.mem_append, List.mem_singleton, mem_xSweep_iff base d]
+    constructor
+    · rintro (⟨j, hj, rfl⟩ | rfl)
+      · exact ⟨j, Nat.le_succ_of_le hj, rfl⟩
+      · exact ⟨d + 1, Nat.le_refl _, by simp [Nat.add_assoc]⟩
+    · rintro ⟨j, hj, rfl⟩
+      by_cases hjd : j = d + 1
+      · subst hjd; exact Or.inr (by simp [Nat.add_assoc])
+      · exact Or.inl ⟨j, by omega, rfl⟩
+
+private theorem split_append_cases {α : Type} {a b pre post : List α} {g : α}
+    (h : a ++ b = pre ++ g :: post) :
+    (∃ post1, a = pre ++ g :: post1) ∨ (∃ pre2, pre = a ++ pre2 ∧ b = pre2 ++ g :: post) := by
+  induction a generalizing pre with
+  | nil =>
+    exact Or.inr ⟨pre, rfl, h⟩
+  | cons x xs ih =>
+    cases pre with
+    | nil =>
+      simp only [List.cons_append, List.nil_append, List.cons.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact Or.inl ⟨xs, rfl⟩
+    | cons y ys =>
+      simp only [List.cons_append, List.cons.injEq] at h
+      obtain ⟨rfl, hrest⟩ := h
+      rcases ih hrest with ⟨post1, ha⟩ | ⟨pre2, hpre, hb⟩
+      · exact Or.inl ⟨post1, by simp [ha]⟩
+      · exact Or.inr ⟨pre2, by simp [hpre], hb⟩
+
+private theorem fwdCNOT_split (base : Nat) :
+    ∀ (d : Nat) (pre post : List RawGateGen) (g : RawGateGen),
+      fwdCNOT base d = pre ++ g :: post →
+      ∃ j < d, g = .cnot (.const (base + j)) (.const (base + j + 1)) ∧ g ∉ pre
+  | 0, pre, _, _, h => by cases pre <;> simp [fwdCNOT] at h
+  | d + 1, pre, post, g, h => by
+    cases pre with
+    | nil =>
+      simp only [fwdCNOT, List.nil_append, List.cons.injEq] at h
+      obtain ⟨rfl, _⟩ := h
+      exact ⟨d, Nat.lt_succ_self d, rfl, by simp⟩
+    | cons a pre' =>
+      simp only [fwdCNOT, List.cons_append, List.cons.injEq] at h
+      obtain ⟨rfl, hrest⟩ := h
+      obtain ⟨j, hj, rfl, hnot⟩ := fwdCNOT_split base d pre' post g hrest
+      refine ⟨j, Nat.lt_succ_of_lt hj, rfl, ?_⟩
+      simp only [List.mem_cons, not_or]
+      refine ⟨?_, hnot⟩
+      intro heq
+      have := RawGateGen.cnot.inj heq
+      have := WireExpr.const.inj this.1
+      omega
+
+private theorem revCNOT_split (base : Nat) :
+    ∀ (d : Nat) (pre post : List RawGateGen) (g : RawGateGen),
+      revCNOT base d = pre ++ g :: post →
+      (pre = [] ∧ g = .cnot (.const base) (.const (base + 1))) ∨
+      (∃ j, j + 1 < d ∧ g = .cnot (.const (base + j + 1)) (.const (base + j + 2)) ∧
+        ∃ pre', pre = pre' ++ [.cnot (.const (base + j)) (.const (base + j + 1))])
+  | 0, pre, _, _, h => by cases pre <;> simp [revCNOT] at h
+  | d + 1, pre, post, g, h => by
+    simp only [revCNOT] at h
+    rcases split_append_cases h with ⟨post1, ha⟩ | ⟨pre2, hpre, hb⟩
+    · rcases revCNOT_split base d pre post1 g ha with ⟨hnil, hg⟩ | ⟨j, hj, hg, pre', hpre'⟩
+      · exact Or.inl ⟨hnil, hg⟩
+      · exact Or.inr ⟨j, Nat.lt_succ_of_lt hj, hg, pre', hpre'⟩
+    · cases pre2 with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at hb
+        obtain ⟨rfl, _⟩ := hb
+        simp only [List.append_nil] at hpre
+        cases d with
+        | zero =>
+          exact Or.inl ⟨by simpa [revCNOT] using hpre, by simp⟩
+        | succ d' =>
+          exact Or.inr ⟨d', Nat.lt_succ_self _, by simp [Nat.add_assoc], revCNOT base d',
+            by simpa [revCNOT, Nat.add_assoc] using hpre⟩
+      | cons a rest =>
+        simp at hb
+
+private theorem xSweep_split (base : Nat) :
+    ∀ (d : Nat) (pre post : List RawGateGen) (g : RawGateGen),
+      xSweep base d = pre ++ g :: post →
+      (pre = [] ∧ g = .x (.const base)) ∨
+      (∃ j, 1 ≤ j ∧ j ≤ d ∧ g = .x (.const (base + j)) ∧ g ∉ pre)
+  | 0, pre, _, g, h => by
+    cases pre with
+    | nil =>
+      simp only [xSweep, List.nil_append, List.cons.injEq] at h
+      exact Or.inl ⟨rfl, h.1.symm⟩
+    | cons _ _ => simp [xSweep] at h
+  | d + 1, pre, post, g, h => by
+    simp only [xSweep] at h
+    rcases split_append_cases h with ⟨post1, ha⟩ | ⟨pre2, hpre, hb⟩
+    · rcases xSweep_split base d pre post1 g ha with ⟨hnil, hg⟩ | ⟨j, hj1, hjd, hg, hnot⟩
+      · exact Or.inl ⟨hnil, hg⟩
+      · exact Or.inr ⟨j, hj1, Nat.le_succ_of_le hjd, hg, hnot⟩
+    · cases pre2 with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at hb
+        obtain ⟨rfl, _⟩ := hb
+        simp only [List.append_nil] at hpre
+        refine Or.inr ⟨d + 1, by omega, Nat.le_refl _, by simp [Nat.add_assoc], ?_⟩
+        rw [hpre, mem_xSweep_iff]
+        rintro ⟨j, hj, heq⟩
+        have := WireExpr.const.inj (RawGateGen.x.inj heq)
+        omega
+      | cons _ _ => simp at hb
+
+private theorem revCNOT_cons_of_pos (base d : Nat) (hd : 1 ≤ d) :
+    ∃ tail : List RawGateGen,
+      revCNOT base d = .cnot (.const base) (.const (base + 1)) :: tail ∧
+      RawGateGen.x (.const base) ∉ tail := by
+  cases d with
+  | zero => omega
+  | succ d' =>
+    induction d' with
+    | zero => exact ⟨[], by simp [revCNOT], by simp⟩
+    | succ d'' ih =>
+      obtain ⟨tail, htail, hnot⟩ := ih (by omega)
+      refine ⟨tail ++ [.cnot (.const (base + (d'' + 1))) (.const (base + (d'' + 1) + 1))], ?_, ?_⟩
+      · change revCNOT base (d'' + 1) ++ _ = _
+        rw [htail]; rfl
+      · simp [hnot]
+
+private theorem xSweep_cons (base : Nat) :
+    ∀ d : Nat, ∃ tail : List RawGateGen,
+      xSweep base d = .x (.const base) :: tail ∧
+      (∀ g ∈ tail, ∃ j, 1 ≤ j ∧ j ≤ d ∧ g = .x (.const (base + j)))
+  | 0 => ⟨[], rfl, by simp⟩
+  | d + 1 => by
+    obtain ⟨tail, htail, hall⟩ := xSweep_cons base d
+    refine ⟨tail ++ [.x (.const (base + d + 1))], by simp [xSweep, htail], ?_⟩
+    intro g hg
+    simp only [List.mem_append, List.mem_singleton] at hg
+    rcases hg with hg | rfl
+    · obtain ⟨j, hj1, hjd, rfl⟩ := hall g hg
+      exact ⟨j, hj1, Nat.le_succ_of_le hjd, rfl⟩
+    · exact ⟨d + 1, by omega, Nat.le_refl _, by simp [Nat.add_assoc]⟩
+
+private theorem coreChain_noCancel (base d : Nat) (hd : 1 ≤ d) (acc : List RawGateGen)
+    (hacc_cnot : ∀ j < d, RawGateGen.cnot (.const (base + j)) (.const (base + j + 1)) ∉ acc)
+    (hacc_x : ∀ j ≤ d, RawGateGen.x (.const (base + j)) ∉ acc) :
+    ∀ pre g post, coreChain base d = pre ++ g :: post →
+      cancelFromStack g (pre.reverse ++ acc) = none := by
+  intro pre g post hsplit
+  unfold coreChain at hsplit
+  rcases split_append_cases hsplit with ⟨post1, h1⟩ | ⟨pre2, rfl, h2⟩
+  · rcases split_append_cases h1 with ⟨post2, h1a⟩ | ⟨pre3, rfl, h1b⟩
+    · rcases split_append_cases h1a with ⟨post3, h1a1⟩ | ⟨pre4, rfl, h1a2⟩
+      · obtain ⟨j, hj, rfl, hnot⟩ := fwdCNOT_split base d pre post3 g h1a1
+        apply cancelFromStack_eq_none_of_not_mem
+        simp [hnot, hacc_cnot j hj]
+      · cases pre4 with
+        | nil =>
+          simp only [List.nil_append, List.cons.injEq] at h1a2
+          obtain ⟨rfl, _⟩ := h1a2
+          apply cancelFromStack_eq_none_of_not_mem
+          simp only [List.append_nil, List.mem_append, List.mem_reverse, not_or]
+          refine ⟨?_, by simpa using hacc_x 0 (Nat.zero_le d)⟩
+          rw [mem_fwdCNOT_iff]
+          rintro ⟨_, _, h⟩; cases h
+        | cons _ _ => simp at h1a2
+    · rcases revCNOT_split base d pre3 post1 g h1b with ⟨rfl, rfl⟩ | ⟨j, hj, rfl, pre', rfl⟩
+      · have hnc : gatesCommute (.cnot (.const base) (.const (base + 1))) (.x (.const base)) = false := by
+          simp [gatesCommute, wireExprNeq]
+        have hb : RawGateGen.cnot (.const base) (.const (base + 1)) ≠ .x (.const base) := by intro h; cases h
+        simpa [List.reverse_append, List.append_assoc] using
+          cancelFromStack_eq_none_of_blocked _ (.x (.const base)) hb hnc []
+            ((fwdCNOT base d).reverse ++ acc) (by simp)
+      · have hnc : gatesCommute (.cnot (.const (base + j + 1)) (.const (base + j + 2)))
+            (.cnot (.const (base + j)) (.const (base + j + 1))) = false := by
+          simp [gatesCommute, wireExprNeq]
+        have hb : RawGateGen.cnot (.const (base + j + 1)) (.const (base + j + 2)) ≠
+            .cnot (.const (base + j)) (.const (base + j + 1)) := by
+          intro h; have := WireExpr.const.inj (RawGateGen.cnot.inj h).1; omega
+        simpa [List.reverse_append, List.append_assoc] using
+          cancelFromStack_eq_none_of_blocked _ (.cnot (.const (base + j)) (.const (base + j + 1)))
+            hb hnc [] (pre'.reverse ++ (RawGateGen.x (.const base) :: (fwdCNOT base d).reverse ++ acc)) (by simp)
+  · rcases xSweep_split base d pre2 post g h2 with ⟨rfl, rfl⟩ | ⟨j, hj1, hjd, rfl, hnot⟩
+    · obtain ⟨tail, htail, hnot_tail⟩ := revCNOT_cons_of_pos base d hd
+      have hnc : gatesCommute (.x (.const base)) (.cnot (.const base) (.const (base + 1))) = false := by
+        simp [gatesCommute, wireExprNeq]
+      have hb : RawGateGen.x (.const base) ≠ .cnot (.const base) (.const (base + 1)) := by intro h; cases h
+      have hrev : ((fwdCNOT base d ++ [RawGateGen.x (.const base)] ++ revCNOT base d) ++ []).reverse ++ acc =
+          tail.reverse ++ RawGateGen.cnot (.const base) (.const (base + 1)) ::
+            (RawGateGen.x (.const base) :: (fwdCNOT base d).reverse ++ acc) := by
+        simp [htail, List.reverse_append, List.append_assoc]
+      rw [hrev]
+      exact cancelFromStack_eq_none_of_blocked _ _ hb hnc tail.reverse _ (by simpa using hnot_tail)
+    · apply cancelFromStack_eq_none_of_not_mem
+      intro hmem
+      simp only [List.reverse_append, List.mem_append, List.mem_reverse, List.mem_singleton,
+        mem_revCNOT_iff, mem_fwdCNOT_iff] at hmem
+      rcases hmem with (h | (⟨_, _, heq⟩ | h | ⟨_, _, heq⟩)) | h
+      · exact hnot h
+      · cases heq
+      · have := WireExpr.const.inj (RawGateGen.x.inj h); omega
+      · cases heq
+      · exact hacc_x j hjd h
+
+private theorem mem_coreChain_wires (base d : Nat) (g : RawGateGen) (hg : g ∈ coreChain base d) :
+    (∃ j < d, g = .cnot (.const (base + j)) (.const (base + j + 1))) ∨
+    (∃ j ≤ d, g = .x (.const (base + j))) := by
+  simp only [coreChain, List.mem_append, List.mem_singleton] at hg
+  rcases hg with ((h | rfl) | h) | h
+  · exact Or.inl ((mem_fwdCNOT_iff base d g).1 h)
+  · exact Or.inr ⟨0, Nat.zero_le d, by simp⟩
+  · exact Or.inl ((mem_revCNOT_iff base d g).1 h)
+  · exact Or.inr ((mem_xSweep_iff base d g).1 h)
+
+theorem escapeBody_noCancel (d : Nat) (hd : 1 ≤ d) :
+    ∀ pre g post, escapeBody d = pre ++ g :: post →
+      cancelFromStack g pre.reverse = none := by
+  intro pre g post hsplit
+  have hrew : escapeBody d =
+      [.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++ hGadget d ++ toffoliGadget d := rfl
+  rw [hrew] at hsplit
+  rcases split_append_cases hsplit with ⟨post1, h1⟩ | ⟨pre2, rfl, h2⟩
+  · rcases split_append_cases h1 with ⟨post2, h1a⟩ | ⟨pre3, rfl, h1b⟩
+    · cases pre with
+      | nil => rfl
+      | cons _ _ => simp at h1a
+    · unfold hGadget at h1b
+      rcases split_append_cases h1b with ⟨post2, h1b1⟩ | ⟨pre4, rfl, h1b2⟩
+      · rcases split_append_cases h1b1 with ⟨post3, h1b1a⟩ | ⟨pre5, rfl, h1b1b⟩
+        · cases pre3 with
+          | nil =>
+            simp only [List.nil_append, List.cons.injEq] at h1b1a
+            obtain ⟨rfl, _⟩ := h1b1a
+            apply cancelFromStack_eq_none_of_not_mem
+            simp
+          | cons _ _ => simp at h1b1a
+        · have h := coreChain_noCancel 0 d hd [.h (.const 0), .cnot (.loopPlus (2 * d + 4)) (.const 0)]
+            (fun _ _ => by simp) (fun _ _ => by simp) pre5 g post2 h1b1b
+          simpa [List.reverse_append, List.append_assoc] using h
+      · cases pre4 with
+        | nil =>
+          simp only [List.nil_append, List.cons.injEq] at h1b2
+          obtain ⟨rfl, _⟩ := h1b2
+          obtain ⟨tail, htail, hall⟩ := xSweep_cons 0 d
+          have hnc : gatesCommute (.h (.const 0)) (.x (.const 0)) = false := by
+            simp [gatesCommute, wireNotIn, RawGateGen.wires, wireExprNeq]
+          have hb : RawGateGen.h (.const 0) ≠ .x (.const 0) := by intro h; cases h
+          have hnot : RawGateGen.h (.const 0) ∉ tail.reverse := by
+            simp only [List.mem_reverse]
+            intro hmem
+            obtain ⟨_, _, _, heq⟩ := hall _ hmem
+            cases heq
+          have hrev :
+              ([RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++
+                ([RawGateGen.h (.const 0)] ++ coreChain 0 d ++ [])).reverse =
+              tail.reverse ++ RawGateGen.x (.const 0) ::
+                ((revCNOT 0 d).reverse ++ [RawGateGen.x (.const 0)] ++ (fwdCNOT 0 d).reverse ++
+                  [RawGateGen.h (.const 0), RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0)]) := by
+            simp [coreChain, htail, List.reverse_append, List.append_assoc]
+          rw [hrev]
+          exact cancelFromStack_eq_none_of_blocked _ _ hb hnc tail.reverse _ hnot
+        | cons _ _ => simp at h1b2
+  · let T : RawGateGen := .toffoli (.const (d + 1)) (.const (2 * d + 2)) (.const (2 * d + 3))
+    unfold toffoliGadget at h2
+    rcases split_append_cases h2 with ⟨post1, h2a⟩ | ⟨pre3, rfl, h2b⟩
+    · rcases split_append_cases h2a with ⟨post2, h2a1⟩ | ⟨pre4, rfl, h2a2⟩
+      · cases pre2 with
+        | nil =>
+          simp only [List.nil_append, List.cons.injEq] at h2a1
+          obtain ⟨rfl, _⟩ := h2a1
+          apply cancelFromStack_eq_none_of_not_mem
+          intro hmem
+          simp only [List.append_nil, List.mem_reverse, List.mem_append, List.mem_singleton, hGadget] at hmem
+          rcases hmem with h | ((h | h) | h)
+          · cases h
+          · cases h
+          · rcases mem_coreChain_wires 0 d _ h with ⟨_, _, heq⟩ | ⟨_, _, heq⟩ <;> cases heq
+          · cases h
+        | cons _ _ => simp at h2a1
+      · have hacc_cnot : ∀ j < d,
+            RawGateGen.cnot (.const (d + 1 + j)) (.const (d + 1 + j + 1)) ∉
+              (T :: ([RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++ hGadget d).reverse) := by
+          intro j _ hmem
+          simp only [List.mem_cons, List.mem_reverse, List.mem_append, List.mem_nil_iff, or_false, hGadget] at hmem
+          rcases hmem with h | (h | ((h | h) | h))
+          · dsimp [T] at h; cases h
+          · cases h
+          · cases h
+          · rcases mem_coreChain_wires 0 d _ h with ⟨j', hj', heq⟩ | ⟨_, _, heq⟩
+            · have := WireExpr.const.inj (RawGateGen.cnot.inj heq).1; omega
+            · cases heq
+          · cases h
+        have hacc_x : ∀ j ≤ d,
+            RawGateGen.x (.const (d + 1 + j)) ∉
+              (T :: ([RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++ hGadget d).reverse) := by
+          intro j _ hmem
+          simp only [List.mem_cons, List.mem_reverse, List.mem_append, List.mem_nil_iff, or_false, hGadget] at hmem
+          rcases hmem with h | (h | ((h | h) | h))
+          · dsimp [T] at h; cases h
+          · cases h
+          · cases h
+          · rcases mem_coreChain_wires 0 d _ h with ⟨_, _, heq⟩ | ⟨j', hj', heq⟩
+            · cases heq
+            · have := WireExpr.const.inj (RawGateGen.x.inj heq); omega
+          · cases h
+        have h := coreChain_noCancel (d + 1) d hd
+          (T :: ([RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++ hGadget d).reverse)
+          hacc_cnot hacc_x pre4 g post1 h2a2
+        simpa [List.reverse_append, List.append_assoc] using h
+    · cases pre3 with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at h2b
+        obtain ⟨rfl, _⟩ := h2b
+        obtain ⟨tail, htail, hall⟩ := xSweep_cons (d + 1) d
+        have hnc : gatesCommute T (.x (.const (d + 1))) = false := by
+          simp [T, gatesCommute, wireExprNeq]
+          omega
+        have hb : T ≠ .x (.const (d + 1)) := by intro h; dsimp [T] at h; cases h
+        have hnot : T ∉ tail.reverse := by
+          simp only [List.mem_reverse]
+          intro hmem
+          obtain ⟨_, _, _, heq⟩ := hall _ hmem
+          dsimp [T] at heq; cases heq
+        have hrev :
+            ([RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++ hGadget d ++
+              ([T] ++ coreChain (d + 1) d ++ [])).reverse =
+            tail.reverse ++ RawGateGen.x (.const (d + 1)) ::
+              ((revCNOT (d + 1) d).reverse ++ [RawGateGen.x (.const (d + 1))] ++ (fwdCNOT (d + 1) d).reverse ++
+                [T] ++ ([RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++ hGadget d).reverse) := by
+          simp [coreChain, htail, List.reverse_append, List.append_assoc]
+        rw [hrev]
+        exact cancelFromStack_eq_none_of_blocked _ _ hb hnc tail.reverse _ hnot
+      | cons _ _ => simp at h2b
+
+theorem commCancel_escapeBody (d : Nat) (hd : 1 ≤ d) :
+    commCancel (escapeBody d) = escapeBody d := by
+  unfold commCancel
+  have h := commCancelStep_eq_of_forall_none (escapeBody d) [] (fun pre g post hs => by
+    simpa using escapeBody_noCancel d hd pre g post hs)
+  simpa using h
+
+theorem cancelPairs_escapeBody (d : Nat) (hd : 1 ≤ d) :
+    cancelPairs (escapeBody d) = escapeBody d := by
+  unfold cancelPairs
+  have h := cancelPairsStep_eq_of_forall_none (escapeBody d) [] (fun pre g post hs => by
+    simpa using escapeBody_noCancel d hd pre g post hs)
+  simpa using h
+
+theorem commNormalizeGenFam_escapeFam (d : Nat) (hd : 1 ≤ d) :
+    commNormalizeGenFam (escapeFam d) = escapeFam d := by
+  simp [commNormalizeGenFam, commNormalizeGenBlock, escapeFam, commCancel_escapeBody d hd]
+
+theorem normalizeGenFam_escapeFam (d : Nat) (hd : 1 ≤ d) :
+    normalizeGenFam (escapeFam d) = escapeFam d := by
+  simp [normalizeGenFam, normalizeGenBlock, escapeFam, cancelPairs_escapeBody d hd]
+
+theorem commUnionCDPS_rejects_escapeFam (d : Nat) (hd : 1 ≤ d) :
+    commUnionCDPS.decide (escapeFam d) = false := by
+  simp [commUnionCDPS, normUnionCDPS, CDPS.union, commNormCDPS, normMaxCDPS,
+    commNormalizeGenFam_escapeFam d hd, normalizeGenFam_escapeFam d hd,
+    maxCDPS_rejects_escapeFam d]
+
+
+/-! ## 3b. Invariance of `escapeFam d` under `peephole k w` for all `k w` (`d ≥ max 1 k`) -/
+
+private theorem findIdentityPrefix_eq_none_of_forall_false {w : Nat} {gs : List RawGateGen} :
+    ∀ n : Nat, (∀ L, 1 ≤ L → L ≤ n → isIdentityWindow w (gs.take L) = false) →
+      findIdentityPrefix w gs n = none
+  | 0, _ => rfl
+  | n + 1, h => by
+    simp only [findIdentityPrefix]
+    have htop := h (n + 1) (Nat.succ_pos n) (Nat.le_refl _)
+    simp only [htop, Bool.false_eq_true, ↓reduceIte]
+    exact findIdentityPrefix_eq_none_of_forall_false n (fun L h1 h2 => h L h1 (Nat.le_succ_of_le h2))
+
+private theorem peepholeAux_eq_of_no_id_subwindow (k w : Nat) :
+    ∀ (fuel : Nat) (gs : List RawGateGen),
+      (∀ pre win post, gs = pre ++ win ++ post → 1 ≤ win.length → win.length ≤ k →
+        isIdentityWindow w win = false) →
+      peepholeAux k w fuel gs = gs
+  | 0, _, _ => rfl
+  | _ + 1, [], _ => rfl
+  | fuel + 1, g :: gs, h => by
+    have hnone : findIdentityPrefix w (g :: gs) (min k (g :: gs).length) = none := by
+      apply findIdentityPrefix_eq_none_of_forall_false
+      intro L h1 h2
+      have hlen : ((g :: gs).take L).length = L := List.length_take_of_le (Nat.le_trans h2 (Nat.min_le_right _ _))
+      have hLk : L ≤ k := Nat.le_trans h2 (Nat.min_le_left _ _)
+      exact h [] ((g :: gs).take L) ((g :: gs).drop L)
+        (by simp [List.take_append_drop]) (by omega) (by omega)
+    show (match findIdentityPrefix w (g :: gs) (min k (g :: gs).length) with
+      | some L => peepholeAux k w fuel ((g :: gs).drop L)
+      | none => g :: peepholeAux k w fuel gs) = g :: gs
+    rw [hnone]
+    dsimp only
+    congr 1
+    exact peepholeAux_eq_of_no_id_subwindow k w fuel gs (fun pre win post hsplit h1 h2 =>
+      h (g :: pre) win post (by simp [hsplit]) h1 h2)
+
+private theorem peephole_eq_of_no_id_subwindow (k w : Nat) (gs : List RawGateGen)
+    (h : ∀ pre win post, gs = pre ++ win ++ post → 1 ≤ win.length → win.length ≤ k →
+      isIdentityWindow w win = false) :
+    peephole k w gs = gs :=
+  peepholeAux_eq_of_no_id_subwindow k w gs.length gs h
+
+/-! ### Three contrapositive criteria for `isIdentityWindow w win = false` -/
+
+private theorem windowConstWires?_eq_none_of_mem {win : List RawGateGen} {g : RawGateGen}
+    (hg : g ∈ win) (hnone : gateConstWires? g = none) :
+    windowConstWires? win = none := by
+  induction win with
+  | nil => simp at hg
+  | cons a rest ih =>
+    simp only [List.mem_cons] at hg
+    simp only [windowConstWires?]
+    rcases hg with rfl | hg
+    · simp [hnone]
+    · cases gateConstWires? a with
+      | none => rfl
+      | some _ => simp [ih hg]
+
+private theorem isIdentityWindow_false_of_nonconst (w : Nat) {win : List RawGateGen} {g : RawGateGen}
+    (hg : g ∈ win) (hnone : gateConstWires? g = none) :
+    isIdentityWindow w win = false := by
+  simp [isIdentityWindow, windowConstWires?_eq_none_of_mem hg hnone]
+
+private def rawHCount : List RawGateGen → Nat
+  | [] => 0
+  | .h _ :: gs => rawHCount gs + 1
+  | _ :: gs => rawHCount gs
+
+private theorem rawHCount_append (a b : List RawGateGen) :
+    rawHCount (a ++ b) = rawHCount a + rawHCount b := by
+  induction a with
+  | nil => simp [rawHCount]
+  | cons g rest ih => cases g <;> simp [rawHCount, ih] <;> omega
+
+private theorem rawHCount_eq_zero_of_forall {gs : List RawGateGen}
+    (h : ∀ g ∈ gs, ∀ e, g ≠ .h e) : rawHCount gs = 0 := by
+  induction gs with
+  | nil => rfl
+  | cons g rest ih =>
+    cases g with
+    | h e => exact False.elim (h _ (by simp) e rfl)
+    | x _ => exact ih (fun g' hg' => h g' (by simp [hg']))
+    | cnot _ _ => exact ih (fun g' hg' => h g' (by simp [hg']))
+    | toffoli _ _ _ => exact ih (fun g' hg' => h g' (by simp [hg']))
+
+private theorem hCount_append_lad {m : Nat} (a b : List (QGate m)) :
+    hCount (a ++ b) = hCount a + hCount b := by
+  induction a with
+  | nil => simp [hCount]
+  | cons g rest ih => cases g <;> simp [hCount, ih] <;> omega
+
+private theorem evalQGates_cons_lad {m : Nat} (g : QGate m) (rest : List (QGate m)) (st : QState m) :
+    evalQGates (g :: rest) st = evalQGates rest (applyQGate g st) := rfl
+
+private theorem applyQGate_hadamards {m : Nat} (g : QGate m) (st : QState m) :
+    (applyQGate g st).hadamards = st.hadamards + (match g with | .h _ => 1 | _ => 0) := by
+  cases g <;> simp [applyQGate]
+
+private theorem evalQGates_hadamards_eq {m : Nat} (gs : List (QGate m)) (st : QState m) :
+    (evalQGates gs st).hadamards = st.hadamards + hCount gs := by
+  induction gs generalizing st with
+  | nil => simp [evalQGates, hCount]
+  | cons g rest ih =>
+    rw [evalQGates_cons_lad, ih (applyQGate g st), applyQGate_hadamards]
+    cases g <;> simp [hCount] <;> omega
+
+private theorem emit_hCount_eq {m : Nat} (i : Nat) (g : RawGateGen)
+    (hH : ∀ a, g = .h (.const a) → a < m)
+    (hHconst : ∀ e, g = .h e → ∃ a, e = .const a) :
+    hCount (g.emit (m := m) i) = rawHCount [g] := by
+  cases g with
+  | x e => simp only [RawGateGen.emit, rawHCount]; split <;> rfl
+  | cnot c t =>
+    simp only [RawGateGen.emit, rawHCount]
+    cases finWire m (c.eval m i) <;> cases finWire m (t.eval m i) <;> try rfl
+    dsimp only; split <;> rfl
+  | toffoli c1 c2 t =>
+    simp only [RawGateGen.emit, rawHCount]
+    cases finWire m (c1.eval m i) <;> cases finWire m (c2.eval m i) <;> cases finWire m (t.eval m i) <;> try rfl
+    dsimp only; split <;> rfl
+  | h e =>
+    obtain ⟨a, rfl⟩ := hHconst e rfl
+    have ha : a < m := hH a rfl
+    simp [RawGateGen.emit, WireExpr.eval, finWire, ha, hCount, rawHCount]
+
+private theorem flatMap_emit_hCount_eq {m : Nat} (i : Nat) (win : List RawGateGen)
+    (hH : ∀ g ∈ win, ∀ e, g = .h e → ∃ a < m, e = .const a) :
+    hCount (win.flatMap (RawGateGen.emit (m := m) i)) = rawHCount win := by
+  induction win with
+  | nil => rfl
+  | cons g rest ih =>
+    simp only [List.flatMap_cons, hCount_append_lad]
+    have hg : hCount (g.emit (m := m) i) = rawHCount [g] := by
+      apply emit_hCount_eq i g
+      · intro a heq
+        obtain ⟨a', ha', hc⟩ := hH g (by simp) (.const a) heq
+        have := WireExpr.const.inj hc; omega
+      · intro e heq
+        obtain ⟨a', _, hc⟩ := hH g (by simp) e heq
+        exact ⟨a', hc⟩
+    rw [hg, ih (fun g' hg' => hH g' (by simp [hg']))]
+    cases g <;> simp [rawHCount] <;> omega
+
+private def allZerosBits : (m : Nat) → Bits m
+  | 0 => .nil
+  | m + 1 => .cons false (allZerosBits m)
+
+private theorem allZerosBits_get {m : Nat} (j : Fin m) : (allZerosBits m).get j = false := by
+  induction m with
+  | zero => exact Fin.elim0 j
+  | succ m ih =>
+    cases j using Fin.cases with
+    | zero => rfl
+    | succ j => exact ih j
+
+private theorem isIdentityWindow_false_of_rawHCount_one (w m : Nat)
+    {win : List RawGateGen}
+    (h1 : rawHCount win = 1)
+    (hH : ∀ g ∈ win, ∀ e, g = .h e → ∃ a < m, e = .const a) :
+    isIdentityWindow w win = false := by
+  cases hid : isIdentityWindow w win with
+  | false => rfl
+  | true =>
+    obtain ⟨s, hs⟩ := isIdentityWindow_sound hid m 0
+    have hst := congrArg QState.hadamards (hs (basisState (allZerosBits m)))
+    rw [evalQGates_hadamards_eq, flatMap_emit_hCount_eq 0 win hH, h1] at hst
+    simp only [scalePow2, basisState] at hst
+    omega
+
+private theorem isIdentityWindow_false_of_basis_flip (w m : Nat) {win : List RawGateGen}
+    {bs bs' : Bits m} {j : Fin m}
+    (heval : evalQGates (win.flatMap (RawGateGen.emit (m := m) 0)) (basisState bs) = basisState bs')
+    (hdiff : bs'.get j ≠ bs.get j) :
+    isIdentityWindow w win = false := by
+  cases hid : isIdentityWindow w win with
+  | false => rfl
+  | true =>
+    obtain ⟨s, hs⟩ := isIdentityWindow_sound hid m 0
+    have hst := hs (basisState bs)
+    rw [heval] at hst
+    have hne : bs' ≠ bs := fun h => hdiff (congrArg (fun b => b.get j) h)
+    have hamp := congrFun (congrArg QState.amp hst) bs'
+    simp [basisState, scalePow2, hne] at hamp
+
+/-! ### Classical basis-state action helpers -/
+
+private theorem applyQGate_x_basis_lad {m : Nat} (t : Fin m) (bs : Bits m) :
+    applyQGate (.x t) (basisState bs) = basisState (bs.flip t) := by
+  simp only [applyQGate, basisState, QState.mk.injEq, and_true]
+  funext s
+  by_cases h : s.flip t = bs
+  · subst h; simp [bits_flip_flip]
+  · have h2 : s ≠ bs.flip t := fun heq => h (by rw [heq, bits_flip_flip])
+    simp [h, h2]
+
+private theorem applyQGate_toffoli_basis_lad {m : Nat} (c1 c2 t : Fin m) (h1 : c1 ≠ t) (h2 : c2 ≠ t)
+    (bs : Bits m) :
+    applyQGate (.toffoli c1 c2 t h1 h2) (basisState bs) =
+      basisState (if bs.get c1 && bs.get c2 then bs.flip t else bs) := by
+  simp only [applyQGate, basisState, QState.mk.injEq, and_true]
+  funext s
+  by_cases hsc : (s.get c1 && s.get c2) = true
+  · simp only [hsc, ↓reduceIte]
+    by_cases hfl : s.flip t = bs
+    · subst hfl
+      have hbc1 : (s.flip t).get c1 = s.get c1 := by unfold Bits.flip; rw [Bits.get_set_ne s h1.symm]
+      have hbc2 : (s.flip t).get c2 = s.get c2 := by unfold Bits.flip; rw [Bits.get_set_ne s h2.symm]
+      rw [hbc1, hbc2, hsc]
+      simp [bits_flip_flip]
+    · by_cases hbc : (bs.get c1 && bs.get c2) = true
+      · simp only [hbc, ↓reduceIte]
+        have hne : s ≠ bs.flip t := fun heq => hfl (by rw [heq, bits_flip_flip])
+        simp [hfl, hne]
+      · simp only [hbc, Bool.false_eq_true, ↓reduceIte]
+        have hne : s ≠ bs := fun heq => by subst heq; exact hbc hsc
+        simp [hfl, hne]
+  · simp only [hsc, Bool.false_eq_true, ↓reduceIte]
+    by_cases heq : s = bs
+    · subst heq; simp [hsc]
+    · by_cases hbc : (bs.get c1 && bs.get c2) = true
+      · simp only [hbc, ↓reduceIte]
+        have hne : s ≠ bs.flip t := by
+          intro hsf
+          have h1' : s.get c1 = (bs.flip t).get c1 := congrArg (fun b => b.get c1) hsf
+          have h2' : s.get c2 = (bs.flip t).get c2 := congrArg (fun b => b.get c2) hsf
+          unfold Bits.flip at h1' h2'
+          rw [Bits.get_set_ne bs h1.symm] at h1'
+          rw [Bits.get_set_ne bs h2.symm] at h2'
+          rw [h1', h2'] at hsc
+          exact hsc hbc
+        simp [heq, hne]
+      · simp [hbc, heq]
+
+private def classicalGateStep {m : Nat} (g : RawGateGen) (bs : Bits m) : Bits m :=
+  match g with
+  | .x (.const t) => if h : t < m then bs.flip ⟨t, h⟩ else bs
+  | .cnot (.const c) (.const t) =>
+    if h : c < m ∧ t < m ∧ c ≠ t then
+      if bs.get ⟨c, h.1⟩ then bs.flip ⟨t, h.2.1⟩ else bs
+    else bs
+  | .toffoli (.const c1) (.const c2) (.const t) =>
+    if h : c1 < m ∧ c2 < m ∧ t < m ∧ c1 ≠ t ∧ c2 ≠ t then
+      if bs.get ⟨c1, h.1⟩ && bs.get ⟨c2, h.2.1⟩ then bs.flip ⟨t, h.2.2.1⟩ else bs
+    else bs
+  | _ => bs
+
+private def classicalRun {m : Nat} (gs : List RawGateGen) (bs : Bits m) : Bits m :=
+  gs.foldl (fun acc g => classicalGateStep g acc) bs
+
+private theorem classicalRun_cons {m : Nat} (g : RawGateGen) (rest : List RawGateGen) (bs : Bits m) :
+    classicalRun (g :: rest) bs = classicalRun rest (classicalGateStep g bs) := rfl
+
+private theorem classicalRun_append {m : Nat} (a b : List RawGateGen) (bs : Bits m) :
+    classicalRun (a ++ b) bs = classicalRun b (classicalRun a bs) := by
+  simp [classicalRun, List.foldl_append]
+
+private def isConstClassical : RawGateGen → Prop
+  | .x (.const _) => True
+  | .cnot (.const _) (.const _) => True
+  | .toffoli (.const _) (.const _) (.const _) => True
+  | _ => False
+
+private theorem emit_classicalGateStep {m : Nat} (g : RawGateGen) (hg : isConstClassical g) (bs : Bits m) :
+    evalQGates (g.emit (m := m) 0) (basisState bs) = basisState (classicalGateStep g bs) := by
+  cases g with
+  | h _ => exact False.elim hg
+  | x e =>
+    cases e with
+    | const t =>
+      simp only [RawGateGen.emit, WireExpr.eval, classicalGateStep]
+      by_cases ht : t < m
+      · simp only [finWire, ht, ↓reduceDIte, evalQGates, List.foldl_cons, List.foldl_nil]
+        exact applyQGate_x_basis_lad ⟨t, ht⟩ bs
+      · simp [finWire, ht, evalQGates]
+    | _ => exact False.elim hg
+  | cnot ec et =>
+    cases ec with
+    | const c =>
+      cases et with
+      | const t =>
+        simp only [RawGateGen.emit, WireExpr.eval, classicalGateStep]
+        by_cases hc : c < m
+        · by_cases ht : t < m
+          · by_cases hne : c ≠ t
+            · have hcond : c < m ∧ t < m ∧ c ≠ t := ⟨hc, ht, hne⟩
+              have hne' : (⟨c, hc⟩ : Fin m) ≠ ⟨t, ht⟩ := fun h => hne (congrArg Fin.val h)
+              rw [dite_eq_left hcond]
+              simp only [finWire, hc, ht, ↓reduceDIte]
+              rw [dite_eq_left hne']
+              exact applyQGate_cnot_basis_lad ⟨c, hc⟩ ⟨t, ht⟩ hne' bs
+            · have hct : c = t := Classical.byContradiction hne
+              subst hct
+              have hcond : ¬ (c < m ∧ c < m ∧ c ≠ c) := fun h => h.2.2 rfl
+              rw [dite_eq_right (fun h => absurd h hcond)]
+              simp [finWire, hc, evalQGates]
+          · have hcond : ¬ (c < m ∧ t < m ∧ c ≠ t) := fun h => ht h.2.1
+            rw [dite_eq_right (fun h => absurd h hcond)]
+            simp [finWire, hc, ht, evalQGates]
+        · have hcond : ¬ (c < m ∧ t < m ∧ c ≠ t) := fun h => hc h.1
+          rw [dite_eq_right (fun h => absurd h hcond)]
+          simp [finWire, hc, evalQGates]
+      | _ => exact False.elim hg
+    | _ => exact False.elim hg
+  | toffoli ec1 ec2 et =>
+    cases ec1 with
+    | const c1 =>
+      cases ec2 with
+      | const c2 =>
+        cases et with
+        | const t =>
+          simp only [RawGateGen.emit, WireExpr.eval, classicalGateStep]
+          by_cases h1 : c1 < m
+          · by_cases h2 : c2 < m
+            · by_cases ht : t < m
+              · by_cases hne : c1 ≠ t ∧ c2 ≠ t
+                · have hcond : c1 < m ∧ c2 < m ∧ t < m ∧ c1 ≠ t ∧ c2 ≠ t := ⟨h1, h2, ht, hne.1, hne.2⟩
+                  have hne1 : (⟨c1, h1⟩ : Fin m) ≠ ⟨t, ht⟩ := fun h => hne.1 (congrArg Fin.val h)
+                  have hne2 : (⟨c2, h2⟩ : Fin m) ≠ ⟨t, ht⟩ := fun h => hne.2 (congrArg Fin.val h)
+                  have hne' : (⟨c1, h1⟩ : Fin m) ≠ ⟨t, ht⟩ ∧ (⟨c2, h2⟩ : Fin m) ≠ ⟨t, ht⟩ := ⟨hne1, hne2⟩
+                  rw [dite_eq_left hcond]
+                  simp only [finWire, h1, h2, ht, ↓reduceDIte]
+                  rw [dite_eq_left hne']
+                  exact applyQGate_toffoli_basis_lad ⟨c1, h1⟩ ⟨c2, h2⟩ ⟨t, ht⟩ hne1 hne2 bs
+                · have hcond : ¬ (c1 < m ∧ c2 < m ∧ t < m ∧ c1 ≠ t ∧ c2 ≠ t) := fun h => hne ⟨h.2.2.2.1, h.2.2.2.2⟩
+                  have hne' : ¬ ((⟨c1, h1⟩ : Fin m) ≠ ⟨t, ht⟩ ∧ (⟨c2, h2⟩ : Fin m) ≠ ⟨t, ht⟩) :=
+                    fun ⟨a, b⟩ => hne ⟨fun h => a (Fin.ext h), fun h => b (Fin.ext h)⟩
+                  rw [dite_eq_right (fun h => absurd h hcond)]
+                  simp only [finWire, h1, h2, ht, ↓reduceDIte]
+                  rw [dite_eq_right (fun h => absurd h hne')]
+                  rfl
+              · have hcond : ¬ (c1 < m ∧ c2 < m ∧ t < m ∧ c1 ≠ t ∧ c2 ≠ t) := fun h => ht h.2.2.1
+                rw [dite_eq_right (fun h => absurd h hcond)]
+                simp [finWire, h1, h2, ht, evalQGates]
+            · have hcond : ¬ (c1 < m ∧ c2 < m ∧ t < m ∧ c1 ≠ t ∧ c2 ≠ t) := fun h => h2 h.2.1
+              rw [dite_eq_right (fun h => absurd h hcond)]
+              simp [finWire, h1, h2, evalQGates]
+          · have hcond : ¬ (c1 < m ∧ c2 < m ∧ t < m ∧ c1 ≠ t ∧ c2 ≠ t) := fun h => h1 h.1
+            rw [dite_eq_right (fun h => absurd h hcond)]
+            simp [finWire, h1, evalQGates]
+        | _ => exact False.elim hg
+      | _ => exact False.elim hg
+    | _ => exact False.elim hg
+
+private theorem evalQGates_classicalRun {m : Nat} (win : List RawGateGen)
+    (hwin : ∀ g ∈ win, isConstClassical g) (bs : Bits m) :
+    evalQGates (win.flatMap (RawGateGen.emit (m := m) 0)) (basisState bs) =
+      basisState (classicalRun win bs) := by
+  induction win generalizing bs with
+  | nil => rfl
+  | cons g rest ih =>
+    simp only [List.flatMap_cons, evalQGates_append_lad, classicalRun_cons]
+    rw [emit_classicalGateStep g (hwin g (by simp)) bs]
+    exact ih (fun g' hg' => hwin g' (by simp [hg'])) (classicalGateStep g bs)
+
+private def gateTarget : RawGateGen → Option Nat
+  | .x (.const t) => some t
+  | .cnot _ (.const t) => some t
+  | .toffoli _ _ (.const t) => some t
+  | _ => none
+
+private theorem classicalGateStep_get_ne {m : Nat} (g : RawGateGen) (bs : Bits m) (j : Fin m)
+    (hne : gateTarget g ≠ some j.val) :
+    (classicalGateStep g bs).get j = bs.get j := by
+  cases g with
+  | h _ => rfl
+  | x e =>
+    cases e with
+    | const t =>
+      simp only [classicalGateStep]
+      by_cases ht : t < m
+      · rw [dite_eq_left ht]
+        have hjt : (⟨t, ht⟩ : Fin m) ≠ j := fun h => hne (by simp [gateTarget, ← h])
+        unfold Bits.flip; rw [Bits.get_set_ne bs hjt]
+      · simp [ht]
+    | _ => rfl
+  | cnot ec et =>
+    cases ec <;> cases et <;> try rfl
+    rename_i c t
+    simp only [classicalGateStep]
+    by_cases hcond : c < m ∧ t < m ∧ c ≠ t
+    · rw [dite_eq_left hcond]
+      by_cases hget : bs.get ⟨c, hcond.1⟩ = true
+      · simp only [hget, ↓reduceIte]
+        have hjt : (⟨t, hcond.2.1⟩ : Fin m) ≠ j := fun h => hne (by simp [gateTarget, ← h])
+        unfold Bits.flip; rw [Bits.get_set_ne bs hjt]
+      · simp [hget]
+    · simp [hcond]
+  | toffoli ec1 ec2 et =>
+    cases ec1 <;> cases ec2 <;> cases et <;> try rfl
+    rename_i c1 c2 t
+    simp only [classicalGateStep]
+    by_cases hcond : c1 < m ∧ c2 < m ∧ t < m ∧ c1 ≠ t ∧ c2 ≠ t
+    · rw [dite_eq_left hcond]
+      by_cases hget : (bs.get ⟨c1, hcond.1⟩ && bs.get ⟨c2, hcond.2.1⟩) = true
+      · simp only [hget, ↓reduceIte]
+        have hjt : (⟨t, hcond.2.2.1⟩ : Fin m) ≠ j := fun h => hne (by simp [gateTarget, ← h])
+        unfold Bits.flip; rw [Bits.get_set_ne bs hjt]
+      · simp [hget]
+    · simp [hcond]
+
+private theorem classicalRun_get_ne {m : Nat} (gs : List RawGateGen) (bs : Bits m) (j : Fin m)
+    (hne : ∀ g ∈ gs, gateTarget g ≠ some j.val) :
+    (classicalRun gs bs).get j = bs.get j := by
+  induction gs generalizing bs with
+  | nil => rfl
+  | cons g rest ih =>
+    rw [classicalRun_cons, ih (classicalGateStep g bs) (fun g' hg' => hne g' (by simp [hg']))]
+    exact classicalGateStep_get_ne g bs j (hne g (by simp))
+
+private theorem classicalRun_cnot_allZeros {m : Nat} (gs : List RawGateGen)
+    (hcnot : ∀ g ∈ gs, ∃ c t, g = .cnot (.const c) (.const t)) :
+    classicalRun gs (allZerosBits m) = allZerosBits m := by
+  induction gs with
+  | nil => rfl
+  | cons g rest ih =>
+    obtain ⟨c, t, rfl⟩ := hcnot g (by simp)
+    rw [classicalRun_cons]
+    have hstep : classicalGateStep (.cnot (.const c) (.const t)) (allZerosBits m) = allZerosBits m := by
+      simp only [classicalGateStep]
+      split
+      · simp [allZerosBits_get]
+      · rfl
+    rw [hstep]
+    exact ih (fun g' hg' => hcnot g' (by simp [hg']))
+
+/-! ### Subwindow decomposition and non-identity of subwindows of `coreChain`, `toffoliGadget`, `escapeBody` -/
+
+private theorem length_fwdCNOT (base : Nat) : ∀ d, (fwdCNOT base d).length = d
+  | 0 => rfl
+  | d + 1 => by simp [fwdCNOT, length_fwdCNOT base d]
+
+private theorem length_revCNOT (base : Nat) : ∀ d, (revCNOT base d).length = d
+  | 0 => rfl
+  | d + 1 => by simp [revCNOT, length_revCNOT base d]
+
+private theorem length_xSweep (base : Nat) : ∀ d, (xSweep base d).length = d + 1
+  | 0 => rfl
+  | d + 1 => by simp [xSweep, length_xSweep base d]
+
+private theorem length_coreChain (base d : Nat) : (coreChain base d).length = 3 * d + 2 := by
+  simp only [coreChain, List.length_append, List.length_singleton,
+    length_fwdCNOT, length_revCNOT, length_xSweep]
+  omega
+
+private theorem subwindow_singleton {α : Type} {x : α} {pre win post : List α}
+    (h : [x] = pre ++ win ++ post) (hne : win ≠ []) : win = [x] := by
+  have hlen : 1 = pre.length + (win.length + post.length) := by
+    have := congrArg List.length h
+    simpa [List.length_append, Nat.add_assoc] using this
+  have hwpos : 1 ≤ win.length := List.length_pos_iff.2 hne
+  have hp0 : pre = [] := List.eq_nil_of_length_eq_zero (by omega)
+  have hq0 : post = [] := List.eq_nil_of_length_eq_zero (by omega)
+  subst hp0; subst hq0
+  simpa using h.symm
+
+private theorem suffix_singleton {α : Type} {x : α} {pre s : List α}
+    (h : [x] = pre ++ s) (hne : s ≠ []) : s = [x] :=
+  subwindow_singleton (post := []) (by simpa using h) hne
+
+private theorem prefix_singleton {α : Type} {x : α} {p post : List α}
+    (h : [x] = p ++ post) (hne : p ≠ []) : p = [x] :=
+  subwindow_singleton (pre := []) (by simpa using h) hne
+
+private theorem subwindow_append_cases {α : Type} {a b pre win post : List α}
+    (h : a ++ b = pre ++ win ++ post) (_hne : win ≠ []) :
+    (∃ pre1 post1, a = pre1 ++ win ++ post1) ∨
+    (∃ pre2 post2, b = pre2 ++ win ++ post2) ∨
+    (∃ s1 p2, s1 ≠ [] ∧ p2 ≠ [] ∧ win = s1 ++ p2 ∧
+      (∃ pre1, a = pre1 ++ s1) ∧ (∃ post2, b = p2 ++ post2)) := by
+  rw [List.append_assoc] at h
+  rcases List.append_eq_append_iff.1 h with ⟨pre2, hpre, hb⟩ | ⟨s, ha, hsb⟩
+  · exact Or.inr (Or.inl ⟨pre2, post, by simpa [List.append_assoc] using hb⟩)
+  · rcases List.append_eq_append_iff.1 hsb with ⟨post1, hs, _⟩ | ⟨p2, hwin, hb⟩
+    · exact Or.inl ⟨pre, post1, by rw [ha, hs, List.append_assoc]⟩
+    · by_cases hs0 : s = []
+      · subst hs0
+        simp only [List.nil_append] at hwin
+        subst hwin
+        exact Or.inr (Or.inl ⟨[], post, by simpa using hb⟩)
+      · by_cases hp0 : p2 = []
+        · subst hp0
+          simp only [List.append_nil] at hwin
+          subst hwin
+          exact Or.inl ⟨pre, [], by simpa using ha⟩
+        · exact Or.inr (Or.inr ⟨s, p2, hs0, hp0, hwin, ⟨pre, ha⟩, ⟨post, hb⟩⟩)
+
+private theorem fwdCNOT_subwindow_head (base : Nat) :
+    ∀ (d : Nat) (pre post : List RawGateGen) (g : RawGateGen) (rest : List RawGateGen),
+      fwdCNOT base d = pre ++ (g :: rest) ++ post →
+      ∃ j < d, g = .cnot (.const (base + j)) (.const (base + j + 1)) ∧
+        ∀ g' ∈ rest, ∃ j' < j, g' = .cnot (.const (base + j')) (.const (base + j' + 1))
+  | 0, pre, _, _, _, h => by cases pre <;> simp [fwdCNOT] at h
+  | d + 1, pre, post, g, rest, h => by
+    cases pre with
+    | nil =>
+      simp only [fwdCNOT, List.nil_append, List.cons_append, List.cons.injEq] at h
+      obtain ⟨rfl, htail⟩ := h
+      refine ⟨d, Nat.lt_succ_self d, rfl, ?_⟩
+      intro g' hg'
+      have hmem : g' ∈ fwdCNOT base d := by rw [htail]; simp [hg']
+      exact (mem_fwdCNOT_iff base d g').1 hmem
+    | cons a pre' =>
+      simp only [fwdCNOT, List.cons_append, List.cons.injEq] at h
+      obtain ⟨_, htail⟩ := h
+      obtain ⟨j, hj, hg, hall⟩ := fwdCNOT_subwindow_head base d pre' post g rest htail
+      exact ⟨j, Nat.lt_succ_of_lt hj, hg, hall⟩
+
+private theorem revCNOT_subwindow_head (base : Nat) :
+    ∀ (d : Nat) (pre post : List RawGateGen) (g : RawGateGen) (rest : List RawGateGen),
+      revCNOT base d = pre ++ (g :: rest) ++ post →
+      ∃ j < d, g = .cnot (.const (base + j)) (.const (base + j + 1)) ∧
+        ∀ g' ∈ rest, ∃ j', j < j' ∧ j' < d ∧ g' = .cnot (.const (base + j')) (.const (base + j' + 1))
+  | 0, pre, _, _, _, h => by cases pre <;> simp [revCNOT] at h
+  | d + 1, pre, post, g, rest, h => by
+    simp only [revCNOT] at h
+    rcases subwindow_append_cases h (by simp) with
+      ⟨pre1, post1, ha⟩ | ⟨pre2, post2, hb⟩ | ⟨s1, p2, hs1, hp2, hwin, ⟨pre1, ha⟩, ⟨post2, hb⟩⟩
+    · obtain ⟨j, hj, hg, hall⟩ := revCNOT_subwindow_head base d pre1 post1 g rest ha
+      exact ⟨j, Nat.lt_succ_of_lt hj, hg, fun g' hg' => by
+        obtain ⟨j', hjj', hj'd, heq⟩ := hall g' hg'
+        exact ⟨j', hjj', Nat.lt_succ_of_lt hj'd, heq⟩⟩
+    · have hsing := subwindow_singleton hb (by simp)
+      simp only [List.cons.injEq] at hsing
+      obtain ⟨rfl, rfl⟩ := hsing
+      exact ⟨d, Nat.lt_succ_self d, rfl, by simp⟩
+    · cases s1 with
+      | nil => exact False.elim (hs1 rfl)
+      | cons s0 ss =>
+        simp only [List.cons_append, List.cons.injEq] at hwin
+        obtain ⟨rfl, rfl⟩ := hwin
+        have hp2_eq := prefix_singleton hb hp2
+        obtain ⟨j, hj, hg, hall⟩ := revCNOT_subwindow_head base d pre1 [] g ss (by simpa using ha)
+        refine ⟨j, Nat.lt_succ_of_lt hj, hg, ?_⟩
+        intro g' hg'
+        rw [hp2_eq] at hg'
+        simp only [List.mem_append, List.mem_singleton] at hg'
+        rcases hg' with hg' | rfl
+        · obtain ⟨j', hjj', hj'd, heq⟩ := hall g' hg'
+          exact ⟨j', hjj', Nat.lt_succ_of_lt hj'd, heq⟩
+        · exact ⟨d, hj, Nat.lt_succ_self d, rfl⟩
+
+private theorem xSweep_subwindow_head (base : Nat) :
+    ∀ (d : Nat) (pre post : List RawGateGen) (g : RawGateGen) (rest : List RawGateGen),
+      xSweep base d = pre ++ (g :: rest) ++ post →
+      ∃ j ≤ d, g = .x (.const (base + j)) ∧
+        ∀ g' ∈ rest, ∃ j', j < j' ∧ j' ≤ d ∧ g' = .x (.const (base + j'))
+  | 0, pre, _, g, rest, h => by
+    have hsing := subwindow_singleton (x := RawGateGen.x (.const base)) h (by simp)
+    simp only [List.cons.injEq] at hsing
+    obtain ⟨rfl, rfl⟩ := hsing
+    exact ⟨0, Nat.le_refl 0, by simp, by simp⟩
+  | d + 1, pre, post, g, rest, h => by
+    simp only [xSweep] at h
+    rcases subwindow_append_cases h (by simp) with
+      ⟨pre1, post1, ha⟩ | ⟨pre2, post2, hb⟩ | ⟨s1, p2, hs1, hp2, hwin, ⟨pre1, ha⟩, ⟨post2, hb⟩⟩
+    · obtain ⟨j, hj, hg, hall⟩ := xSweep_subwindow_head base d pre1 post1 g rest ha
+      exact ⟨j, Nat.le_succ_of_le hj, hg, fun g' hg' => by
+        obtain ⟨j', hjj', hj'd, heq⟩ := hall g' hg'
+        exact ⟨j', hjj', Nat.le_succ_of_le hj'd, heq⟩⟩
+    · have hsing := subwindow_singleton hb (by simp)
+      simp only [List.cons.injEq] at hsing
+      obtain ⟨rfl, rfl⟩ := hsing
+      exact ⟨d + 1, Nat.le_refl _, by simp [Nat.add_assoc], by simp⟩
+    · cases s1 with
+      | nil => exact False.elim (hs1 rfl)
+      | cons s0 ss =>
+        simp only [List.cons_append, List.cons.injEq] at hwin
+        obtain ⟨rfl, rfl⟩ := hwin
+        have hp2_eq := prefix_singleton hb hp2
+        obtain ⟨j, hj, hg, hall⟩ := xSweep_subwindow_head base d pre1 [] g ss (by simpa using ha)
+        refine ⟨j, Nat.le_succ_of_le hj, hg, ?_⟩
+        intro g' hg'
+        rw [hp2_eq] at hg'
+        simp only [List.mem_append, List.mem_singleton] at hg'
+        rcases hg' with hg' | rfl
+        · obtain ⟨j', hjj', hj'd, heq⟩ := hall g' hg'
+          exact ⟨j', hjj', Nat.le_succ_of_le hj'd, heq⟩
+        · exact ⟨d + 1, by omega, Nat.le_refl _, by simp [Nat.add_assoc]⟩
+
+private theorem coreChain_all_constClassical (base d : Nat) :
+    ∀ g ∈ coreChain base d, isConstClassical g := by
+  intro g hg
+  rcases mem_coreChain_wires base d g hg with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ <;> trivial
+
+private theorem cnot_head_subwindow_nonid (w m base d : Nat) (hm : base + d < m)
+    {win : List RawGateGen} {g : RawGateGen} {rest : List RawGateGen}
+    (hwin : win = g :: rest)
+    (hclass : ∀ g' ∈ win, isConstClassical g')
+    {j : Nat} (hj : j < d)
+    (hg : g = .cnot (.const (base + j)) (.const (base + j + 1)))
+    (hrest : ∀ g' ∈ rest, gateTarget g' ≠ some (base + j + 1)) :
+    isIdentityWindow w win = false := by
+  have ha : base + j < m := by omega
+  have hb : base + j + 1 < m := by omega
+  let bs : Bits m := (allZerosBits m).flip ⟨base + j, ha⟩
+  apply isIdentityWindow_false_of_basis_flip w m (bs := bs) (bs' := classicalRun win bs) (j := ⟨base + j + 1, hb⟩)
+  · exact evalQGates_classicalRun win hclass bs
+  · rw [hwin, classicalRun_cons, classicalRun_get_ne rest _ ⟨base + j + 1, hb⟩ hrest]
+    have hcond : base + j < m ∧ base + j + 1 < m ∧ base + j ≠ base + j + 1 := ⟨ha, hb, by omega⟩
+    have hbs_a : bs.get ⟨base + j, ha⟩ = true := by
+      simp [bs, Bits.flip, Bits.get_set_same, allZerosBits_get]
+    have hne_ab : (⟨base + j, ha⟩ : Fin m) ≠ ⟨base + j + 1, hb⟩ := by
+      intro h; have := congrArg Fin.val h; dsimp at this; omega
+    have hbs_b : bs.get ⟨base + j + 1, hb⟩ = false := by
+      simp [bs, Bits.flip, Bits.get_set_ne _ hne_ab, allZerosBits_get]
+    rw [hg]
+    simp only [classicalGateStep, hcond, hbs_a, ↓reduceIte]
+    simp [Bits.flip, Bits.get_set_same, hbs_b]
+
+private theorem coreChain_subwindow_nonid (w m base d : Nat) (hm : base + d < m)
+    {pre win post : List RawGateGen}
+    (hsplit : coreChain base d = pre ++ win ++ post)
+    (h1 : 1 ≤ win.length) (h2 : win.length ≤ d) :
+    isIdentityWindow w win = false := by
+  have hne : win ≠ [] := List.ne_nil_of_length_pos (by omega)
+  have hclass : ∀ g ∈ win, isConstClassical g := fun g hg =>
+    coreChain_all_constClassical base d g (by rw [hsplit]; simp [hg])
+  have hcore : coreChain base d = (fwdCNOT base d ++ [.x (.const base)] ++ revCNOT base d) ++ xSweep base d := rfl
+  rw [hcore] at hsplit
+  rcases subwindow_append_cases hsplit hne with
+    ⟨pre1, post1, hleft⟩ | ⟨pre2, post2, hright⟩ | ⟨s1, p2, hs1, hp2, hwin_eq, ⟨pre1, hleft⟩, ⟨post2, hright⟩⟩
+  · rcases subwindow_append_cases hleft hne with
+      ⟨pre1a, post1a, hfx⟩ | ⟨pre1b, post1b, hrev⟩ | ⟨sa, pb, hsa, hpb, hwin_eq, ⟨pre1a, hfx⟩, ⟨post1b, hrev⟩⟩
+    · rcases subwindow_append_cases hfx hne with
+        ⟨pre_f, post_f, hfwd⟩ | ⟨pre_x, post_x, hx⟩ | ⟨sf, px, hsf, hpx, hwin_eq, ⟨pre_f, hfwd⟩, ⟨post_x, hx⟩⟩
+      · cases win with
+        | nil => exact False.elim (hne rfl)
+        | cons g rest =>
+          obtain ⟨j, hj, hg, hall⟩ := fwdCNOT_subwindow_head base d pre_f post_f g rest hfwd
+          exact cnot_head_subwindow_nonid w m base d hm rfl hclass hj hg (fun g' hg' => by
+            obtain ⟨j', hj', rfl⟩ := hall g' hg'
+            simp only [gateTarget, ne_eq, Option.some.injEq]; omega)
+      · have hwin_x := subwindow_singleton hx hne
+        have hbase : base < m := by omega
+        apply isIdentityWindow_false_of_basis_flip w m (bs := allZerosBits m)
+          (bs' := classicalRun win (allZerosBits m)) (j := ⟨base, hbase⟩)
+        · exact evalQGates_classicalRun win hclass (allZerosBits m)
+        · rw [hwin_x]
+          simp [classicalRun, classicalGateStep, hbase, Bits.flip, Bits.get_set_same, allZerosBits_get]
+      · have hpx_eq := prefix_singleton hx hpx
+        have hsf_cnot : ∀ g ∈ sf, ∃ c t, g = .cnot (.const c) (.const t) := fun g hg => by
+          have hm' : g ∈ fwdCNOT base d := by rw [hfwd]; simp [hg]
+          obtain ⟨j, _, rfl⟩ := (mem_fwdCNOT_iff base d g).1 hm'
+          exact ⟨_, _, rfl⟩
+        have hbase : base < m := by omega
+        apply isIdentityWindow_false_of_basis_flip w m (bs := allZerosBits m)
+          (bs' := classicalRun win (allZerosBits m)) (j := ⟨base, hbase⟩)
+        · exact evalQGates_classicalRun win hclass (allZerosBits m)
+        · rw [hwin_eq, hpx_eq, classicalRun_append, classicalRun_cnot_allZeros sf hsf_cnot]
+          simp [classicalRun, classicalGateStep, hbase, Bits.flip, Bits.get_set_same, allZerosBits_get]
+    · cases win with
+      | nil => exact False.elim (hne rfl)
+      | cons g rest =>
+        obtain ⟨j, hj, hg, hall⟩ := revCNOT_subwindow_head base d pre1b post1b g rest hrev
+        exact cnot_head_subwindow_nonid w m base d hm rfl hclass hj hg (fun g' hg' => by
+          obtain ⟨j', hjj', _, rfl⟩ := hall g' hg'
+          simp only [gateTarget, ne_eq, Option.some.injEq]; omega)
+    · have hsa_end : ∃ sf, sa = sf ++ [.x (.const base)] ∧
+          (∀ g ∈ sf, ∃ c t, g = .cnot (.const c) (.const t)) := by
+        rcases List.append_eq_append_iff.1 hfx with ⟨t, _, ht⟩ | ⟨t, hf, ht⟩
+        · exact ⟨[], by simpa using suffix_singleton ht hsa, by simp⟩
+        · refine ⟨t, ht, fun g hg => ?_⟩
+          have hm' : g ∈ fwdCNOT base d := by rw [hf]; simp [hg]
+          obtain ⟨j, _, rfl⟩ := (mem_fwdCNOT_iff base d g).1 hm'
+          exact ⟨_, _, rfl⟩
+      obtain ⟨sf, hsa_eq, hsf_cnot⟩ := hsa_end
+      have hpb_ne : ∀ g ∈ pb, gateTarget g ≠ some base := fun g hg => by
+        have hm' : g ∈ revCNOT base d := by rw [hrev]; simp [hg]
+        obtain ⟨j, _, rfl⟩ := (mem_revCNOT_iff base d g).1 hm'
+        simp only [gateTarget, ne_eq, Option.some.injEq]; omega
+      have hbase : base < m := by omega
+      apply isIdentityWindow_false_of_basis_flip w m (bs := allZerosBits m)
+        (bs' := classicalRun win (allZerosBits m)) (j := ⟨base, hbase⟩)
+      · exact evalQGates_classicalRun win hclass (allZerosBits m)
+      · rw [hwin_eq, hsa_eq, List.append_assoc, classicalRun_append, classicalRun_cnot_allZeros sf hsf_cnot,
+          classicalRun_append, classicalRun_get_ne pb _ ⟨base, hbase⟩ hpb_ne]
+        simp [classicalRun, classicalGateStep, hbase, Bits.flip, Bits.get_set_same, allZerosBits_get]
+  · cases win with
+    | nil => exact False.elim (hne rfl)
+    | cons g rest =>
+      obtain ⟨j, hj, rfl, hall⟩ := xSweep_subwindow_head base d pre2 post2 g rest hright
+      have hbj : base + j < m := by omega
+      apply isIdentityWindow_false_of_basis_flip w m (bs := allZerosBits m)
+        (bs' := classicalRun (.x (.const (base + j)) :: rest) (allZerosBits m)) (j := ⟨base + j, hbj⟩)
+      · exact evalQGates_classicalRun _ hclass (allZerosBits m)
+      · rw [classicalRun_cons, classicalRun_get_ne rest _ ⟨base + j, hbj⟩ (fun g' hg' => by
+          obtain ⟨j', hjj', _, rfl⟩ := hall g' hg'
+          simp only [gateTarget, ne_eq, Option.some.injEq]; omega)]
+        simp [classicalGateStep, hbj, Bits.flip, Bits.get_set_same, allZerosBits_get]
+  · have hs1_len : s1.length < (revCNOT base d).length := by
+      have hlen_win : win.length = s1.length + p2.length := by rw [hwin_eq, List.length_append]
+      have hp2_pos : 1 ≤ p2.length := List.length_pos_iff.2 hp2
+      rw [length_revCNOT]
+      omega
+    have hs1_cnot : ∀ g ∈ s1, ∃ c t, g = .cnot (.const c) (.const t) := by
+      rcases List.append_eq_append_iff.1 hleft with ⟨t, _, ht⟩ | ⟨t, _, ht⟩
+      · intro g hg
+        have hm' : g ∈ revCNOT base d := by rw [ht]; simp [hg]
+        obtain ⟨j, _, rfl⟩ := (mem_revCNOT_iff base d g).1 hm'
+        exact ⟨_, _, rfl⟩
+      · have := congrArg List.length ht
+        simp only [List.length_append] at this
+        omega
+    cases p2 with
+    | nil => exact False.elim (hp2 rfl)
+    | cons g rest =>
+      obtain ⟨j, hj, rfl, hall⟩ := xSweep_subwindow_head base d [] post2 g rest (by simpa using hright)
+      have hbj : base + j < m := by omega
+      apply isIdentityWindow_false_of_basis_flip w m (bs := allZerosBits m)
+        (bs' := classicalRun win (allZerosBits m)) (j := ⟨base + j, hbj⟩)
+      · exact evalQGates_classicalRun win hclass (allZerosBits m)
+      · rw [hwin_eq, classicalRun_append, classicalRun_cnot_allZeros s1 hs1_cnot,
+          classicalRun_cons, classicalRun_get_ne rest _ ⟨base + j, hbj⟩ (fun g' hg' => by
+            obtain ⟨j', hjj', _, rfl⟩ := hall g' hg'
+            simp only [gateTarget, ne_eq, Option.some.injEq]; omega)]
+        simp [classicalGateStep, hbj, Bits.flip, Bits.get_set_same, allZerosBits_get]
+
+private theorem toffoliGadget_subwindow_nonid (w d : Nat)
+    {pre win post : List RawGateGen}
+    (hsplit : toffoliGadget d = pre ++ win ++ post)
+    (h1 : 1 ≤ win.length) (h2 : win.length ≤ d) :
+    isIdentityWindow w win = false := by
+  let m : Nat := 2 * d + 4
+  let T : RawGateGen := .toffoli (.const (d + 1)) (.const (2 * d + 2)) (.const (2 * d + 3))
+  have hne : win ≠ [] := List.ne_nil_of_length_pos (by omega)
+  have hclass : ∀ g ∈ win, isConstClassical g := fun g hg => by
+    have hm' : g ∈ toffoliGadget d := by rw [hsplit]; simp [hg]
+    simp only [toffoliGadget, List.mem_append, List.mem_singleton] at hm'
+    rcases hm' with (rfl | hc) | rfl
+    · trivial
+    · exact coreChain_all_constClassical (d + 1) d g hc
+    · trivial
+  have htof : toffoliGadget d = ([T] ++ coreChain (d + 1) d) ++ [T] := rfl
+  rw [htof] at hsplit
+  have h1m : d + 1 < m := by omega
+  have h2m : 2 * d + 2 < m := by omega
+  have h3m : 2 * d + 3 < m := by omega
+  let bsT : Bits m := ((allZerosBits m).flip ⟨d + 1, h1m⟩).flip ⟨2 * d + 2, h2m⟩
+  have hne12 : (⟨d + 1, h1m⟩ : Fin m) ≠ ⟨2 * d + 2, h2m⟩ := by
+    intro h; have := congrArg Fin.val h; dsimp at this; omega
+  have hne13 : (⟨d + 1, h1m⟩ : Fin m) ≠ ⟨2 * d + 3, h3m⟩ := by
+    intro h; have := congrArg Fin.val h; dsimp at this; omega
+  have hne23 : (⟨2 * d + 2, h2m⟩ : Fin m) ≠ ⟨2 * d + 3, h3m⟩ := by
+    intro h; have := congrArg Fin.val h; dsimp at this; omega
+  have hbsT1 : bsT.get ⟨d + 1, h1m⟩ = true := by
+    dsimp only [bsT]; unfold Bits.flip
+    rw [Bits.get_set_ne _ hne12.symm, Bits.get_set_same, allZerosBits_get]; rfl
+  have hbsT2 : bsT.get ⟨2 * d + 2, h2m⟩ = true := by
+    dsimp only [bsT]; unfold Bits.flip
+    rw [Bits.get_set_same, Bits.get_set_ne _ hne12, allZerosBits_get]; rfl
+  have hbsT3 : bsT.get ⟨2 * d + 3, h3m⟩ = false := by
+    dsimp only [bsT]; unfold Bits.flip
+    rw [Bits.get_set_ne _ hne23, Bits.get_set_ne _ hne13, allZerosBits_get]
+  have hcondT : d + 1 < m ∧ 2 * d + 2 < m ∧ 2 * d + 3 < m ∧ d + 1 ≠ 2 * d + 3 ∧ 2 * d + 2 ≠ 2 * d + 3 :=
+    ⟨h1m, h2m, h3m, by omega, by omega⟩
+  have hTstep : (classicalGateStep T bsT).get ⟨2 * d + 3, h3m⟩ = true := by
+    dsimp only [T, classicalGateStep]
+    rw [dite_eq_left hcondT]
+    simp only [hbsT1, hbsT2, Bool.and_self, ↓reduceIte]
+    unfold Bits.flip; rw [Bits.get_set_same, hbsT3]; rfl
+  rcases subwindow_append_cases hsplit hne with
+    ⟨pre1, post1, hleft⟩ | ⟨pre2, post2, hright⟩ | ⟨s1, p2, hs1, hp2, hwin_eq, ⟨pre1, hleft⟩, ⟨post2, hright⟩⟩
+  · rcases subwindow_append_cases hleft hne with
+      ⟨pre1a, post1a, ht⟩ | ⟨pre1b, post1b, hc⟩ | ⟨sa, pb, hsa, hpb, hwin_eq, ⟨pre1a, ht⟩, ⟨post1b, hc⟩⟩
+    · have hwin_T := subwindow_singleton ht hne
+      apply isIdentityWindow_false_of_basis_flip w m (bs := bsT)
+        (bs' := classicalRun win bsT) (j := ⟨2 * d + 3, h3m⟩)
+      · exact evalQGates_classicalRun win hclass bsT
+      · rw [hwin_T]; simp [classicalRun, hTstep, hbsT3]
+    · exact coreChain_subwindow_nonid w m (d + 1) d (by omega) hc h1 h2
+    · have hsa_eq := suffix_singleton ht hsa
+      have hpb_ne : ∀ g ∈ pb, gateTarget g ≠ some (2 * d + 3) := fun g hg => by
+        have hm' : g ∈ coreChain (d + 1) d := by rw [hc]; simp [hg]
+        rcases mem_coreChain_wires (d + 1) d g hm' with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
+        · simp only [gateTarget, ne_eq, Option.some.injEq]; omega
+        · simp only [gateTarget, ne_eq, Option.some.injEq]; omega
+      apply isIdentityWindow_false_of_basis_flip w m (bs := bsT)
+        (bs' := classicalRun win bsT) (j := ⟨2 * d + 3, h3m⟩)
+      · exact evalQGates_classicalRun win hclass bsT
+      · rw [hwin_eq, hsa_eq, classicalRun_append, classicalRun_get_ne pb _ ⟨2 * d + 3, h3m⟩ hpb_ne]
+        simp [classicalRun, hTstep, hbsT3]
+  · have hwin_T := subwindow_singleton hright hne
+    apply isIdentityWindow_false_of_basis_flip w m (bs := bsT)
+      (bs' := classicalRun win bsT) (j := ⟨2 * d + 3, h3m⟩)
+    · exact evalQGates_classicalRun win hclass bsT
+    · rw [hwin_T]; simp [classicalRun, hTstep, hbsT3]
+  · have hp2_eq := prefix_singleton hright hp2
+    have hs1_len : s1.length < d := by
+      have hlen_win : win.length = s1.length + p2.length := by rw [hwin_eq, List.length_append]
+      rw [hp2_eq, List.length_singleton] at hlen_win
+      omega
+    obtain ⟨xtail, hxtail, hxtail_all⟩ := xSweep_cons (d + 1) d
+    have hxtail_len : xtail.length = d := by
+      have h := length_xSweep (d + 1) d
+      rw [hxtail, List.length_cons] at h
+      omega
+    have hleft_rew :
+        ([T] ++ (fwdCNOT (d + 1) d ++ [.x (.const (d + 1))] ++ revCNOT (d + 1) d ++ [.x (.const (d + 1))])) ++ xtail =
+        pre1 ++ s1 := by
+      simpa [coreChain, hxtail, List.append_assoc] using hleft
+    have hs1_in_xtail : ∀ g ∈ s1, g ∈ xtail := by
+      rcases List.append_eq_append_iff.1 hleft_rew with ⟨t, _, ht⟩ | ⟨t, _, ht⟩
+      · intro g hg; rw [ht]; simp [hg]
+      · have := congrArg List.length ht
+        simp only [List.length_append, hxtail_len] at this
+        omega
+    have hs1_ne1 : ∀ g ∈ s1, gateTarget g ≠ some (d + 1) := fun g hg => by
+      obtain ⟨j, hj1, _, rfl⟩ := hxtail_all g (hs1_in_xtail g hg)
+      simp only [gateTarget, ne_eq, Option.some.injEq]; omega
+    have hs1_ne2 : ∀ g ∈ s1, gateTarget g ≠ some (2 * d + 2) := fun g hg => by
+      obtain ⟨j, _, hjd, rfl⟩ := hxtail_all g (hs1_in_xtail g hg)
+      simp only [gateTarget, ne_eq, Option.some.injEq]; omega
+    have hs1_ne3 : ∀ g ∈ s1, gateTarget g ≠ some (2 * d + 3) := fun g hg => by
+      obtain ⟨j, _, hjd, rfl⟩ := hxtail_all g (hs1_in_xtail g hg)
+      simp only [gateTarget, ne_eq, Option.some.injEq]; omega
+    apply isIdentityWindow_false_of_basis_flip w m (bs := bsT)
+      (bs' := classicalRun win bsT) (j := ⟨2 * d + 3, h3m⟩)
+    · exact evalQGates_classicalRun win hclass bsT
+    · rw [hwin_eq, hp2_eq, classicalRun_append]
+      have hg1 : (classicalRun s1 bsT).get ⟨d + 1, h1m⟩ = true := by
+        rw [classicalRun_get_ne s1 bsT ⟨d + 1, h1m⟩ hs1_ne1, hbsT1]
+      have hg2 : (classicalRun s1 bsT).get ⟨2 * d + 2, h2m⟩ = true := by
+        rw [classicalRun_get_ne s1 bsT ⟨2 * d + 2, h2m⟩ hs1_ne2, hbsT2]
+      have hg3 : (classicalRun s1 bsT).get ⟨2 * d + 3, h3m⟩ = false := by
+        rw [classicalRun_get_ne s1 bsT ⟨2 * d + 3, h3m⟩ hs1_ne3, hbsT3]
+      have hTstep' : (classicalGateStep T (classicalRun s1 bsT)).get ⟨2 * d + 3, h3m⟩ = true := by
+        dsimp only [T, classicalGateStep]
+        rw [dite_eq_left hcondT]
+        simp only [hg1, hg2, Bool.and_self, ↓reduceIte]
+        unfold Bits.flip; rw [Bits.get_set_same, hg3]; rfl
+      rw [classicalRun_cons]
+      show (classicalGateStep T (classicalRun s1 bsT)).get ⟨2 * d + 3, h3m⟩ ≠ bsT.get ⟨2 * d + 3, h3m⟩
+      rw [hTstep', hbsT3]
+      decide
+
+private theorem escapeBody_all_H_const0 (d : Nat) :
+    ∀ g ∈ escapeBody d, ∀ e, g = .h e → ∃ a < 2 * d + 4, e = .const a := by
+  intro g hg e heq
+  subst heq
+  simp only [escapeBody, hGadget, toffoliGadget, List.mem_append, List.mem_singleton] at hg
+  rcases hg with (h | ((h | h) | h)) | ((h | h) | h)
+  · cases h
+  · exact ⟨0, by omega, RawGateGen.h.inj h⟩
+  · rcases mem_coreChain_wires 0 d _ h with ⟨_, _, he⟩ | ⟨_, _, he⟩ <;> cases he
+  · exact ⟨0, by omega, RawGateGen.h.inj h⟩
+  · cases h
+  · rcases mem_coreChain_wires (d + 1) d _ h with ⟨_, _, he⟩ | ⟨_, _, he⟩ <;> cases he
+  · cases h
+
+private theorem coreChain_rawHCount_zero (base d : Nat) :
+    rawHCount (coreChain base d) = 0 := by
+  apply rawHCount_eq_zero_of_forall
+  intro g hg e heq
+  rcases mem_coreChain_wires base d g hg with ⟨_, _, h⟩ | ⟨_, _, h⟩ <;> rw [heq] at h <;> cases h
+
+private theorem toffoliGadget_rawHCount_zero (d : Nat) :
+    rawHCount (toffoliGadget d) = 0 := by
+  simp [toffoliGadget, rawHCount_append, rawHCount, coreChain_rawHCount_zero]
+
+private theorem subwindow_rawHCount_le {a pre win post : List RawGateGen}
+    (h : a = pre ++ win ++ post) : rawHCount win ≤ rawHCount a := by
+  rw [h, rawHCount_append, rawHCount_append]; omega
+
+/-- **Key subwindow lemma:** for every `k w d` with `k ≤ d`, no non-empty contiguous
+    subwindow of `escapeBody d` of length `≤ k` is an identity window (for any wire budget `w`). -/
+theorem escapeBody_subwindow_nonid (k w d : Nat) (hkd : k ≤ d)
+    {pre win post : List RawGateGen}
+    (hsplit : escapeBody d = pre ++ win ++ post)
+    (h1 : 1 ≤ win.length) (h2 : win.length ≤ k) :
+    isIdentityWindow w win = false := by
+  have h2d : win.length ≤ d := Nat.le_trans h2 hkd
+  have hne : win ≠ [] := List.ne_nil_of_length_pos (by omega)
+  have hHwin : ∀ g ∈ win, ∀ e, g = .h e → ∃ a < 2 * d + 4, e = .const a := fun g hg =>
+    escapeBody_all_H_const0 d g (by rw [hsplit]; simp [hg])
+  have hbody1 : escapeBody d = [.cnot (.loopPlus (2 * d + 4)) (.const 0)] ++ (hGadget d ++ toffoliGadget d) := by
+    simp [escapeBody]
+  rw [hbody1] at hsplit
+  rcases subwindow_append_cases hsplit hne with
+    ⟨pre1, post1, hp⟩ | ⟨pre2, post2, hrest⟩ | ⟨s1, p2, hs1, _, hwin_eq, ⟨pre1, hp⟩, _⟩
+  · have hwin_p := subwindow_singleton hp hne
+    exact isIdentityWindow_false_of_nonconst w
+      (g := .cnot (.loopPlus (2 * d + 4)) (.const 0)) (by rw [hwin_p]; simp) rfl
+  · have hht : hGadget d ++ toffoliGadget d = ([.h (.const 0)] ++ coreChain 0 d) ++ ([.h (.const 0)] ++ toffoliGadget d) := by
+      simp [hGadget, List.append_assoc]
+    rw [hht] at hrest
+    rcases subwindow_append_cases hrest hne with
+      ⟨preL, postL, hL⟩ | ⟨preR, postR, hR⟩ | ⟨sL, pR, hsL, hpR, hwin_eq, ⟨preL, hL⟩, ⟨postR, hR⟩⟩
+    · rcases subwindow_append_cases hL hne with
+        ⟨preH, postH, hH⟩ | ⟨preC, postC, hC⟩ | ⟨sH, pC, hsH, _, hwin_eq, ⟨preH, hH⟩, ⟨postC, hC⟩⟩
+      · have hwinH := subwindow_singleton hH hne
+        exact isIdentityWindow_false_of_rawHCount_one w (2 * d + 4) (by rw [hwinH]; rfl) hHwin
+      · exact coreChain_subwindow_nonid w (2 * d + 4) 0 d (by omega) hC h1 h2d
+      · have hsH_eq := suffix_singleton hH hsH
+        have hpC_h0 : rawHCount pC = 0 := by
+          have := subwindow_rawHCount_le (a := coreChain 0 d) (pre := []) (win := pC) (post := postC) (by simpa using hC)
+          rw [coreChain_rawHCount_zero] at this; omega
+        exact isIdentityWindow_false_of_rawHCount_one w (2 * d + 4)
+          (by rw [hwin_eq, hsH_eq, rawHCount_append, hpC_h0]; rfl) hHwin
+    · rcases subwindow_append_cases hR hne with
+        ⟨preH, postH, hH⟩ | ⟨preT, postT, hT⟩ | ⟨sH, pT, hsH, _, hwin_eq, ⟨preH, hH⟩, ⟨postT, hT⟩⟩
+      · have hwinH := subwindow_singleton hH hne
+        exact isIdentityWindow_false_of_rawHCount_one w (2 * d + 4) (by rw [hwinH]; rfl) hHwin
+      · exact toffoliGadget_subwindow_nonid w d hT h1 h2d
+      · have hsH_eq := suffix_singleton hH hsH
+        have hpT_h0 : rawHCount pT = 0 := by
+          have := subwindow_rawHCount_le (a := toffoliGadget d) (pre := []) (win := pT) (post := postT) (by simpa using hT)
+          rw [toffoliGadget_rawHCount_zero] at this; omega
+        exact isIdentityWindow_false_of_rawHCount_one w (2 * d + 4)
+          (by rw [hwin_eq, hsH_eq, rawHCount_append, hpT_h0]; rfl) hHwin
+    · have hsL_len : sL.length < (coreChain 0 d).length := by
+        have hlen_win : win.length = sL.length + pR.length := by rw [hwin_eq, List.length_append]
+        have hpR_pos : 1 ≤ pR.length := List.length_pos_iff.2 hpR
+        rw [length_coreChain]; omega
+      have hsL_h0 : rawHCount sL = 0 := by
+        rcases List.append_eq_append_iff.1 hL with ⟨t, _, ht⟩ | ⟨t, _, ht⟩
+        · have := subwindow_rawHCount_le (a := coreChain 0 d) (pre := t) (win := sL) (post := []) (by simpa using ht)
+          rw [coreChain_rawHCount_zero] at this; omega
+        · have := congrArg List.length ht; simp only [List.length_append] at this; omega
+      have hpR_h1 : rawHCount pR = 1 := by
+        cases pR with
+        | nil => exact False.elim (hpR rfl)
+        | cons g rest =>
+          simp only [List.cons_append, List.cons.injEq] at hR
+          obtain ⟨rfl, hrestT⟩ := hR
+          have hrest_h0 : rawHCount rest = 0 := by
+            have := subwindow_rawHCount_le (a := toffoliGadget d) (pre := []) (win := rest) (post := postR) (by simpa using hrestT)
+            rw [toffoliGadget_rawHCount_zero] at this; omega
+          simp [rawHCount, hrest_h0]
+      exact isIdentityWindow_false_of_rawHCount_one w (2 * d + 4)
+        (by rw [hwin_eq, rawHCount_append, hsL_h0, hpR_h1]) hHwin
+  · have hs1_eq := suffix_singleton hp hs1
+    have hmem : RawGateGen.cnot (.loopPlus (2 * d + 4)) (.const 0) ∈ win := by
+      rw [hwin_eq, hs1_eq]; simp
+    exact isIdentityWindow_false_of_nonconst w hmem rfl
+
+theorem peephole_escapeBody (k w d : Nat) (hkd : k ≤ d) :
+    peephole k w (escapeBody d) = escapeBody d :=
+  peephole_eq_of_no_id_subwindow k w (escapeBody d) (fun _ _ _ hsplit h1 h2 =>
+    escapeBody_subwindow_nonid k w d hkd hsplit h1 h2)
+
+theorem peepholeGenFamK_escapeFam (k w d : Nat) (hkd : k ≤ d) :
+    peepholeGenFamK k w (escapeFam d) = escapeFam d := by
+  simp [peepholeGenFamK, peepholeGenBlockK, escapeFam, peephole_escapeBody k w d hkd]
+
+theorem peepholeNormGenFamK_escapeFam (k w d : Nat) (hd : 1 ≤ d) (hkd : k ≤ d) :
+    peepholeNormGenFamK k w (escapeFam d) = escapeFam d := by
+  simp [peepholeNormGenFamK, peepholeGenFamK_escapeFam k w d hkd, commNormalizeGenFam_escapeFam d hd]
+
+theorem ladderCDPS_rejects_escapeFam (k w d : Nat) (hd : 1 ≤ d) (hkd : k ≤ d) :
+    (ladderCDPS k w).decide (escapeFam d) = false := by
+  simp [ladderCDPS, peepholeNormGenFamK_escapeFam k w d hd hkd, maxCDPS_rejects_escapeFam d]
+
+theorem ladderUnion_rejects_escapeFam (k w d : Nat) (hd : 1 ≤ d) (hkd : k ≤ d) :
+    (ladderUnion k w).decide (escapeFam d) = false := by
+  simp [ladderUnion, CDPS.union, commUnionCDPS_rejects_escapeFam d hd,
+    ladderCDPS_rejects_escapeFam k w d hd hkd]
+
+/-! ## 3c. Universal ladder escape theorem and corollary -/
+
+/-- **PROVED (full `∀ k w`):** For every peephole window length `k` and wire budget `w`,
+    there exists a nontrivial exact-parity family `W := escapeFam (k + 1)` in `UniformP`
+    that escapes `ladderUnion k w`.
+
+    **Caveat:** this is a theorem about this family of syntactic normalizers (`cancelPairs`,
+    `commCancel`, `peephole k w` in front of `maxCDPS`), not an impossibility theorem
+    for deciding `UniformP`. P vs BQP remains open. -/
+theorem ladder_escape :
+    ∀ k w : Nat, ∃ W : GenFam,
+      (ladderUnion k w).decide W = false ∧
+      UniformP W.inducedLang ∧
+      (∃ x, W.inducedLang x) ∧ (∃ y, ¬ W.inducedLang y) := by
+  intro k w
+  refine ⟨escapeFam (k + 1),
+    ladderUnion_rejects_escapeFam k w (k + 1) (by omega) (by omega),
+    escapeFam_in_uniformP (k + 1),
+    escapeFam_nontrivial (k + 1)⟩
+
+/-- **PROVED (full `∀ k w`):** At every rung `(k, w)` of the peephole normalizer ladder,
+    the forbidden inference "reject ⇒ not in `UniformP`" is false. -/
+theorem not_ladderUnion_rejectImpliesNotUniformP :
+    ∀ k w : Nat, ¬ RejectImpliesNotUniformP (ladderUnion k w) := by
+  intro k w h
+  obtain ⟨W, hrej, hunif, _, _⟩ := ladder_escape k w
+  exact h W hrej hunif
+
+#print axioms peepholeGenFamK_inducedLang_iff
+#print axioms peepholeNormGenFamK_inducedLang_iff
+#print axioms ladderCDPS_sound
+#print axioms ladderCDPS_decides_uniformP_both_ways
+#print axioms ladderUnion_sound
+#print axioms ladderUnion_decides_uniformP_both_ways
+#print axioms escapeFam_in_uniformP
+#print axioms escapeFam_inducedLang_iff_parity
+#print axioms escapeFam_nontrivial_at_length
+#print axioms maxCDPS_rejects_escapeFam
+#print axioms commNormalizeGenFam_escapeFam
+#print axioms normalizeGenFam_escapeFam
+#print axioms peephole_escapeBody
+#print axioms ladderUnion_rejects_escapeFam
+#print axioms ladder_escape
+#print axioms not_ladderUnion_rejectImpliesNotUniformP
+
 end FalsifierDSL
 end PvsBQP
