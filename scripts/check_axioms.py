@@ -102,6 +102,7 @@ IMPORTS = [
     "BenchmarkSuite.SymSubspaceCDP",  # sound+complete CT-ECF CDP API for Pillar 4 symmetric-subspace families
     "BenchmarkSuite.StabRankCDP",  # sound+complete CT-ECF CDP API for Pillar 1 LogStabSplit families
     "BenchmarkSuite.CutwidthCDP",  # sound+complete CT-ECF CDP API for Pillar 2 LogCutwidth families
+    "BenchmarkSuite.HeisenbergCDP",  # sound+complete CT-ECF CDP API for Pillar 5 LogHeisenbergSplit families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1356,6 +1357,17 @@ THEOREMS = [
     "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_logCutwidth",
     "PvsBQP.PillarDSL.treewidthSepWitness_cutwidth_cdp_reject",
     "PvsBQP.PillarDSL.treewidthSepWitness_cdp_decided_not_logCutwidth",
+    # BenchmarkSuite.HeisenbergCDP — sound+complete CT-ECF CDP API for Pillar 5 LogHeisenbergSplit families
+    "PvsBQP.PillarDSL.heisenbergCDP_iff",
+    "PvsBQP.PillarDSL.heisenbergCDP_reject_iff",
+    "PvsBQP.PillarDSL.heisenbergCDP_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_cdp_decided_logHeisenberg",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_norm_cdp_accept",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_heisenberg_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_logHeisenberg",
 
 ]
 
