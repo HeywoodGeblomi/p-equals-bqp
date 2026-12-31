@@ -1,6 +1,6 @@
 name = "falsifier-dsl-v2"
 version = "0.1.0"
-defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider", "HFreeTwoSided", "SymSubspaceCDP", "WidenedCDP", "PillarCDP", "ThresholdCDP", "CDPS", "MaxCDPS", "StrongRejectWitness", "NormMaxCDPS"]
+defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider", "HFreeTwoSided", "SymSubspaceCDP", "WidenedCDP", "PillarCDP", "ThresholdCDP", "CDPS", "MaxCDPS", "StrongRejectWitness", "NormMaxCDPS", "CommNormCDPS"]
 
 [[require]]
 name = "p-equals-bqp"
@@ -53,3 +53,6 @@ name = "StrongRejectWitness"
 
 [[lean_lib]]
 name = "NormMaxCDPS"
+
+[[lean_lib]]
+name = "CommNormCDPS"
