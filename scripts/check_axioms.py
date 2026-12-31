@@ -97,6 +97,7 @@ IMPORTS = [
     "BenchmarkSuite.DecidablePillars",  # cone-tableau envelope-certified decision procedures for the seven pillar predicates
     "BenchmarkSuite.SeedTags",  # proof-carrying syntactic tags and verdicts for three seed witnesses
     "BenchmarkSuite.CliffordCDP",  # sound+complete CT-ECF decision procedure for pure Toffoli-free Clifford families
+    "BenchmarkSuite.MatchgateCDP",  # sound+complete CT-ECF CDP API for Pillar 3 matchgate families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1300,6 +1301,17 @@ THEOREMS = [
     "PvsBQP.PillarDSL.coneTableauWitness_norm_decided_isClifford",
     "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_isClifford",
     "PvsBQP.PillarDSL.coneTableauWitness_decided_not_isClifford",
+    # BenchmarkSuite.MatchgateCDP — sound+complete CT-ECF CDP API for Pillar 3 matchgate families
+    "PvsBQP.PillarDSL.matchgateCDP_iff",
+    "PvsBQP.PillarDSL.matchgateCDP_reject_iff",
+    "PvsBQP.PillarDSL.matchgateCDP_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.matchgateSepWitness_cdp_decided_isMatchgate",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isMatchgate",
+    "PvsBQP.PillarDSL.matchgateCDP_norm_matchgateSepWitness_not_isMatchgateFamily",
 ]
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
