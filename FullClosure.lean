@@ -8,6 +8,7 @@ import BenchmarkSuite.SymSubspaceCDP
 import BenchmarkSuite.StabRankCDP
 import BenchmarkSuite.CutwidthCDP
 import BenchmarkSuite.HeisenbergCDP
+import BenchmarkSuite.TreewidthCDP
 import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
