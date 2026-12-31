@@ -98,6 +98,7 @@ IMPORTS = [
     "BenchmarkSuite.SeedTags",  # proof-carrying syntactic tags and verdicts for three seed witnesses
     "BenchmarkSuite.CliffordCDP",  # sound+complete CT-ECF decision procedure for pure Toffoli-free Clifford families
     "BenchmarkSuite.MatchgateCDP",  # sound+complete CT-ECF CDP API for Pillar 3 matchgate families
+    "BenchmarkSuite.ExcitationCDP",  # sound+complete CT-ECF CDP API for Pillar 6 excitation families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1312,7 +1313,19 @@ THEOREMS = [
     "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_reject",
     "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isMatchgate",
     "PvsBQP.PillarDSL.matchgateCDP_norm_matchgateSepWitness_not_isMatchgateFamily",
+    # BenchmarkSuite.ExcitationCDP — sound+complete CT-ECF CDP API for Pillar 6 excitation families
+    "PvsBQP.PillarDSL.excitationCDP_iff",
+    "PvsBQP.PillarDSL.excitationCDP_reject_iff",
+    "PvsBQP.PillarDSL.excitationCDP_in_uniformP",
+    "PvsBQP.PillarDSL.excitationCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.excitationCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.excitationSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.excitationSepWitness_cdp_decided_isExcitation",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_excitation_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isExcitation",
+
 ]
+
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
 NONE_RE = re.compile(r"^'([^']+)' does not depend on any axioms\s*$")

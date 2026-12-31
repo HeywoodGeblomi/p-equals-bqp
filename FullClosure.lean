@@ -3,6 +3,7 @@ import BenchmarkSuite.DecidablePillars
 import BenchmarkSuite.SeedTags
 import BenchmarkSuite.CliffordCDP
 import BenchmarkSuite.MatchgateCDP
+import BenchmarkSuite.ExcitationCDP
 import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
