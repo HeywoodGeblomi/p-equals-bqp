@@ -103,6 +103,7 @@ IMPORTS = [
     "BenchmarkSuite.StabRankCDP",  # sound+complete CT-ECF CDP API for Pillar 1 LogStabSplit families
     "BenchmarkSuite.CutwidthCDP",  # sound+complete CT-ECF CDP API for Pillar 2 LogCutwidth families
     "BenchmarkSuite.HeisenbergCDP",  # sound+complete CT-ECF CDP API for Pillar 5 LogHeisenbergSplit families
+    "BenchmarkSuite.TreewidthCDP",  # sound+complete CT-ECF CDP API for Pillar 7 LogTreewidth families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1368,6 +1369,16 @@ THEOREMS = [
     "PvsBQP.PillarDSL.heisenbergSepWitness_norm_cdp_accept",
     "PvsBQP.PillarDSL.cutwidthSepWitness_heisenberg_cdp_reject",
     "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_logHeisenberg",
+    # BenchmarkSuite.TreewidthCDP — sound+complete CT-ECF CDP API for Pillar 7 LogTreewidth families
+    "PvsBQP.PillarDSL.treewidthCDP_iff",
+    "PvsBQP.PillarDSL.treewidthCDP_reject_iff",
+    "PvsBQP.PillarDSL.treewidthCDP_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.treewidthSepWitness_cdp_decided_logTreewidth",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_treewidth_cdp_reject",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_cdp_decided_not_logTreewidth",
 
 ]
 
