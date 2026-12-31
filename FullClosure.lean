@@ -6,6 +6,7 @@ import BenchmarkSuite.MatchgateCDP
 import BenchmarkSuite.ExcitationCDP
 import BenchmarkSuite.SymSubspaceCDP
 import BenchmarkSuite.StabRankCDP
+import BenchmarkSuite.CutwidthCDP
 import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
