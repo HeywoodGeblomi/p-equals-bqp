@@ -1,6 +1,6 @@
 name = "falsifier-dsl-v2"
 version = "0.1.0"
-defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider", "HFreeTwoSided", "SymSubspaceCDP", "WidenedCDP", "PillarCDP", "ThresholdCDP"]
+defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider", "HFreeTwoSided", "SymSubspaceCDP", "WidenedCDP", "PillarCDP", "ThresholdCDP", "CDPS"]
 
 [[require]]
 name = "p-equals-bqp"
@@ -41,3 +41,6 @@ name = "PillarCDP"
 
 [[lean_lib]]
 name = "ThresholdCDP"
+
+[[lean_lib]]
+name = "CDPS"
