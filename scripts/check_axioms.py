@@ -100,6 +100,7 @@ IMPORTS = [
     "BenchmarkSuite.MatchgateCDP",  # sound+complete CT-ECF CDP API for Pillar 3 matchgate families
     "BenchmarkSuite.ExcitationCDP",  # sound+complete CT-ECF CDP API for Pillar 6 excitation families
     "BenchmarkSuite.SymSubspaceCDP",  # sound+complete CT-ECF CDP API for Pillar 4 symmetric-subspace families
+    "BenchmarkSuite.StabRankCDP",  # sound+complete CT-ECF CDP API for Pillar 1 LogStabSplit families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1334,6 +1335,16 @@ THEOREMS = [
     "PvsBQP.PillarDSL.symSubspaceSepWitness_cdp_decided_isSymSubspace",
     "PvsBQP.PillarDSL.cutwidthSepWitness_symsubspace_cdp_reject",
     "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isSymSubspace",
+    # BenchmarkSuite.StabRankCDP — sound+complete CT-ECF CDP API for Pillar 1 LogStabSplit families
+    "PvsBQP.PillarDSL.stabRankCDP_iff",
+    "PvsBQP.PillarDSL.stabRankCDP_reject_iff",
+    "PvsBQP.PillarDSL.stabRankCDP_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.stabRankSepWitness_cdp_decided_logStabSplit",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_stabrank_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_logStabSplit",
 
 ]
 
