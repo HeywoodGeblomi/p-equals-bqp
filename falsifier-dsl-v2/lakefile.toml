@@ -1,0 +1,76 @@
+name = "falsifier-dsl-v2"
+version = "0.1.0"
+defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider", "HFreeTwoSided", "SymSubspaceCDP", "WidenedCDP", "PillarCDP", "ThresholdCDP", "CDPS", "MaxCDPS", "StrongRejectWitness", "NormMaxCDPS", "CommNormCDPS", "PeepholeCDPS", "LadderCDPS", "SemanticCostCDPS", "AmbidextrousCDPS", "FrontCDPS", "PathTubeIndependence"]
+
+[[require]]
+name = "p-equals-bqp"
+path = "../"
+
+[[lean_lib]]
+name = "GenFamRM"
+
+[[lean_lib]]
+name = "FalsifierDSL"
+
+[[lean_lib]]
+name = "MatchgateDecider"
+
+[[lean_lib]]
+name = "CutwidthDecider"
+
+[[lean_lib]]
+name = "StabRankDecider"
+
+[[lean_lib]]
+name = "Counterexamples"
+
+[[lean_lib]]
+name = "SymSubspaceDecider"
+
+[[lean_lib]]
+name = "HFreeTwoSided"
+
+[[lean_lib]]
+name = "SymSubspaceCDP"
+
+[[lean_lib]]
+name = "WidenedCDP"
+
+[[lean_lib]]
+name = "PillarCDP"
+
+[[lean_lib]]
+name = "ThresholdCDP"
+
+[[lean_lib]]
+name = "CDPS"
+
+[[lean_lib]]
+name = "MaxCDPS"
+
+[[lean_lib]]
+name = "StrongRejectWitness"
+
+[[lean_lib]]
+name = "NormMaxCDPS"
+
+[[lean_lib]]
+name = "CommNormCDPS"
+
+[[lean_lib]]
+name = "PeepholeCDPS"
+
+[[lean_lib]]
+name = "LadderCDPS"
+
+[[lean_lib]]
+name = "SemanticCostCDPS"
+
+[[lean_lib]]
+name = "AmbidextrousCDPS"
+
+[[lean_lib]]
+name = "FrontCDPS"
+
+[[lean_lib]]
+name = "PathTubeIndependence"
