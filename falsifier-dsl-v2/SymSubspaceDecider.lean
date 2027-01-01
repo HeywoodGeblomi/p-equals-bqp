@@ -3,6 +3,11 @@ import SymSubspaceUniform
 import FalsifierDSL
 
 /-!
+**Deprecated (wired to `main`):** Standalone duplicate pillar decider; bridged and
+subsumed by `MainPillarCDPS.lean` (which wires `CDPS` directly onto `main`'s 8
+`BenchmarkSuite.*CDP` checkers in `PvsBQP.PillarDSL`). Retained without deletion for
+backward compatibility of the `GenFam` syntactic helpers and zero-promise compilers.
+
 # Decidable Symmetric-Subspace Pillar Checker on `GenFam` (`SymSubspaceDecider`)
 
 Targets p-equals-bqp v2.3.0, commit `74e7b5f`.
