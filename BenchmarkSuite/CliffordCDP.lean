@@ -178,6 +178,42 @@ theorem cliffordEnvelope_norm_in_uniformP {L : Language} (f : QuantumFamily)
     (normalizeConeTableau_decides hDec)
     h
 
+/-- Direct Boolean soundness of an accepted Clifford envelope against
+    `CliffordUniform.toffoliFree_in_uniformP`, matching the `*CDP_in_uniformP`
+    shape of the other BenchmarkSuite CDP modules. Equivalent to
+    `cliffordEnvelope_in_uniformP` after `cliffordCDP_iff`. -/
+theorem cliffordCDP_in_uniformP {L : Language} (E : CliffordEnvelopeFamily)
+    (hU : PUniformQuantum E.f)
+    (hAnc : PolyBounded (fun n => (E.f n).ancillas))
+    (hGates : PolyBounded (fun n => (E.f n).gates.length))
+    (hDec : DecidesQuantum E.f L)
+    (h : IsCliffordFamily E.f) :
+    UniformP L :=
+  CliffordUniform.toffoliFree_in_uniformP hU hAnc hGates hDec h
+
+/-- Boolean form of `cliffordCDP_in_uniformP`: if `cliffordCDP E = true`, then any
+    language decided by `E.f` (with the uniformity, size and `DecidesQuantum`
+    obligations supplied) belongs to `UniformP`. -/
+theorem cliffordCDP_accept_in_uniformP {L : Language} (E : CliffordEnvelopeFamily)
+    (hU : PUniformQuantum E.f)
+    (hAnc : PolyBounded (fun n => (E.f n).ancillas))
+    (hGates : PolyBounded (fun n => (E.f n).gates.length))
+    (hDec : DecidesQuantum E.f L)
+    (h : cliffordCDP E = true) :
+    UniformP L :=
+  CliffordUniform.toffoliFree_in_uniformP hU hAnc hGates hDec ((cliffordCDP_iff E).mp h)
+
+/-- Alias of `cliffordEnvelope_norm_in_uniformP` under the uniform `*CDP_norm_in_uniformP`
+    naming used by the other BenchmarkSuite CDP modules. -/
+theorem cliffordCDP_norm_in_uniformP {L : Language} (f : QuantumFamily)
+    (hU : PUniformQuantum f)
+    (hAnc : PolyBounded (fun n => (f n).ancillas))
+    (hGates : PolyBounded (fun n => (f n).gates.length))
+    (hDec : DecidesQuantum f L)
+    (h : IsCliffordFamily (fun n => normalizeConeTableau (f n))) :
+    UniformP L :=
+  cliffordEnvelope_norm_in_uniformP f hU hAnc hGates hDec h
+
 /-! ## 5. Worked Accept and Reject Demos (Kernel-Checked) -/
 
 /-- Pure Hadamard Clifford demo family: applies `H` to every input wire `0, ..., n - 1`. -/
