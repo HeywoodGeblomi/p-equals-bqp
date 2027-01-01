@@ -94,6 +94,16 @@ IMPORTS = [
     "CliffordTBridge",        # exact P-uniform equivalence between dyadic {X,CNOT,Toffoli,H} and complex {H,S,T,CNOT} Clifford+T
     "HTHBarrier",             # H-Toffoli-H residual non-collapse, 7-pillar impossibility, and oracle-relativization barrier
     "Simon",                  # Simon's problem exponential separation: O(n) quantum vs Ω(2^(n/2)) randomized classical
+    "BenchmarkSuite.DecidablePillars",  # cone-tableau envelope-certified decision procedures for the seven pillar predicates
+    "BenchmarkSuite.SeedTags",  # proof-carrying syntactic tags and verdicts for three seed witnesses
+    "BenchmarkSuite.CliffordCDP",  # sound+complete CT-ECF decision procedure for pure Toffoli-free Clifford families
+    "BenchmarkSuite.MatchgateCDP",  # sound+complete CT-ECF CDP API for Pillar 3 matchgate families
+    "BenchmarkSuite.ExcitationCDP",  # sound+complete CT-ECF CDP API for Pillar 6 excitation families
+    "BenchmarkSuite.SymSubspaceCDP",  # sound+complete CT-ECF CDP API for Pillar 4 symmetric-subspace families
+    "BenchmarkSuite.StabRankCDP",  # sound+complete CT-ECF CDP API for Pillar 1 LogStabSplit families
+    "BenchmarkSuite.CutwidthCDP",  # sound+complete CT-ECF CDP API for Pillar 2 LogCutwidth families
+    "BenchmarkSuite.HeisenbergCDP",  # sound+complete CT-ECF CDP API for Pillar 5 LogHeisenbergSplit families
+    "BenchmarkSuite.TreewidthCDP",  # sound+complete CT-ECF CDP API for Pillar 7 LogTreewidth families
 ]
 
 PPU = "PvsBQP.Stage4.RMEmitPostProcUnified."
@@ -1256,7 +1266,122 @@ THEOREMS = [
     "PvsBQP.Simon.simon_quantum_period_recovery",
     "PvsBQP.Simon.simon_classical_query_lower_bound",
     "PvsBQP.Simon.simon_exponential_separation",
+    # BenchmarkSuite.DecidablePillars — cone-tableau envelope-certified pillar deciders (CT-ECF)
+    "PvsBQP.PillarDSL.decideLogMetricBudget_sound",
+    "PvsBQP.PillarDSL.cutwidthEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.excitationEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.stabSplitEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankSepWitness_decided_logStabSplit",
+    "PvsBQP.PillarDSL.stabRankSepWitness_norm_decided_logStabSplit",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_logCutwidth",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_logStabSplit",
+    "PvsBQP.PillarDSL.matchgateSepWitness_decided_isMatchgate",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_isMatchgate",
+    "PvsBQP.PillarDSL.symSubspaceSepWitness_decided_isSymSubspace",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_isSymSubspace",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_norm_decided_logHeisenberg",
+    "PvsBQP.PillarDSL.excitationSepWitness_decided_isExcitation",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_excitation",
+    "PvsBQP.PillarDSL.treewidthSepWitness_decided_logTreewidth",
+    "PvsBQP.PillarDSL.treewidthSepWitness_decided_not_logCutwidth",
+    "PvsBQP.PillarDSL.normMatchgateDemo_norm_decided_isMatchgate",
+    "PvsBQP.PillarDSL.sevenPillar_crossRejectionMatrix_42",
+    "PvsBQP.PillarDSL.matchgateSepWitness_norm_not_isMatchgateFamily",
+    # BenchmarkSuite.SeedTags — proof-carrying syntactic tags and verdicts for three seed witnesses
+    "PvsBQP.BenchmarkSuite.cutwidthSepWitness_verdict",
+    "PvsBQP.BenchmarkSuite.treewidthSepWitness_verdict",
+    "PvsBQP.BenchmarkSuite.excitationSepWitness_verdict",
+    "PvsBQP.BenchmarkSuite.three_seed_verdicts_uniformP",
+    # BenchmarkSuite.CliffordCDP — sound+complete CT-ECF CDP for pure Toffoli-free Clifford families
+    "PvsBQP.PillarDSL.checkCliffordCircuit_eq_true_iff",
+    "PvsBQP.PillarDSL.checkCliffordPrefix_eq_true_iff",
+    "PvsBQP.PillarDSL.cliffordCDP_iff",
+    "PvsBQP.PillarDSL.cliffordCDP_reject_iff",
+    "PvsBQP.PillarDSL.cliffordEnvelope_in_uniformP",
+    "PvsBQP.PillarDSL.cliffordEnvelope_norm_in_uniformP",
+    "PvsBQP.PillarDSL.allHCliffordDemo_decided_isClifford",
+    "PvsBQP.PillarDSL.coneTableauWitness_norm_decided_isClifford",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_decided_not_isClifford",
+    "PvsBQP.PillarDSL.coneTableauWitness_decided_not_isClifford",
+    # BenchmarkSuite.MatchgateCDP — sound+complete CT-ECF CDP API for Pillar 3 matchgate families
+    "PvsBQP.PillarDSL.matchgateCDP_iff",
+    "PvsBQP.PillarDSL.matchgateCDP_reject_iff",
+    "PvsBQP.PillarDSL.matchgateCDP_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.matchgateSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.matchgateSepWitness_cdp_decided_isMatchgate",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isMatchgate",
+    "PvsBQP.PillarDSL.matchgateCDP_norm_matchgateSepWitness_not_isMatchgateFamily",
+    # BenchmarkSuite.ExcitationCDP — sound+complete CT-ECF CDP API for Pillar 6 excitation families
+    "PvsBQP.PillarDSL.excitationCDP_iff",
+    "PvsBQP.PillarDSL.excitationCDP_reject_iff",
+    "PvsBQP.PillarDSL.excitationCDP_in_uniformP",
+    "PvsBQP.PillarDSL.excitationCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.excitationCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.excitationSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.excitationSepWitness_cdp_decided_isExcitation",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_excitation_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isExcitation",
+    # BenchmarkSuite.SymSubspaceCDP — sound+complete CT-ECF CDP API for Pillar 4 symmetric-subspace families
+    "PvsBQP.PillarDSL.symSubspaceCDP_iff",
+    "PvsBQP.PillarDSL.symSubspaceCDP_reject_iff",
+    "PvsBQP.PillarDSL.symSubspaceCDP_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.symSubspaceSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.symSubspaceSepWitness_cdp_decided_isSymSubspace",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_symsubspace_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_isSymSubspace",
+    # BenchmarkSuite.StabRankCDP — sound+complete CT-ECF CDP API for Pillar 1 LogStabSplit families
+    "PvsBQP.PillarDSL.stabRankCDP_iff",
+    "PvsBQP.PillarDSL.stabRankCDP_reject_iff",
+    "PvsBQP.PillarDSL.stabRankCDP_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.stabRankSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.stabRankSepWitness_cdp_decided_logStabSplit",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_stabrank_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_logStabSplit",
+    # BenchmarkSuite.CutwidthCDP — sound+complete CT-ECF CDP API for Pillar 2 LogCutwidth families
+    "PvsBQP.PillarDSL.cutwidthCDP_iff",
+    "PvsBQP.PillarDSL.cutwidthCDP_reject_iff",
+    "PvsBQP.PillarDSL.cutwidthCDP_in_uniformP",
+    "PvsBQP.PillarDSL.cutwidthCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.cutwidthCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_logCutwidth",
+    "PvsBQP.PillarDSL.treewidthSepWitness_cutwidth_cdp_reject",
+    "PvsBQP.PillarDSL.treewidthSepWitness_cdp_decided_not_logCutwidth",
+    # BenchmarkSuite.HeisenbergCDP — sound+complete CT-ECF CDP API for Pillar 5 LogHeisenbergSplit families
+    "PvsBQP.PillarDSL.heisenbergCDP_iff",
+    "PvsBQP.PillarDSL.heisenbergCDP_reject_iff",
+    "PvsBQP.PillarDSL.heisenbergCDP_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_cdp_decided_logHeisenberg",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_norm_cdp_accept",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_heisenberg_cdp_reject",
+    "PvsBQP.PillarDSL.cutwidthSepWitness_cdp_decided_not_logHeisenberg",
+    # BenchmarkSuite.TreewidthCDP — sound+complete CT-ECF CDP API for Pillar 7 LogTreewidth families
+    "PvsBQP.PillarDSL.treewidthCDP_iff",
+    "PvsBQP.PillarDSL.treewidthCDP_reject_iff",
+    "PvsBQP.PillarDSL.treewidthCDP_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthCDP_accept_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthCDP_norm_in_uniformP",
+    "PvsBQP.PillarDSL.treewidthSepWitness_cdp_accept",
+    "PvsBQP.PillarDSL.treewidthSepWitness_cdp_decided_logTreewidth",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_treewidth_cdp_reject",
+    "PvsBQP.PillarDSL.heisenbergSepWitness_cdp_decided_not_logTreewidth",
+
 ]
+
 
 DEPENDS_RE = re.compile(r"^'([^']+)' depends on axioms: \[(.*)$", re.S)
 NONE_RE = re.compile(r"^'([^']+)' does not depend on any axioms\s*$")

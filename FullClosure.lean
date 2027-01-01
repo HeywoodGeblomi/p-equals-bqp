@@ -1,4 +1,14 @@
 import Simon
+import BenchmarkSuite.DecidablePillars
+import BenchmarkSuite.SeedTags
+import BenchmarkSuite.CliffordCDP
+import BenchmarkSuite.MatchgateCDP
+import BenchmarkSuite.ExcitationCDP
+import BenchmarkSuite.SymSubspaceCDP
+import BenchmarkSuite.StabRankCDP
+import BenchmarkSuite.CutwidthCDP
+import BenchmarkSuite.HeisenbergCDP
+import BenchmarkSuite.TreewidthCDP
 import HTHBarrier
 import CliffordTBridge
 import SemanticPredicates
