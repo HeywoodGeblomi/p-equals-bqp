@@ -75,6 +75,9 @@ jobs:
       - name: Build FullClosure (all 148 libraries)
         run: lake build FullClosure
 
+      - name: Build falsifier-dsl-v2 subpackage
+        run: cd falsifier-dsl-v2 && lake build
+
       - name: Axiom check
         run: python3 scripts/check_axioms.py
 
