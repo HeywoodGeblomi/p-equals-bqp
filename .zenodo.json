@@ -1,0 +1,31 @@
+{
+  "upload_type": "software",
+  "title": "p-equals-bqp: Lean 4 formalization of the P-uniform P vs BQP classical-simulation frontier",
+  "description": "<p>A Lean 4 formalization, with no external dependencies, of a frontier of classical-simulation results for uniform quantum computation in the context of the P-uniform P vs BQP problem. The falsifier-dsl-v2 subpackage provides combined decidable pillar sets (CDPS), wired through MainPillarCDPS to all eight main pillar checkers: matchgate, excitation, symmetric subspace, stabilizer rank, cutwidth, Heisenberg, treewidth, and Clifford.</p><p>The formalization also includes a ladder theorem showing that every syntactic normalizer has a padding escape, a semantic-cost rung, an ambidextrous register, and a note on independence in PathTube. The accompanying paper series is available at <a href=\"https://doi.org/10.5281/zenodo.25728510\">10.5281/zenodo.25728510</a>. P vs BQP remains open.</p>",
+  "creators": [
+    {
+      "name": "Geblomi, Heywood"
+    }
+  ],
+  "keywords": [
+    "Lean 4",
+    "formal verification",
+    "quantum computing",
+    "BQP",
+    "classical simulation",
+    "complexity theory",
+    "interactive theorem proving"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25728510",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-preprint",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "https://github.com/HeywoodGeblomi/p-equals-bqp",
+      "relation": "isSupplementTo"
+    }
+  ]
+}
