@@ -1,6 +1,6 @@
 name = "falsifier-dsl-v2"
 version = "0.1.0"
-defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider", "HFreeTwoSided", "SymSubspaceCDP", "WidenedCDP", "PillarCDP", "ThresholdCDP", "CDPS", "MaxCDPS", "StrongRejectWitness", "NormMaxCDPS", "CommNormCDPS", "PeepholeCDPS", "LadderCDPS", "SemanticCostCDPS", "AmbidextrousCDPS", "FrontCDPS", "PathTubeIndependence"]
+defaultTargets = ["GenFamRM", "FalsifierDSL", "MatchgateDecider", "CutwidthDecider", "StabRankDecider", "Counterexamples", "SymSubspaceDecider", "HFreeTwoSided", "SymSubspaceCDP", "WidenedCDP", "PillarCDP", "ThresholdCDP", "CDPS", "MaxCDPS", "StrongRejectWitness", "NormMaxCDPS", "CommNormCDPS", "PeepholeCDPS", "LadderCDPS", "SemanticCostCDPS", "AmbidextrousCDPS", "FrontCDPS", "PathTubeIndependence", "MainPillarCDPS"]
 
 [[require]]
 name = "p-equals-bqp"
@@ -74,3 +74,6 @@ name = "FrontCDPS"
 
 [[lean_lib]]
 name = "PathTubeIndependence"
+
+[[lean_lib]]
+name = "MainPillarCDPS"

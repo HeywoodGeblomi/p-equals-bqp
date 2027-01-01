@@ -22,6 +22,18 @@ One-page ledger of the Complete Decision Procedure System (CDPS) ladder on `Heyw
 
 * **`PathTubeIndependence.lean` (`757f308`):** Exact `n²`-scaled integer covariance decomposition (`covScaled_estimates_decomp`) for PathTube (arXiv:2612.44801, Eqs. 9–12) plus a 4-point zero-mean counterexample (`ce_indep_overstates_and_flips_ranking`) showing correlated errors make the independence SNR rule output a plausible `< 1` value (`121/126`) that overstates `est1` (true `9/14`) and falsely ranks it above `est2` (true `9/13`). Corrects an inference rule; certifies neither experiment.
 
+## Wired to `main` Pillars (`MainPillarCDPS.lean`)
+
+`MainPillarCDPS.lean` bridges all 8 root `BenchmarkSuite.*CDP` checkers on `main` (namespace `PvsBQP.PillarDSL`) into the `falsifier-dsl-v2` `CDPS` interface over `GenFam` via computable option-valued envelope constructors `to<Pillar>Envelope : GenFam → Option <MainEnvelope>` with `E.f = d.eval` definitionally (so induced languages agree by `rfl`):
+
+* **8 wired pillar instances:** `mainCliffordCDPS`, `mainCutwidthCDPS`, `mainExcitationCDPS`, `mainHeisenbergCDPS`, `mainMatchgateCDPS`, `mainStabRankCDPS`, `mainSymSubspaceCDPS`, `mainTreewidthCDPS`, and their union `mainPillarCDPS`. Each calls `PillarDSL.<pillar>CDP` directly, wires external `DecidesQuantum` soundness into `PillarDSL.<pillar>CDP_accept_in_uniformP` (`cliffordEnvelope_in_uniformP` for Clifford), and discharges zero-promise `CDPS.sound` / `CDPS.bothWays` via the exact classical compilers.
+* **Subsumption findings:**
+  - The 4 old duplicate pillar deciders (`cutwidthCDPS`, `symSubspaceCDPS`, `matchgateCDPS`, `stabRankCDPS`) are pointwise identical to their `main`-wired counterparts; `mainPillarCDPS` **strictly extends** `fullPillarCDPS` (witnessed by `cliffordAllHDemo` and `excitationDemo`).
+  - On `GenFam`, all 4 newly bridged main pillars are subsumed by `widenedCDPS ∪ fullPillarCDPS`: `mainCliffordCDPS ⊆ constToffoliCDPS`, `mainHeisenbergCDPS = constToffoliCDPS` (`LogHeisenbergSplit` is broader on general `QuantumFamily`), `mainTreewidthCDPS = cutwidthCDPS` (`LogTreewidth` is broader on general `QuantumFamily`), and `mainExcitationCDPS ⊆ constHadamardCDPS` (finite unlooped `.excSeq`).
+  - Consequently `wiredMaxCDPS` decides identically to `maxCDPS`, and `wiredFrontCDPS k w` decides identically to `frontCDPS k w`.
+* **Escape & closure transfer:** `wiredFrontCDPS_escape` proves `escapeFam (k + 1)` still escapes `wiredFrontCDPS k w` for every `(k, w)`, `not_wiredFrontCDPS_rejectImpliesNotUniformP` rules out the forbidden reject inference, and `semanticMaxCDPS_closes_wiredFrontCDPS_escape` closes the escape noncomputably.
+* **Deprecated duplicates (not deleted):** `PillarCDP.lean`, `CutwidthDecider.lean`, `MatchgateDecider.lean`, `StabRankDecider.lean`, `SymSubspaceDecider.lean`, and `SymSubspaceCDP.lean` are marked deprecated in their docstrings and retained for backward compatibility.
+
 ## Honest Boundary
 
 1. **Syntactic normalizers always escape:** `frontCDPS_escape` / `ladder_escape` prove that for every fixed syntactic peephole budget `(k, w)`, padding exact parity with longer constant-wire identity gadgets escapes the computable stack.

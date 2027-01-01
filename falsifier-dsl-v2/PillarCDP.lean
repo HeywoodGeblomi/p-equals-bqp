@@ -4,6 +4,11 @@ import SymSubspaceDecider
 import MatchgateDecider
 
 /-!
+**Deprecated (wired to `main`):** Standalone duplicate pillar decider; bridged and
+subsumed by `MainPillarCDPS.lean` (which wires `CDPS` directly onto `main`'s 8
+`BenchmarkSuite.*CDP` checkers in `PvsBQP.PillarDSL`). Retained without deletion for
+backward compatibility of the `GenFam` syntactic helpers and zero-promise compilers.
+
 # Pillar CDPs: Discharging the `IsBoundedError` Seam via Exact Classical Compilers
 
 This file upgrades the pillar recognizers whose repository classical compilers are **exact
